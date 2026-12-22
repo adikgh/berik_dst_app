@@ -10,6 +10,10 @@ on:
       api_url:
         description: 'Сервер мекенжайы (бос болса — стандарт)'
         required: false
+      mac_runner:
+        description: 'Mac түрі: macos-latest кезегі бос болмаса, macos-15-intel'
+        required: false
+        default: 'macos-latest'
 
 env:
   FLUTTER_VERSION: '3.47.8'
@@ -39,7 +43,7 @@ jobs:
           path: razdacha.apk
 
   ios:
-    runs-on: macos-latest
+    runs-on: ${{ github.event.inputs.mac_runner || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
