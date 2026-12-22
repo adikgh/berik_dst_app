@@ -148,6 +148,14 @@ class _WorkScreenState extends State<WorkScreen> with WidgetsBindingObserver {
         if (!mounted) return;
         _setStep(tw('Орныңыз тексеріліп жатыр', 'Проверяем место'));
         final loc = await Native.locate();
+        // Камераны ашпай тұрып орнын тексереміз: сервер алдымен орынды қарайды, үлгі жоқ болса face_bad қайтарады
+        if (come) {
+          try {
+            await Api.i.post('att_in', loc);
+          } on ApiError catch (e) {
+            if (e.code != 'face_bad') rethrow;
+          }
+        }
         if (!mounted) return;
         _setStep(tw('Бетіңіз тексеріліп жатыр', 'Проверяем лицо'));
         final f = await Native.face(enroll: false, lang: Api.i.lang);
