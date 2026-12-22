@@ -12,6 +12,8 @@ var cache: [String: [Float]?] = [:]
 var missed = 0
 /// (Vision есептеген бұрылу бұрышы градуспен, біздің turn): FaceCamera-дағы «тік» пен «бұрылды» шектерін тексеру үшін
 var poses: [(CGFloat, CGFloat)] = []
+var others: [String: [(CGFloat, CGFloat)]] = [:]
+var shown = 0
 
 func vec(_ name: String, _ n: String) -> [Float]? {
   let path = "\(root)/\(name)/\(name)_\(String(format: "%04d", Int(n)!)).jpg"
@@ -24,10 +26,23 @@ func vec(_ name: String, _ n: String) -> [Float]? {
     }
     if let f = faces.first {
       r = engine.embed(img, f)
-      let q = VNDetectFaceRectanglesRequest()
+      let q = VNDetectFaceLandmarksRequest()
       try? VNImageRequestHandler(cgImage: img, orientation: .up).perform([q])
       let same = (q.results ?? []).first { abs($0.boundingBox.midX * CGFloat(img.width) - f.box.midX) < f.box.width / 3 }
-      if let yaw = same?.yaw { poses.append((CGFloat(truncating: yaw) * 180 / .pi, f.turn)) }
+      if let yaw = same?.yaw, let m = same?.landmarks {
+        let deg = CGFloat(truncating: yaw) * 180 / .pi
+        poses.append((deg, f.turn))
+        let size = CGSize(width: img.width, height: img.height)
+        for (name, reg) in [("nose", m.nose), ("noseCrest", m.noseCrest), ("medianLine", m.medianLine)] {
+          guard let pts = reg?.pointsInImage(imageSize: size), !pts.isEmpty else { continue }
+          let c = CGPoint(x: pts.reduce(0) { $0 + $1.x } / CGFloat(pts.count), y: pts.reduce(0) { $0 + $1.y } / CGFloat(pts.count))
+          others[name, default: []].append((deg, FaceHit(box: f.box, points: [f.points[0], f.points[1], c, c, c]).turn))
+          if shown < 3, abs(deg) < 3 {
+            print(name, pts.map { p in let h = FaceHit(box: f.box, points: [f.points[0], f.points[1], p, p, p]); return String(format: "%.2f/%.2f", h.turn, (f.points[0].y - p.y) / f.box.width) }.joined(separator: " "))
+            if name == "medianLine" { shown += 1 }
+          }
+        }
+      }
     }
   }
   if r == nil { missed += 1 }
@@ -51,10 +66,13 @@ for t in [Float(0.25), 0.30, 0.363, 0.40, 0.45, 0.5] {
   let wrong = Double(diff.filter { $0 >= t }.count) / Double(diff.count) * 100
   print(String(format: "шек %.3f: өз адамын танымады %.2f%%, бөтенді қабылдады %.2f%%", t, miss, wrong))
 }
-for (a, b) in [(-90, -35), (-35, -25), (-25, -15), (-15, -7), (-7, 7), (7, 15), (15, 25), (25, 35), (35, 90)] {
-  let t = poses.filter { $0.0 >= CGFloat(a) && $0.0 < CGFloat(b) }.map { $0.1 }.sorted()
-  if t.count > 4 {
-    print(String(format: "бұрылу %d..%d°: %d сурет, turn 10%% %.2f, медиана %.2f, 90%% %.2f", a, b, t.count, t[t.count / 10], t[t.count / 2], t[t.count * 9 / 10]))
+others["FaceEngine"] = poses
+for (name, list) in others.sorted(by: { $0.key < $1.key }) {
+  for (a, b) in [(-90, -35), (-35, -25), (-25, -15), (-15, -7), (-7, 7), (7, 15), (15, 25), (25, 35), (35, 90)] {
+    let t = list.filter { $0.0 >= CGFloat(a) && $0.0 < CGFloat(b) }.map { $0.1 }.sorted()
+    if t.count > 4 {
+      print(name, String(format: "бұрылу %d..%d°: %d сурет, turn 10%% %.2f, медиана %.2f, 90%% %.2f", a, b, t.count, t[t.count / 10], t[t.count / 2], t[t.count * 9 / 10]))
+    }
   }
 }
 let bad = Double(same.filter { $0 < 0.363 }.count) / Double(same.count), wrong = Double(diff.filter { $0 >= 0.363 }.count) / Double(diff.count)

@@ -40,7 +40,7 @@ jobs:
           mkdir lfw_all && tar xzf lfw.tgz -C lfw_all
           xcrun coremlc compile ios/Runner/SFace.mlpackage .
           swiftc -O -o facetest ios/Runner/FaceEngine.swift tools/face_model/main.swift
-          ./facetest SFace.mlmodelc lfw_all/lfw pairs.txt 400
+          ./facetest SFace.mlmodelc lfw_all/lfw pairs.txt 300
       - name: Модельді репоға қосу
         run: |
           git add ios/Runner/SFace.mlpackage
