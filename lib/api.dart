@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Сервер мекенжайы. Жинағанда өзгертуге болады:
 /// flutter build apk --dart-define=API_URL=https://dist.example.kz
-const String kDefaultServer = String.fromEnvironment('API_URL', defaultValue: 'https://dist.pf.kz');
+const String kDefaultServer = String.fromEnvironment('API_URL', defaultValue: 'https://dstb.gprog.kz');
 
 class ApiError implements Exception {
   final String code;
