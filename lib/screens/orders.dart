@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../notify.dart';
 import '../t.dart';
+import '../widgets/glass_bar.dart';
 import '../widgets/order_card.dart';
 import 'home.dart';
 
@@ -165,7 +166,7 @@ class _OrdersListState extends State<OrdersList> with AutomaticKeepAliveClientMi
       ]);
     } else {
       body = ListView.separated(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+        padding: listPad(context),
         itemCount: _orders!.length,
         separatorBuilder: (_, __) => const SizedBox(height: 12),
         itemBuilder: (_, i) => OrderCard(order: _orders![i], sort: widget.sort, onChanged: _load),

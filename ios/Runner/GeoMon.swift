@@ -67,6 +67,7 @@ final class GeoMon: NSObject, CLLocationManagerDelegate {
     store.set(a["token"] as? String, forKey: "att_token")
     store.set(a["lang"] as? String, forKey: "att_lang")
     places = a["places"] as? [[String: Any]] ?? []
+    store.set(a["quiet"] as? Bool ?? false, forKey: "att_quiet")
     let on = a["shift"] as? Bool ?? false
     if on != shift {
       shift = on
@@ -103,7 +104,7 @@ final class GeoMon: NSObject, CLLocationManagerDelegate {
   func clear() {
     for r in manager.monitoredRegions { manager.stopMonitoring(for: r) }
     manager.stopMonitoringSignificantLocationChanges()
-    for k in ["server", "token", "lang", "places", "shift", "states", "inside", "queue", "geo_off", "hello"] {
+    for k in ["server", "token", "lang", "places", "shift", "quiet", "states", "inside", "queue", "geo_off", "hello"] {
       store.removeObject(forKey: "att_" + k)
     }
   }
@@ -232,7 +233,8 @@ final class GeoMon: NSObject, CLLocationManagerDelegate {
     guard let was else { return }
     if shift {
       add(now ? "enter" : "exit", place: Int(id))
-      if was {
+      // курьер жұмысы үшін шығады, оған ескерту керек емес
+      if was, !store.bool(forKey: "att_quiet") {
         notify("att_exit", t("Жұмыс аймағынан шықтыңыз", "Вы вышли из рабочей зоны"),
           t("Жұмысыңыз бітсе, «Кеттім» деп белгілеңіз.", "Если рабочий день закончен, отметьте «Ушёл»."))
       }

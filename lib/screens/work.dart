@@ -7,6 +7,7 @@ import '../api.dart';
 import '../main.dart';
 import '../native.dart';
 import '../t.dart';
+import '../widgets/glass_bar.dart';
 
 const _amber = Color(0xFF9A5B00);
 const _red = Color(0xFFC93A3A);
@@ -55,6 +56,10 @@ class _WorkScreenState extends State<WorkScreen> with WidgetsBindingObserver {
   List<Map<String, dynamic>> get _places => List<Map<String, dynamic>>.from(_d?['places'] as List? ?? []);
   Map<String, dynamic>? get _shift => _d?['shift'] as Map<String, dynamic>?;
 
+  /// Курьер жұмыс бойы жолда жүреді: шыққаны жазылмайды, тек қайтып келгені кезекке тұрғызады (кезек қосулы болса)
+  bool get _queue => _d?['queue'] == true;
+  bool get _watch => _d?['track'] != false || _queue;
+
   Future<void> _load() async {
     try {
       final d = await Api.i.get('att');
@@ -64,6 +69,7 @@ class _WorkScreenState extends State<WorkScreen> with WidgetsBindingObserver {
         _at = DateTime.now();
         _err = null;
       });
+      Api.i.onShift.value = d['shift'] != null;
       widget.onTasks((d['tasks_left'] as num).toInt());
       await _config();
     } catch (e) {
@@ -76,7 +82,7 @@ class _WorkScreenState extends State<WorkScreen> with WidgetsBindingObserver {
     if (!Native.supported || Api.i.token == null) return;
     try {
       final p = await Native.config(
-          places: _places, shift: _shift != null, server: Api.i.server, token: Api.i.token!, lang: Api.i.lang);
+          places: _watch || _shift == null ? _places : const [], shift: _watch && _shift != null, quiet: _queue, server: Api.i.server, token: Api.i.token!, lang: Api.i.lang);
       if (mounted) {
         setState(() {
           _always = p['always'] == true;
@@ -129,8 +135,7 @@ class _WorkScreenState extends State<WorkScreen> with WidgetsBindingObserver {
   Future<void> _enroll() => _run(() async {
         final ok = await _ask(
           tw('Бетті тіркеу', 'Регистрация лица'),
-          tw(
-              'Бетіңіз тек жұмысқа келгеніңізді тексеруге қолданылады.\n\nСерверде бетіңіздің сандық үлгісі сақталады, одан суретті қайта жасау мүмкін емес. Кішкентай сурет Бастық растағанша ғана тұрады, сосын өшеді. Үлгіні кез келген уақытта Бастыққа айтып өшірте аласыз.\n\nЖарық жерде, көзілдіріксіз және баскиімсіз түсіңіз.',
+          tw('Бетіңіз тек жұмысқа келгеніңізді тексеруге қолданылады.\n\nСерверде бетіңіздің сандық үлгісі сақталады, одан суретті қайта жасау мүмкін емес. Кішкентай сурет Бастық растағанша ғана тұрады, сосын өшеді. Үлгіні кез келген уақытта Бастыққа айтып өшірте аласыз.\n\nЖарық жерде, көзілдіріксіз және баскиімсіз түсіңіз.',
               'Лицо используется только для отметки прихода на работу.\n\nНа сервере хранится цифровой шаблон лица, фото из него восстановить нельзя. Маленькое фото хранится только до подтверждения руководителем, затем удаляется. Шаблон можно удалить в любой момент через руководителя.\n\nСнимайтесь при хорошем свете, без очков и головного убора.'),
           tw('Келісемін', 'Согласен'),
         );
@@ -140,7 +145,10 @@ class _WorkScreenState extends State<WorkScreen> with WidgetsBindingObserver {
         if (f == null || !mounted) return;
         _setStep(tw('Сақталып жатыр', 'Сохраняем'));
         final r = await Api.i.post('att_face', {'vec': f['vec'], 'photo': f['photo']});
-        if (mounted) _msg(r['face'] == 'ok' ? tw('Бетіңіз тіркелді', 'Лицо зарегистрировано') : tw('Тіркелді. Бастық растайды, оған дейін де белгілей бересіз', 'Готово. Руководитель подтвердит, отмечаться можно уже сейчас'));
+        if (!mounted) return;
+        _msg(r['face'] == 'ok'
+            ? tw('Бетіңіз тіркелді', 'Лицо зарегистрировано')
+            : tw('Тіркелді. Бастық растайды, оған дейін де белгілей бересіз', 'Готово. Руководитель подтвердит, отмечаться можно уже сейчас'));
       });
 
   Future<void> _mark(bool come) => _run(() async {
@@ -165,15 +173,19 @@ class _WorkScreenState extends State<WorkScreen> with WidgetsBindingObserver {
         if (!mounted) return;
         final t = hm((r['at'] as num).toInt());
         _msg(come ? tw('Келгеніңіз жазылды: $t', 'Приход записан: $t') : tw('Кеткеніңіз жазылды: $t', 'Уход записан: $t'));
-        if (come && !_always) await _permit();
+        if (come && !_always && _watch) await _permit();
       });
 
   Future<void> _permit() async {
     final ok = await _ask(
       tw('Локацияны «Әрдайым» қылыңыз', 'Разрешите геолокацию «Всегда»'),
-      tw(
-          'Смена кезінде жұмыс аймағынан шыққан және қайта кірген уақытыңыз осыған қарап жазылады. Қай жерде жүргеніңіз жазылмайды, сменадан тыс уақытта бақылау болмайды.\n\nШыққан терезеде «Всегда» не «Always» таңдаңыз, «Точная геопозиция» қосулы болсын.',
-          'По ней записывается время выхода из рабочей зоны и возвращения во время смены. Ваше местоположение не записывается, вне смены контроля нет.\n\nВ окне выберите «Всегда», «Точная геопозиция» должна быть включена.'),
+      _queue
+          ? tw(
+              'Жеткізіп болып жұмыс орнына қайтқанда кезекке өзіңіз тұрасыз, программаны ашудың керегі жоқ. Қай жерде жүргеніңіз жазылмайды.\n\nШыққан терезеде «Всегда» не «Always» таңдаңыз, «Точная геопозиция» қосулы болсын.',
+              'После доставки вы сами встанете в очередь, когда вернётесь, программу открывать не нужно. Где вы ездите, не записывается.\n\nВ окне выберите «Всегда», «Точная геопозиция» должна быть включена.')
+          : tw(
+              'Смена кезінде жұмыс аймағынан шыққан және қайта кірген уақытыңыз осыған қарап жазылады. Қай жерде жүргеніңіз жазылмайды, сменадан тыс уақытта бақылау болмайды.\n\nШыққан терезеде «Всегда» не «Always» таңдаңыз, «Точная геопозиция» қосулы болсын.',
+              'По ней записывается время выхода из рабочей зоны и возвращения во время смены. Ваше местоположение не записывается, вне смены контроля нет.\n\nВ окне выберите «Всегда», «Точная геопозиция» должна быть включена.'),
       tw('Рұқсат беру', 'Разрешить'),
       no: tw('Кейін', 'Позже'),
     );
@@ -196,14 +208,15 @@ class _WorkScreenState extends State<WorkScreen> with WidgetsBindingObserver {
                     ]))
           : RefreshIndicator(
               onRefresh: _load,
-              child: ListView(padding: const EdgeInsets.all(12), children: [
+              child: ListView(padding: listPad(context), children: [
                 _main(),
                 if ((_d!['tasks_left'] as num) > 0) ...[
                   const SizedBox(height: 12),
                   Card(
                     child: ListTile(
                       leading: const Icon(Icons.checklist, color: kGreen),
-                      title: Text(tw('Бүгін ${_d!['tasks_left']} тапсырма қалды', 'Сегодня осталось задач: ${_d!['tasks_left']}'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                      title: Text(tw('Бүгін ${_d!['tasks_left']} тапсырма қалды', 'Сегодня осталось задач: ${_d!['tasks_left']}'),
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: widget.openTasks,
                     ),
@@ -274,11 +287,16 @@ class _WorkScreenState extends State<WorkScreen> with WidgetsBindingObserver {
           ]),
         ));
       }
-      if (s != null && (!_always || !_precise)) {
+      if (s != null && _watch && (!_always || !_precise)) {
         children.add(Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Row(children: [
-            Expanded(child: Text(tw('Локация толық қосылмаған, Бастыққа «локациясы өшік» деп көрінеді', 'Геолокация включена не полностью, руководитель это видит'), style: const TextStyle(color: _red))),
+            Expanded(
+                child: Text(
+                    _queue
+                        ? tw('Локация толық қосылмаған, қайтқанда кезекке өзіңіз батырмамен тұрасыз', 'Геолокация включена не полностью, в очередь вставайте кнопкой')
+                        : tw('Локация толық қосылмаған, Бастыққа «локациясы өшік» деп көрінеді', 'Геолокация включена не полностью, руководитель это видит'),
+                    style: const TextStyle(color: _red))),
             TextButton(onPressed: _permit, child: Text(tw('Қосу', 'Включить'))),
           ]),
         ));
@@ -326,7 +344,8 @@ class _WorkScreenState extends State<WorkScreen> with WidgetsBindingObserver {
               child: Row(children: [
                 SizedBox(
                   width: 72,
-                  child: Text('${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')} ${wd[d.weekday - 1]}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  child:
+                      Text('${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')} ${wd[d.weekday - 1]}', style: const TextStyle(fontWeight: FontWeight.w700)),
                 ),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -334,7 +353,8 @@ class _WorkScreenState extends State<WorkScreen> with WidgetsBindingObserver {
                     if (r['miss'] == true)
                       Text(tw('кетуі белгіленбеген', 'уход не отмечен'), style: const TextStyle(color: _red, fontSize: 13))
                     else if ((r['away'] as num) > 0)
-                      Text(tw('сыртта ${dur((r['away'] as num).toInt())}', 'вне зоны ${dur((r['away'] as num).toInt())}'), style: const TextStyle(color: Colors.black54, fontSize: 13)),
+                      Text(tw('сыртта ${dur((r['away'] as num).toInt())}', 'вне зоны ${dur((r['away'] as num).toInt())}'),
+                          style: const TextStyle(color: Colors.black54, fontSize: 13)),
                   ]),
                 ),
                 if (r['miss'] != true) Text(dur((r['min'] as num).toInt()), style: const TextStyle(fontWeight: FontWeight.w700)),

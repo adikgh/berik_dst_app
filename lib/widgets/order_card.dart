@@ -23,7 +23,7 @@ Future<void> openUrl(String u) async {
 Future<bool> pickCourier(BuildContext context, Map<String, dynamic> o) async {
   List<Map<String, dynamic>> cs;
   try {
-    cs = await Couriers.load();
+    cs = await Couriers.load(force: true); // кезек әр сәт өзгереді
   } catch (e) {
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errText(e))));
     return false;
@@ -52,7 +52,9 @@ Future<bool> pickCourier(BuildContext context, Map<String, dynamic> o) async {
           for (final c in cs)
             ListTile(
               leading: CircleAvatar(child: Text('${c['name']}'.trim().isEmpty ? '?' : '${c['name']}'.trim()[0].toUpperCase())),
-              title: Text('${c['name']}'),
+              title: Text('${c['name']}', style: TextStyle(fontWeight: (c['q'] as Map?)?['pos'] == 1 ? FontWeight.w800 : null)),
+              subtitle: c['q'] == null ? null : Text(queueText(c['q'] as Map)),
+              tileColor: (c['q'] as Map?)?['pos'] == 1 ? const Color(0xFFE6F6EF) : null,
               trailing: cur == c['id'] ? const Icon(Icons.check, color: Color(0xFF0EA768)) : null,
               onTap: () => Navigator.pop(ctx, (c['id'] as num).toInt()),
             ),
@@ -67,6 +69,23 @@ Future<bool> pickCourier(BuildContext context, Map<String, dynamic> o) async {
   } catch (e) {
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errText(e))));
     return true; // тізім жаңарсын (мысалы курьер жолға шығып кеткен)
+  }
+}
+
+/// Курьер кезегіндегі күйі (сервер: team/queue_lib.php)
+String queueText(Map q) {
+  final n = q['n'];
+  switch ('${q['st']}') {
+    case 'queue':
+      return q['pos'] == 1 ? tw('Кезекте бірінші', 'Первый в очереди') : tw('Кезектегі орны: ${q['pos']}', 'Место в очереди: ${q['pos']}');
+    case 'load':
+      return tw('$n тапсырыс берілген, әлі шықпаған', 'Заказов: $n, ещё не выехал');
+    case 'road':
+      return tw('Жолда, $n тапсырыс', 'В пути, заказов: $n');
+    case 'back':
+      return tw('Қайтып келе жатыр', 'Возвращается');
+    default:
+      return tw('Сменада емес', 'Не на смене');
   }
 }
 
@@ -85,7 +104,11 @@ class OrderCard extends StatefulWidget {
   final String sort;
   final bool full;
   final Future<void> Function() onChanged;
-  const OrderCard({super.key, required this.order, required this.sort, required this.onChanged, this.full = false});
+
+  /// Курьердің өз тапсырысы: курьер жолы керек емес, оның орнына алатын сома мен клиент нөмірі
+  final bool mine;
+  final List<Widget> actions;
+  const OrderCard({super.key, required this.order, required this.sort, required this.onChanged, this.full = false, this.mine = false, this.actions = const []});
 
   @override
   State<OrderCard> createState() => _OrderCardState();
@@ -158,8 +181,16 @@ class _OrderCardState extends State<OrderCard> {
             ),
           ],
 
+          if (widget.mine && !closed && st != 4) ...[
+            const SizedBox(height: 10),
+            Text(
+              (o['rest'] as num) > 0 ? tw('Алатын сома: ${money(o['rest'] as num)}', 'Получить: ${money(o['rest'] as num)}') : tw('Төленген, ақша алмайсыз', 'Оплачено, деньги не брать'),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF08794B)),
+            ),
+          ],
+
           // Курьер
-          if (isCar) ...[
+          if (isCar && !widget.mine) ...[
             const SizedBox(height: 10),
             _CourierRow(
               name: '${o['courier_name']}',
@@ -173,7 +204,7 @@ class _OrderCardState extends State<OrderCard> {
           const _Div(),
           _row(tw('Атауы', 'Название'), tw('Саны', 'Кол-во'), tw('Бағасы', 'Сумма'), muted: true),
           for (var i = 0; i < shown.length; i++)
-            _row('${i + 1}. ${shown[i]['name']}', '${_qty(shown[i]['qty'])} шт', money(shown[i]['sum'] as num)),
+            _row('${i + 1}. ${shown[i]['name']}', '${qtyFmt(shown[i]['qty'])} шт', money(shown[i]['sum'] as num)),
           if (items.length >= 3 && !widget.full)
             Align(
               alignment: Alignment.centerLeft,
@@ -236,6 +267,17 @@ class _OrderCardState extends State<OrderCard> {
             ],
           ],
 
+          if (widget.mine && '${o['phone']}'.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(child: OutlinedButton.icon(onPressed: () => openUrl('tel:8${o['phone']}'), icon: const Icon(Icons.call), label: Text(tw('Қоңырау', 'Звонок')))),
+              const SizedBox(width: 10),
+              Expanded(child: OutlinedButton.icon(onPressed: () => openUrl('https://wa.me/7${o['phone']}'), icon: const Icon(Icons.chat_outlined), label: const Text('WhatsApp'))),
+            ]),
+          ],
+
+          if (widget.actions.isNotEmpty) ...[const SizedBox(height: 12), ...widget.actions],
+
           if (!widget.full) ...[
             const SizedBox(height: 10),
             OutlinedButton(
@@ -249,11 +291,6 @@ class _OrderCardState extends State<OrderCard> {
         ]),
       ),
     );
-  }
-
-  String _qty(Object? q) {
-    final n = (q as num?) ?? 0;
-    return n == n.roundToDouble() ? '${n.toInt()}' : '$n';
   }
 
   Widget _row(String a, String b, String c, {bool bold = false, bool muted = false}) {
@@ -324,5 +361,95 @@ class _Div extends StatelessWidget {
   Widget build(BuildContext context) => const Padding(
         padding: EdgeInsets.symmetric(vertical: 8),
         child: Divider(height: 1, color: Color(0xFFE8EBEE)),
+      );
+}
+
+/// Кішкентай белгі: статус, түрі
+class Tag extends StatelessWidget {
+  final String text;
+  final Color color;
+  const Tag(this.text, this.color, {super.key});
+  @override
+  Widget build(BuildContext context) => text.isEmpty
+      ? const SizedBox.shrink()
+      : Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+          decoration: BoxDecoration(color: color.withValues(alpha: .13), borderRadius: BorderRadius.circular(20)),
+          child: Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12)),
+        );
+}
+
+class EmptyBox extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const EmptyBox(this.icon, this.text, {super.key});
+  @override
+  Widget build(BuildContext context) => ListView(children: [
+        const SizedBox(height: 90),
+        Icon(icon, size: 56, color: Colors.black26),
+        const SizedBox(height: 8),
+        Text(text, textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
+      ]);
+}
+
+class RetryBox extends StatelessWidget {
+  final Object err;
+  final VoidCallback onRetry;
+  const RetryBox(this.err, this.onRetry, {super.key});
+  @override
+  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
+        Padding(padding: const EdgeInsets.all(16), child: Text(errText(err), textAlign: TextAlign.center)),
+        FilledButton(onPressed: onRetry, child: Text(tw('Қайталау', 'Повторить'))),
+      ]);
+}
+
+/// Астынан шығатын терезе: тақырыбы мен өрістері, пернетақта ашылса көтеріледі
+class SheetBox extends StatelessWidget {
+  final String title;
+  final List<Widget> children;
+  const SheetBox({super.key, required this.title, required this.children});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 14),
+              ...children,
+            ]),
+          ),
+        ),
+      );
+}
+
+/// Бөлім ауыстырғыш
+class Segments extends StatelessWidget {
+  final List<String> items;
+  final int index;
+  final ValueChanged<int> onTap;
+  const Segments(this.items, this.index, this.onTap, {super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(color: const Color(0xFFE8EBE7), borderRadius: BorderRadius.circular(12)),
+        child: Row(children: [
+          for (var i = 0; i < items.length; i++)
+            Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onTap(i),
+                child: Container(
+                  height: 40,
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  decoration: BoxDecoration(color: i == index ? Colors.white : null, borderRadius: BorderRadius.circular(10)),
+                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(items[i], style: TextStyle(fontSize: 14, fontWeight: i == index ? FontWeight.w800 : FontWeight.w500))),
+                ),
+              ),
+            ),
+        ]),
       );
 }

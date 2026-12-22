@@ -59,7 +59,9 @@ class Notifier {
       final c = <String, int>{};
       (d['counts'] as Map? ?? {}).forEach((k, v) => c['$k'] = (v as num).toInt());
       final grew = c.entries.any((e) => e.value > (counts[e.key] ?? 0));
-      if (_lastId >= 0 && last > _lastId && grew) await _show();
+      // курьерге ескі тапсырыс та тағайындалады, сондықтан оған саны өссе жеткілікті
+      final mine = (c['courier'] ?? 0) > (counts['courier'] ?? 0);
+      if (_lastId >= 0 && (mine || (last > _lastId && grew))) await _show();
       if (last != _lastId || c.toString() != counts.toString()) version++;
       _lastId = last;
       counts = c;
@@ -86,7 +88,7 @@ class Notifier {
     await _plugin.show(
       1,
       tw('Жаңа тапсырыс', 'Новый заказ'),
-      tw('Раздачаға жаңа тапсырыс түсті', 'Поступил новый заказ'),
+      tw('Программаны ашып қараңыз', 'Откройте программу'),
       const NotificationDetails(android: android, iOS: ios),
     );
   }

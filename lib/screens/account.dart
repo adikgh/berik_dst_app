@@ -4,6 +4,7 @@ import '../api.dart';
 import '../main.dart';
 import '../notify.dart';
 import '../t.dart';
+import '../widgets/glass_bar.dart';
 import '../widgets/order_card.dart';
 import 'couriers.dart';
 import 'login.dart';
@@ -15,7 +16,13 @@ class AccountScreen extends StatefulWidget {
 
   /// Раздача бөлімі ашық адам ма (Бас тарту, Курьерлер тек соларға)
   final bool dist;
-  const AccountScreen({super.key, required this.me, required this.onLang, required this.dist});
+
+  /// Төменгі мәзірге сыймаған бөлімдер
+  final List<(BarItem, Widget Function())> more;
+
+  /// Келу-кету белгілейтін адам ба (Директор белгілемейді)
+  final bool att;
+  const AccountScreen({super.key, required this.me, required this.onLang, required this.dist, this.more = const [], this.att = true});
 
   @override
   State<AccountScreen> createState() => _AccountScreenState();
@@ -45,6 +52,20 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   Future<void> _logout() async {
+    // Смена ашық па, серверден қайта сұраймыз: бастық админнен жауып қойған болуы мүмкін
+    try {
+      if (widget.att) {
+        final d = await Api.i.get('att');
+        Api.i.onShift.value = d['shift'] != null;
+        if (d['shift'] != null) throw ApiError('on_shift');
+      }
+    } on ApiError catch (e) {
+      if (!mounted) return;
+      if (e.code == 'on_shift' || e.code == 'network') {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errText(e))));
+        return;
+      }
+    }
     Notifier.i.stop();
     await Api.i.logout();
     if (!mounted) return;
@@ -60,7 +81,7 @@ class _AccountScreenState extends State<AccountScreen> {
     final name = '${u['name']}'.trim();
     return Scaffold(
       appBar: AppBar(title: Text(tw('Тағы', 'Ещё'), style: const TextStyle(fontWeight: FontWeight.w800))),
-      body: ListView(padding: const EdgeInsets.all(12), children: [
+      body: ListView(padding: listPad(context), children: [
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -89,6 +110,23 @@ class _AccountScreenState extends State<AccountScreen> {
             ]),
           ),
         ),
+        if (widget.more.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Card(
+            child: Column(children: [
+              for (final m in widget.more)
+                ListTile(
+                  leading: Icon(m.$1.icon, color: kGreen),
+                  title: Text(m.$1.label, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (m.$1.badge > 0) Badge(label: Text('${m.$1.badge}')),
+                    const Icon(Icons.chevron_right),
+                  ]),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => m.$2())),
+                ),
+            ]),
+          ),
+        ],
         const SizedBox(height: 12),
         Card(
           child: Padding(
@@ -149,10 +187,15 @@ class _AccountScreenState extends State<AccountScreen> {
         ),
         const SizedBox(height: 12),
         Card(
-          child: ListTile(
-            leading: const Icon(Icons.logout, color: Colors.red),
-            title: Text(tw('Шығу', 'Выйти'), style: const TextStyle(color: Colors.red)),
-            onTap: _logout,
+          child: ValueListenableBuilder<bool>(
+            valueListenable: Api.i.onShift,
+            builder: (_, on, __) => ListTile(
+              enabled: !on,
+              leading: Icon(Icons.logout, color: on ? null : Colors.red),
+              title: Text(tw('Шығу', 'Выйти'), style: TextStyle(color: on ? null : Colors.red)),
+              subtitle: on ? Text(errText('on_shift')) : null,
+              onTap: _logout,
+            ),
           ),
         ),
         const SizedBox(height: 24),

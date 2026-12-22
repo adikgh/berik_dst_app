@@ -33,6 +33,8 @@ enum AttChannel {
       case "openSettings":
         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
         result([String: Any]())
+      case "glass":
+        if #available(iOS 26.0, *) { result(["on": true]) } else { result(["on": false]) }
       case "clear":
         GeoMon.shared.clear()
         result([String: Any]())

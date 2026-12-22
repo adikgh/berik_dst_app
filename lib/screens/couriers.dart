@@ -132,7 +132,7 @@ class _CouriersScreenState extends State<CouriersScreen> {
                         child: '${c['img']}'.isEmpty ? Text('${c['name']}'.trim().isEmpty ? '?' : '${c['name']}'.trim()[0].toUpperCase()) : null,
                       ),
                       title: Text('${c['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: Text(phoneFmt('${c['phone']}')),
+                      subtitle: Text([phoneFmt('${c['phone']}'), if (c['q'] != null) queueText(c['q'] as Map)].join('\n')),
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                         IconButton(icon: const Icon(Icons.call_outlined), onPressed: () => openUrl('tel:8${c['phone']}')),
                         IconButton(icon: const Icon(Icons.delete_outline, color: Colors.red), onPressed: () => _del(c)),

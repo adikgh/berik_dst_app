@@ -11,9 +11,9 @@ on:
         description: 'Сервер мекенжайы (бос болса — стандарт)'
         required: false
       mac_runner:
-        description: 'Mac түрі: macos-latest кезегі бос болмаса, macos-15-intel'
+        description: 'Mac түрі: macos-26 кезегі бос болмаса, macos-26-intel (шыны мәзір үшін iOS 26 SDK керек, ескі Mac жарамайды)'
         required: false
-        default: 'macos-latest'
+        default: 'macos-26'
 
 env:
   FLUTTER_VERSION: '3.47.8'
@@ -43,7 +43,7 @@ jobs:
           path: berikpos.apk
 
   ios:
-    runs-on: ${{ github.event.inputs.mac_runner || 'macos-latest' }}
+    runs-on: ${{ github.event.inputs.mac_runner || 'macos-26' }}
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
