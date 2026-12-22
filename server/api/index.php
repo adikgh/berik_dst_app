@@ -1,6 +1,6 @@
 <?php
 // Раздача мобильді программасының API-і (Flutter: iOS + Android).
-// Орны: dist.pf.c/api/index.php. Сұрау: /api/?a=<әрекет>, жауап JSON.
+// Орны: админ сайты (adm.berik.c/api/index.php), тек Раздача хостында ашылады (dist.berik.c / dstb.gprog.kz, config/alias.php). Сұрау: /api/?a=<әрекет>, жауап JSON.
 // Кіру: a=login (phone, password) → token. Қалған сұрауларда: Authorization: Bearer <token>.
 // Тіл: X-Lang тақырыбы (kz, ru, en, uz, ky). Базаға жаңа кесте керек емес.
 
@@ -17,13 +17,14 @@ set_exception_handler(function ($e) {
 // Сайттың өз cookie-лері API-ге араласпасын: тек тіл қалады
 $api_lang = preg_replace('/[^a-z]/', '', strtolower((string)@$_SERVER['HTTP_X_LANG']));
 $_COOKIE = [];
-if ($api_lang !== '') $_COOKIE['lang'] = $api_lang;
+if ($api_lang !== '') $_COOKIE['lang'] = $_COOKIE['ui_lang'] = $api_lang; // админде тіл cookie-і ui_lang
 unset($_GET['lang'], $_GET['company']);
 
 ob_start();
 include __DIR__.'/../config/core.php';
 ob_end_clean();
-require_once __DIR__.'/../orders/hist.php';
+if (!$dist) { http_response_code(404); echo json_encode(['ok' => false, 'error' => 'not_found']); exit; } // API тек Раздача хостында
+require_once __DIR__.'/../orders/dist/hist.php';
 
 const API_TTL = 3600 * 24 * 180; // токен 6 ай жарамды (сайттағы cookie сияқты)
 $api_raw = json_decode((string)file_get_contents('php://input'), true); // программа JSON жібереді
@@ -49,10 +50,10 @@ function api_key() {
 function api_sign($uid, $exp, $pass) { return hash_hmac('sha256', $uid.'|'.$exp.'|'.$pass, api_key()); }
 function api_token($u) { $exp = time() + API_TTL; return $u['id'].'.'.$exp.'.'.api_sign($u['id'], $exp, $u['password']); }
 
-// Раздачаға кіре алатын лауазымдар: 1 Директор, 2 Админ, 3 Раздача
+// Раздачаға кіре алатын лауазымдар: 1 Создатель, 2 Директор, 3 Басқарушы, 8 Раздача
 function api_staff_ok($uid) {
 	$s = fun::user_staffw($uid);
-	return ($s && in_array((int)$s['positions_id'], [1, 2, 3])) ? $s : null;
+	return ($s && in_array((int)$s['positions_id'], [1, 2, 3, 8])) ? $s : null;
 }
 
 // ---------- кіру ----------
@@ -61,8 +62,9 @@ if ($a == 'login') {
 	$pass = in_s('password');
 	if (strlen($phone) != 10 || $pass === '') fail('wrong');
 	$u = mysqli_fetch_assoc(db::query("select * from user where phone = '".esc($phone)."' and `right` = 1 limit 1"));
-	if (!$u || (string)$u['password'] !== $pass) fail('wrong');
+	if (!$u || !pass_ok($pass, $u['password'])) fail('wrong');
 	if (!api_staff_ok($u['id'])) fail('no_access', 403);
+	$u['password'] = pass_upgrade($u['id'], $pass, $u['password']);
 	out(['ok' => true, 'token' => api_token($u)]);
 }
 
@@ -87,7 +89,7 @@ if (@$company_d['ins_dt'] != null && @$company_d['end_dt'] != null) {
 }
 
 function st_names() {
-	return [1 => t::w('Жаңа', 'Новый'), 8 => t::w('Дайындалуда', 'Готовится'), 2 => t::w('Дайын', 'Готов'), 11 => t::w('Курьер тағайындалды', 'Курьер назначен'), 3 => t::w('Жолда', 'В пути'), 9 => t::w('Столда', 'На столе'), 4 => t::w('Аяқталды', 'Завершён'), 5 => t::w('Бас тарту', 'Отказ'), 6 => t::w('Алғанда бас тарту', 'Отказ при получении'), 10 => t::w('Сыртта бас тарту', 'Отказ вне')];
+	return [1 => t::st(1), 8 => t::st(8), 2 => t::st(2), 11 => t::st(11), 3 => t::st(3), 9 => t::st(9), 4 => t::st(4), 5 => t::st(5), 6 => t::st(6), 10 => t::st(10)];
 }
 function st_colors() {
 	static $c = null;
@@ -95,9 +97,9 @@ function st_colors() {
 	return $c;
 }
 function pm_names() {
-	return ['transfer' => t::w('Аударым', 'Перевод'), 'qr' => 'Kaspi QR', 'cash' => t::w('Қолма-қол', 'Наличные'), 'red' => 'Red', 'mix' => t::w('Аралас', 'Смешанная'), 'mixed' => t::w('Аралас', 'Смешанная'), 'unpaid' => t::w('Төленбеген', 'Не оплачен')];
+	return ['transfer' => t::w('Transfer', 'Аударым'), 'qr' => 'Kaspi QR', 'cash' => t::w('Cash', 'Қолма-қол'), 'red' => 'Red', 'mix' => t::w('Mixed', 'Аралас'), 'mixed' => t::w('Mixed', 'Аралас'), 'unpaid' => t::w('Unpaid', 'Төленбеген')];
 }
-function type_names() { return [1 => t::w('Жеткізу', 'Доставка'), 2 => t::w('Өзімен', 'Собой'), 3 => t::w('Сервис', 'Сервис'), 4 => t::w('Кафе', 'Кафе')]; }
+function type_names() { return [1 => t::w('Delivery', 'Жеткізу'), 2 => t::w('Pickup', 'Өзімен'), 3 => t::w('Service', 'Сервис'), 4 => t::w('Cafe', 'Кафе')]; }
 function user_name($id) { static $c = []; $id = (int)$id; if (!$id) return ''; if (!isset($c[$id])) { $u = fun::user($id); $c[$id] = $u ? trim((string)$u['name']) : ''; } return $c[$id]; }
 function branch_row($id) { static $c = []; $id = (int)$id; if (!$id) return null; if (!array_key_exists($id, $c)) { $b = fun::branch($id); $c[$id] = $b ?: null; } return $c[$id]; }
 
@@ -131,6 +133,8 @@ function order_json($o, $full = false) {
 		'can_table' => in_array($st, [1, 8, 2]) && $ot == 4,
 		'items' => $items,
 		'delivery' => (int)$o['pay_delivery'],
+		'promo_name' => (int)@$o['promo_discount'] > 0 ? trim((string)$o['promo_name']).' −'.rtrim(rtrim(number_format((float)$o['promo_percent'], 2, '.', ''), '0'), '.').'%' : '',
+		'promo_discount' => (int)@$o['promo_discount'],
 		'total' => (int)$o['total'],
 		'prepay' => $pre,
 		'prepay_method' => (string)(@$pm[$o['prepay_method']] ?: ''),
@@ -228,7 +232,7 @@ switch ($a) {
 
 	// Профиль, компания және қосулы бөлімдер
 	case 'me':
-		$pos = [1 => t::w('Директор', 'Директор'), 2 => t::w('Админ', 'Админ'), 3 => t::w('Раздача', 'Раздача')];
+		$pos = [1 => t::w('Creator', 'Создатель'), 2 => t::w('Director', 'Директор'), 3 => t::w('Manager', 'Басқарушы'), 8 => t::w('Dispatch', 'Раздача')];
 		$types = [];
 		$tq = db::query("select nms from retail_orders_type order by number asc");
 		while ($t = mysqli_fetch_assoc($tq)) if (in_array($t['nms'], ['delivery', 'yourself', 'service', 'coffee']) && !empty($company_d[$t['nms']])) $types[] = $t['nms'];
@@ -237,7 +241,7 @@ switch ($a) {
 			'company' => ['id' => $company, 'name' => (string)@$company_d['name'], 'city' => trim((string)@$company_d['city']) ?: 'shymkent'],
 			'types' => $types,
 			'whatsapp' => (string)@$site['whatsapp'],
-			'lang' => t::$lang,
+			'lang' => t::lang(),
 		]);
 
 	// Тапсырыстар тізімі: sort = new | road | history | myself | myself_yes | service | service_yes | coffee | none
@@ -318,13 +322,13 @@ switch ($a) {
 		if (strlen($phone) != 10) fail('phone');
 		$u = mysqli_fetch_assoc(db::query("SELECT * FROM `user` WHERE phone = '$phone' limit 1"));
 		if (!$u) {
-			db::query("INSERT INTO `user`(`name`, `phone`, `password`, `right`) VALUES ('".esc($name)."', '$phone', '123456', 1)");
+			db::query("INSERT INTO `user`(`name`, `phone`, `password`, `right`) VALUES ('".esc($name)."', '$phone', '".pass_sql('123456')."', 1)");
 			$u = mysqli_fetch_assoc(db::query("SELECT * FROM `user` WHERE phone = '$phone' limit 1"));
 		}
 		if (!$u) fail('error', 500);
 		$uid = (int)$u['id'];
 		if (mysqli_num_rows(db::query("SELECT id FROM `company_staff` WHERE user_id = '$uid' and company_id = '$company'"))) out(['ok' => true, 'exists' => true]);
-		if (!$u['right'] || !$u['password']) db::query("UPDATE `user` SET `right` = 1, `password` = IFNULL(`password`, '123456') WHERE id = '$uid'");
+		if (!$u['right'] || !$u['password']) db::query("UPDATE `user` SET `right` = 1, `password` = IFNULL(`password`, '".pass_sql('123456')."') WHERE id = '$uid'");
 		db::query("INSERT INTO `company_staff`(`user_id`, `positions_id`, `company_id`) VALUES ('$uid', 6, '$company')");
 		out(['ok' => true]);
 
@@ -350,8 +354,9 @@ switch ($a) {
 	case 'password':
 		$p = in_s('password');
 		if (mb_strlen($p) < 4) fail('short');
-		db::query("UPDATE `user` SET `password` = '".esc(strip_tags($p))."' WHERE id = '$user_id'");
-		$user['password'] = strip_tags($p);
+		$h = pass_make($p);
+		db::query("UPDATE `user` SET `password` = '".esc($h)."' WHERE id = '$user_id'");
+		$user['password'] = $h;
 		out(['ok' => true, 'token' => api_token($user)]);
 
 	default:

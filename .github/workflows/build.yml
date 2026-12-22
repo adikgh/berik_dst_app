@@ -1,5 +1,5 @@
 # Программаны жинау: Android .apk және iPhone .ipa (қолтаңбасыз, Sideloadly арқылы орнатуға).
-# Дайын файлдар: GitHub → Actions → соңғы жинау → Artifacts.
+# Дайын файлдар: GitHub → Releases (немесе Actions → соңғы жинау → Artifacts).
 name: build
 
 on:
@@ -13,7 +13,7 @@ on:
 
 env:
   FLUTTER_VERSION: '3.47.8'
-  API_URL: ${{ github.event.inputs.api_url || vars.API_URL || 'https://dist.pf.kz' }}
+  API_URL: ${{ github.event.inputs.api_url || vars.API_URL || 'https://dstb.gprog.kz' }}
 
 jobs:
   android:
@@ -58,3 +58,19 @@ jobs:
         with:
           name: razdacha-ios
           path: razdacha.ipa
+
+  # Екі файлды да GitHub Release-ке салады: Actions артефактісінен гөрі жүктеу оңай
+  release:
+    needs: [android, ios]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - run: >-
+          gh release create "build-${{ github.run_number }}" razdacha.ipa razdacha.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Раздача build-${{ github.run_number }}" --notes "Сервер: $API_URL"
+        env:
+          GH_TOKEN: ${{ github.token }}
