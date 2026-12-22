@@ -8,6 +8,8 @@ import '../notify.dart';
 import '../t.dart';
 import '../widgets/glass_bar.dart';
 import '../widgets/order_card.dart';
+import '../widgets/ui.dart';
+import 'work.dart';
 
 /// Кухня: Кезекте (Жаңа → Дайындалуда → Дайын) және бүгін дайын болғандар. Бағасы мен клиент нөмірі жоқ.
 class KitchenScreen extends StatelessWidget {
@@ -19,7 +21,8 @@ class KitchenScreen extends StatelessWidget {
         child: Scaffold(
           appBar: AppBar(
             title: Text(tw('Кухня', 'Кухня'), style: const TextStyle(fontWeight: FontWeight.w800)),
-            bottom: TabBar(tabs: [Tab(text: tw('Кезекте', 'В очереди')), Tab(text: tw('Дайын', 'Готово'))]),
+            actions: const [ShiftChip()],
+            bottom: SubTabs([(tw('Кезекте', 'В очереди'), Notifier.i.counts['kitchen'] ?? 0), (tw('Дайын', 'Готово'), 0)]),
           ),
           body: const TabBarView(children: [_KitchenList('queue'), _KitchenList('ready')]),
         ),

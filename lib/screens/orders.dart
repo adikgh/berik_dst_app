@@ -7,7 +7,9 @@ import '../notify.dart';
 import '../t.dart';
 import '../widgets/glass_bar.dart';
 import '../widgets/order_card.dart';
+import '../widgets/ui.dart';
 import 'home.dart';
+import 'work.dart';
 
 /// Бір бөлім (Жеткізу, Өзімен, ...): жоғарыда ішкі қойындылар
 class OrdersSection extends StatelessWidget {
@@ -22,7 +24,7 @@ class OrdersSection extends StatelessWidget {
     final tabs = section.tabs;
     if (tabs.length == 1) {
       return Scaffold(
-        appBar: AppBar(title: title),
+        appBar: AppBar(title: title, actions: const [ShiftChip(small: true)]),
         body: OrdersList(sort: tabs.first.$1),
       );
     }
@@ -31,7 +33,8 @@ class OrdersSection extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: title,
-          bottom: TabBar(tabs: [for (final t in tabs) Tab(text: t.$2())]),
+          actions: const [ShiftChip(small: true)],
+          bottom: SubTabs([for (final t in tabs) (t.$2(), 0)], light: true),
         ),
         body: TabBarView(children: [for (final t in tabs) OrdersList(sort: t.$1)]),
       ),
@@ -115,10 +118,9 @@ class _OrdersListState extends State<OrdersList> with AutomaticKeepAliveClientMi
       return;
     }
     if (!mounted) return;
-    final r = await showModalBottomSheet<Map<String, dynamic>>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) => SafeArea(
+    final r = await showSheet<Map<String, dynamic>>(
+      context,
+      (ctx) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
           ListTile(
             leading: const CircleAvatar(child: Icon(Icons.groups_outlined)),
@@ -128,7 +130,7 @@ class _OrdersListState extends State<OrdersList> with AutomaticKeepAliveClientMi
           ),
           for (final c in cs)
             ListTile(
-              leading: CircleAvatar(child: Text(_initial(c['name']))),
+              leading: Avatar('${c['name']}', img: '${c['img'] ?? ''}', size: 40),
               title: Text('${c['name']}'),
               trailing: _staff == c['id'] ? const Icon(Icons.check) : null,
               onTap: () => Navigator.pop(ctx, c),
@@ -202,9 +204,4 @@ class _OrdersListState extends State<OrdersList> with AutomaticKeepAliveClientMi
       Expanded(child: RefreshIndicator(onRefresh: _load, child: body)),
     ]);
   }
-}
-
-String _initial(Object? n) {
-  final s = '${n ?? ''}'.trim();
-  return s.isEmpty ? '?' : s.substring(0, 1).toUpperCase();
 }

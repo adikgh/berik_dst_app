@@ -37,11 +37,13 @@ class Native {
     required List<Map<String, dynamic>> places,
     required bool shift,
     required bool quiet,
+    required bool near,
+    required bool away,
     required String server,
     required String token,
     required String lang,
   }) =>
-      _call('config', {'places': places, 'shift': shift, 'quiet': quiet, 'server': server, 'token': token, 'lang': lang});
+      _call('config', {'places': places, 'shift': shift, 'quiet': quiet, 'near': near, 'away': away, 'server': server, 'token': token, 'lang': lang});
 
   /// «Әрдайым» рұқсатын сұрау (бір рет сұралады, кейін Баптаулар ашылады)
   static Future<Map<String, dynamic>> askAlways() => _call('askAlways');
