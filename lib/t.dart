@@ -52,25 +52,72 @@ String phoneFmt(String p) {
 }
 
 /// Телефон маскасы 8 (700) 000-00-00, Berik сайттарындағыдай. Серверге соңғы 10 сан барады.
+/// Жақша мен сызықша келесі сан жазылғанда ғана шығады, сондықтан өшіру батырмасы оларда тұрып қалмайды.
 class PhoneMask extends TextInputFormatter {
+  static final _no = RegExp(r'\D');
+  static String _num(String s) => s.replaceAll(_no, '');
+
+  static String _fmt(String d) {
+    if (d.isEmpty) return '';
+    final n = d.length;
+    var o = '8 (${d.substring(0, n < 3 ? n : 3)}';
+    if (n > 3) o += ') ${d.substring(3, n < 6 ? n : 6)}';
+    if (n > 6) o += '-${d.substring(6, n < 8 ? n : 8)}';
+    if (n > 8) o += '-${d.substring(8)}';
+    return o;
+  }
+
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
-    var d = newValue.text.replaceAll(RegExp(r'\D'), '');
-    if (d.startsWith('8') || (d.startsWith('7') && d.length > 10)) d = d.substring(1);
-    if (d.length > 10) d = d.substring(0, 10);
-    var o = '';
-    if (d.isNotEmpty) o = '8 (${d.substring(0, d.length < 3 ? d.length : 3)}';
-    if (d.length >= 3) o += ') ${d.substring(3, d.length < 6 ? d.length : 6)}';
-    if (d.length >= 6) o += '-${d.substring(6, d.length < 8 ? d.length : 8)}';
-    if (d.length >= 8) o += '-${d.substring(8)}';
-    return TextEditingValue(text: o, selection: TextSelection.collapsed(offset: o.length));
+    final s = newValue.text;
+    final was = _num(oldValue.text);
+    var d = _num(s);
+    // Курсордың алдында неше сан тұр
+    final end = newValue.selection.isValid ? newValue.selection.extentOffset : s.length;
+    var at = _num(s.substring(0, end)).length;
+    final erase = s.length < oldValue.text.length;
+
+    // Тек жақша не сызықша өшсе, оның алдындағы сан өшеді
+    if (erase && d == was && at > 0) {
+      d = d.substring(0, at - 1) + d.substring(at);
+      at--;
+    }
+    // Алдындағы 8 нөмірге кірмейді
+    final eight = d.startsWith('8');
+    if (eight) {
+      d = d.substring(1);
+      if (at > 0) at--;
+    }
+    if (d.length > 10) {
+      // +7 707 … деп жазылған: 770 не 774 деген код жоқ, демек бірінші 7 елдің коды. Тұтас қойылған нөмірде де солай
+      final typed = d.length == 11 && s.length == oldValue.text.length + 1;
+      if (d.startsWith('7') && (!typed || d.startsWith('770') || d.startsWith('774'))) {
+        d = d.substring(1);
+        if (at > 0) at--;
+      } else if (typed) {
+        return oldValue;
+      }
+      if (d.length > 10) d = d.substring(0, 10);
+    }
+    if (d.isEmpty) {
+      // Нөмірді 8-ден бастап жазған адамға 8 көрініп тұрады
+      final t = eight && !erase ? '8 (' : '';
+      return TextEditingValue(text: t, selection: TextSelection.collapsed(offset: t.length));
+    }
+    final o = _fmt(d);
+    if (at >= d.length) return TextEditingValue(text: o, selection: TextSelection.collapsed(offset: o.length));
+    var i = 3;
+    for (var n = 0; n < at; i++) {
+      if (!_no.hasMatch(o[i])) n++;
+    }
+    return TextEditingValue(text: o, selection: TextSelection.collapsed(offset: i));
   }
 }
 
-/// Маскадағы нөмірдің соңғы 10 саны
+/// Маскадағы нөмірдің 10 саны (толық жазылмаса, қысқа қайтады)
 String phone10(String s) {
   final d = s.replaceAll(RegExp(r'\D'), '');
-  return d.length > 10 ? d.substring(d.length - 10) : d;
+  return d.startsWith('8') || d.length > 10 ? d.substring(1) : d;
 }
 
 String errText(Object e) {
