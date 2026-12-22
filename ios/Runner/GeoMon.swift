@@ -82,7 +82,7 @@ final class GeoMon: NSObject, CLLocationManagerDelegate {
       else { continue }
       let region = CLCircularRegion(
         center: CLLocationCoordinate2D(latitude: lat, longitude: lon),
-        radius: min(max(100, r) + GeoMon.margin, manager.maximumRegionMonitoringDistance), identifier: "\(id)")
+        radius: min(max(100, r + GeoMon.margin), manager.maximumRegionMonitoringDistance), identifier: "\(id)")
       region.notifyOnEntry = true
       region.notifyOnExit = true
       keep.insert(region.identifier)
