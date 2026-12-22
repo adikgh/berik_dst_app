@@ -2,6 +2,7 @@
 import CoreGraphics
 import Foundation
 import ImageIO
+import Vision
 
 let args = CommandLine.arguments
 let engine = try FaceEngine(modelURL: URL(fileURLWithPath: args[1]))
@@ -9,6 +10,8 @@ let root = args[2]
 let limit = args.count > 4 ? Int(args[4])! : 600
 var cache: [String: [Float]?] = [:]
 var missed = 0
+/// (Vision есептеген бұрылу бұрышы градуспен, біздің turn): FaceCamera-дағы «тік» пен «бұрылды» шектерін тексеру үшін
+var poses: [(CGFloat, CGFloat)] = []
 
 func vec(_ name: String, _ n: String) -> [Float]? {
   let path = "\(root)/\(name)/\(name)_\(String(format: "%04d", Int(n)!)).jpg"
@@ -19,7 +22,13 @@ func vec(_ name: String, _ n: String) -> [Float]? {
     let faces = FaceEngine.detect(img).sorted {
       hypot($0.box.midX - mid.x, $0.box.midY - mid.y) < hypot($1.box.midX - mid.x, $1.box.midY - mid.y)
     }
-    if let f = faces.first { r = engine.embed(img, f) }
+    if let f = faces.first {
+      r = engine.embed(img, f)
+      let q = VNDetectFaceRectanglesRequest()
+      try? VNImageRequestHandler(cgImage: img, orientation: .up).perform([q])
+      let same = (q.results ?? []).first { abs($0.boundingBox.midX * CGFloat(img.width) - f.box.midX) < f.box.width / 3 }
+      if let yaw = same?.yaw { poses.append((CGFloat(truncating: yaw) * 180 / .pi, f.turn)) }
+    }
   }
   if r == nil { missed += 1 }
   cache[path] = r
@@ -41,6 +50,12 @@ for t in [Float(0.25), 0.30, 0.363, 0.40, 0.45, 0.5] {
   let miss = Double(same.filter { $0 < t }.count) / Double(same.count) * 100
   let wrong = Double(diff.filter { $0 >= t }.count) / Double(diff.count) * 100
   print(String(format: "шек %.3f: өз адамын танымады %.2f%%, бөтенді қабылдады %.2f%%", t, miss, wrong))
+}
+for (a, b) in [(-90, -35), (-35, -25), (-25, -15), (-15, -7), (-7, 7), (7, 15), (15, 25), (25, 35), (35, 90)] {
+  let t = poses.filter { $0.0 >= CGFloat(a) && $0.0 < CGFloat(b) }.map { $0.1 }.sorted()
+  if t.count > 4 {
+    print(String(format: "бұрылу %d..%d°: %d сурет, turn 10%% %.2f, медиана %.2f, 90%% %.2f", a, b, t.count, t[t.count / 10], t[t.count / 2], t[t.count * 9 / 10]))
+  }
 }
 let bad = Double(same.filter { $0 < 0.363 }.count) / Double(same.count), wrong = Double(diff.filter { $0 >= 0.363 }.count) / Double(diff.count)
 guard cache.count > 500, bad < 0.05, wrong < 0.01 else { print("ТЕКСЕРУДЕН ӨТПЕДІ"); exit(1) }
