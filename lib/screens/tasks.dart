@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../main.dart';
 import '../t.dart';
+import '../widgets/glass_bar.dart';
 
 /// Бүгінгі тапсырмалар: Бастық админкада береді (Жалақы ▸ Тапсырма), жұмысшы осында белгілейді
 class TasksScreen extends StatefulWidget {
@@ -98,7 +99,7 @@ class _TasksScreenState extends State<TasksScreen> {
                       Center(child: Text(tw('Бүгінге тапсырма жоқ', 'На сегодня задач нет'), style: const TextStyle(color: Colors.black45))),
                     ])
                   : ListView.separated(
-                      padding: const EdgeInsets.all(12),
+                      padding: listPad(context),
                       itemCount: l.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 10),
                       itemBuilder: (_, i) => _card(l[i]),

@@ -33,6 +33,18 @@ String hm(int unix) {
   return '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 }
 
+String ymd(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// 2026-12-22 → 22.12.2026
+String dmy(String s) => s.split('-').reversed.join('.');
+
+String qtyFmt(Object? q) {
+  final n = (q as num?) ?? 0;
+  return n == n.roundToDouble() ? '${n.toInt()}' : '$n';
+}
+
+final digits = FilteringTextInputFormatter.digitsOnly;
+
 String phoneFmt(String p) {
   final d = p.replaceAll(RegExp(r'\D'), '');
   if (d.length != 10) return p;
@@ -102,6 +114,12 @@ String errText(Object e) {
       return tw('Ашық смена жоқ', 'Нет открытой смены');
     case 'task_other':
       return tw('Бұл тапсырманы басқа адам орындады', 'Задачу уже выполнил другой сотрудник');
+    case 'text': // серверден дайын мәтін келді
+      return e is ApiError ? '${e.data['text']}' : c;
+    case 'has_orders':
+      return tw('Қолыңызда әлі тапсырыс бар', 'У вас ещё есть заказы');
+    case 'on_shift':
+      return tw('Смена ашық. Алдымен «Кеттім» басыңыз', 'Смена открыта. Сначала отметьте «Ушёл»');
     case 'not_found':
       return tw('Табылмады, бетті жаңартыңыз', 'Не найдено, обновите страницу');
     case 'wrong':

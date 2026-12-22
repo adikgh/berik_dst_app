@@ -1,12 +1,13 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'native.dart';
 
 /// Сервер мекенжайы. Жинағанда өзгертуге болады:
-/// flutter build apk --dart-define=API_URL=https://dist.example.kz
+/// flutter build apk --dart-define=API_URL=https://example.kz
 const String kDefaultServer = String.fromEnvironment('API_URL', defaultValue: 'https://dstb.gprog.kz');
 
 class ApiError implements Exception {
@@ -26,26 +27,28 @@ class Api {
   Api._();
   static final Api i = Api._();
 
-  String server = kDefaultServer;
+  final String server = kDefaultServer;
   String? token;
   String lang = 'kz';
 
   /// Компания қаласы (2GIS сілтемесі үшін), a=me-ден келеді
   String city = 'shymkent';
 
+  /// Смена ашық па («Жұмыс» беті жаңартып тұрады). Ашық кезде аккаунттан шығуға болмайды
+  final onShift = ValueNotifier<bool>(false);
+
   /// Токен жарамсыз болса шақырылады (кіру бетіне қайтару үшін)
   void Function()? onLogout;
 
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
-    server = p.getString('server') ?? kDefaultServer;
+    await p.remove('server'); // ескі нұсқадағы қолмен жазылған мекенжай
     token = p.getString('token');
     lang = p.getString('lang') ?? 'kz';
   }
 
   Future<void> _save() async {
     final p = await SharedPreferences.getInstance();
-    await p.setString('server', server);
     await p.setString('lang', lang);
     if (token == null) {
       await p.remove('token');
@@ -59,18 +62,9 @@ class Api {
     await _save();
   }
 
-  Future<void> setServer(String s) async {
-    s = s.trim();
-    while (s.endsWith('/')) {
-      s = s.substring(0, s.length - 1);
-    }
-    if (s.isNotEmpty && !s.startsWith('http')) s = 'https://$s';
-    server = s.isEmpty ? kDefaultServer : s;
-    await _save();
-  }
-
   Future<void> logout() async {
     token = null;
+    onShift.value = false;
     await Native.clear();
     await _save();
   }

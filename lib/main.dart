@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'native.dart';
 import 'notify.dart';
 import 'screens/home.dart';
 import 'screens/login.dart';
+import 'widgets/glass_bar.dart';
 
 const kGreen = Color(0xFF0EA768);
 
@@ -12,6 +14,7 @@ final navKey = GlobalKey<NavigatorState>();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Api.i.load();
+  GlassBar.native = await Native.glass();
   try {
     await Notifier.i.init();
   } catch (_) {}

@@ -14,6 +14,7 @@
 		BE71C0DE0000000000000100 /* FaceEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE71C0DE0000000000000200 /* FaceEngine.swift */; };
 		BE71C0DE0000000000000101 /* FaceCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE71C0DE0000000000000201 /* FaceCamera.swift */; };
 		BE71C0DE0000000000000102 /* GeoMon.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE71C0DE0000000000000202 /* GeoMon.swift */; };
+		BE71C0DE0000000000000109 /* GlassBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE71C0DE0000000000000209 /* GlassBar.swift */; };
 		BE71C0DE0000000000000103 /* AttChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE71C0DE0000000000000203 /* AttChannel.swift */; };
 		BE71C0DE0000000000000104 /* SFace.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = BE71C0DE0000000000000204 /* SFace.mlpackage */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
@@ -57,6 +58,7 @@
 		BE71C0DE0000000000000200 /* FaceEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceEngine.swift; sourceTree = "<group>"; };
 		BE71C0DE0000000000000201 /* FaceCamera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceCamera.swift; sourceTree = "<group>"; };
 		BE71C0DE0000000000000202 /* GeoMon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeoMon.swift; sourceTree = "<group>"; };
+		BE71C0DE0000000000000209 /* GlassBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassBar.swift; sourceTree = "<group>"; };
 		BE71C0DE0000000000000203 /* AttChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttChannel.swift; sourceTree = "<group>"; };
 		BE71C0DE0000000000000204 /* SFace.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; path = SFace.mlpackage; sourceTree = "<group>"; };
 		7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
@@ -136,6 +138,7 @@
 				BE71C0DE0000000000000200 /* FaceEngine.swift */,
 				BE71C0DE0000000000000201 /* FaceCamera.swift */,
 				BE71C0DE0000000000000202 /* GeoMon.swift */,
+				BE71C0DE0000000000000209 /* GlassBar.swift */,
 				BE71C0DE0000000000000203 /* AttChannel.swift */,
 				BE71C0DE0000000000000204 /* SFace.mlpackage */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
@@ -302,6 +305,7 @@
 				BE71C0DE0000000000000100 /* FaceEngine.swift in Sources */,
 				BE71C0DE0000000000000101 /* FaceCamera.swift in Sources */,
 				BE71C0DE0000000000000102 /* GeoMon.swift in Sources */,
+				BE71C0DE0000000000000109 /* GlassBar.swift in Sources */,
 				BE71C0DE0000000000000103 /* AttChannel.swift in Sources */,
 				BE71C0DE0000000000000104 /* SFace.mlpackage in Sources */,
 			);

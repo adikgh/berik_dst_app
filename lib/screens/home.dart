@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../native.dart';
 import '../notify.dart';
 import '../t.dart';
+import '../widgets/glass_bar.dart';
 import 'account.dart';
+import 'all_orders.dart';
+import 'courier.dart';
+import 'kitchen.dart';
 import 'orders.dart';
+import 'stat.dart';
 import 'tasks.dart';
+import 'team.dart';
 import 'work.dart';
 
 /// Раздача ішіндегі тапсырыс түрлері
@@ -66,11 +73,43 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (s == AppLifecycleState.resumed && _dist) Notifier.i.start();
+    if (s == AppLifecycleState.resumed && _polls) Notifier.i.start();
   }
 
-  /// Раздача бөлімі ашық па (сервер тек Директор, Басқарушы, Раздачаға түрлерін жібереді)
-  bool get _dist => ((_me?['types'] as List?) ?? []).isNotEmpty;
+  /// Осы адамның рөліне ашық бөлімдер, реті серверден келеді (berik_adm: api/roles_map.php)
+  List<String> get _secs => [
+        for (final s in (_me?['sections'] as List?) ?? const [])
+          if (_known.contains('$s') && ('$s' != 'dist' || _types.isNotEmpty)) '$s'
+      ];
+  static const _known = ['stat', 'team', 'orders', 'dist', 'kitchen', 'courier'];
+  List<String> get _types => List<String>.from((_me?['types'] as List?) ?? const []);
+  bool get _polls => _secs.any((s) => s != 'team' && s != 'stat');
+
+  /// Директордан бет те, локация да сұралмайды: Жұмыс пен Тапсырма орнына админка бөлімдері
+  bool get _att => _me?['att'] != false;
+
+  (BarItem, Widget Function()) _sec(String s) {
+    final c = Notifier.i.counts;
+    final key = ValueKey('$s-${Api.i.lang}');
+    switch (s) {
+      case 'stat':
+        return (BarItem(tw('Статистика', 'Статистика'), Icons.bar_chart_outlined, Icons.bar_chart, 'chart.bar.fill'), () => StatScreen(key: key));
+      case 'team':
+        return (BarItem(tw('Команда', 'Команда'), Icons.groups_outlined, Icons.groups, 'person.2.fill'), () => TeamScreen(key: key));
+      case 'orders':
+        return (
+          BarItem(tw('Тапсырыстар', 'Заказы'), Icons.receipt_long_outlined, Icons.receipt_long, 'list.bullet.rectangle.fill', c['orders'] ?? 0),
+          () => AllOrdersScreen(key: key)
+        );
+      case 'kitchen':
+        return (BarItem(tw('Кухня', 'Кухня'), Icons.soup_kitchen_outlined, Icons.soup_kitchen, 'flame.fill', c['kitchen'] ?? 0), () => KitchenScreen(key: key));
+      case 'courier':
+        return (BarItem(tw('Жеткізу', 'Доставка'), Icons.two_wheeler_outlined, Icons.two_wheeler, 'bicycle', c['courier'] ?? 0), () => CourierScreen(key: key));
+      default:
+        final n = ['new', 'myself', 'service', 'coffee'].fold(0, (a, k) => a + (c[k] ?? 0));
+        return (BarItem(tw('Раздача', 'Раздача'), Icons.shopping_bag_outlined, Icons.shopping_bag, 'bag.fill', n), () => RazdachaScreen(key: key, types: _types));
+    }
+  }
 
   void _onPoll() {
     if (mounted) setState(() {});
@@ -83,7 +122,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       Api.i.city = '${(d['company'] as Map?)?['city'] ?? 'shymkent'}';
       if (!mounted) return;
       setState(() => _me = d);
-      if (_dist) Notifier.i.start();
+      if (!_att) {
+        Api.i.onShift.value = false;
+        await Native.clear();
+      }
+      if (_polls) Notifier.i.start();
     } catch (e) {
       if (mounted) setState(() => _err = e);
     }
@@ -100,53 +143,44 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   Text(errText(_err!)),
                   const SizedBox(height: 12),
                   FilledButton(onPressed: _load, child: Text(tw('Қайталау', 'Повторить'))),
-                  TextButton(
-                    onPressed: () async {
-                      await Api.i.logout();
-                      Api.i.onLogout?.call();
-                    },
-                    child: Text(tw('Шығу', 'Выйти')),
-                  ),
+                  if ('$_err' != 'network')
+                    TextButton(
+                      onPressed: () async {
+                        await Api.i.logout();
+                        Api.i.onLogout?.call();
+                      },
+                      child: Text(tw('Шығу', 'Выйти')),
+                    ),
                 ]),
         ),
       );
     }
     final l = Api.i.lang;
-    final orders = Notifier.i.counts.values.fold(0, (a, b) => a + b);
-    final tabs = <(Widget, IconData, IconData, String, int)>[
+    final secs = [for (final s in _secs) _sec(s)];
+    // Мәзірде ең көбі 4 батырма: негізгі бөлімдер осында, қалғаны «Тағы» ішінде
+    final main = _att ? 1 : 3;
+    final tabs = <(BarItem, Widget)>[
+      if (_att)
+        (
+          BarItem(tw('Жұмыс', 'Работа'), Icons.badge_outlined, Icons.badge, 'person.crop.circle.badge.checkmark'),
+          WorkScreen(key: ValueKey('work-$l'), onTasks: (n) => setState(() => _tasks = n), openTasks: () => setState(() => _idx = 1)),
+        ),
+      if (_att)
+        (
+          BarItem(tw('Тапсырма', 'Задачи'), Icons.checklist_outlined, Icons.checklist, 'checklist', _tasks),
+          TasksScreen(key: ValueKey('tasks-$l'), active: _idx == 1, onLeft: (n) => setState(() => _tasks = n)),
+        ),
+      for (final s in secs.take(main)) (s.$1, s.$2()),
       (
-        WorkScreen(key: ValueKey('work-$l'), onTasks: (n) => setState(() => _tasks = n), openTasks: () => setState(() => _idx = 1)),
-        Icons.badge_outlined,
-        Icons.badge,
-        tw('Жұмыс', 'Работа'),
-        0
+        BarItem(tw('Тағы', 'Ещё'), Icons.more_horiz, Icons.more_horiz, 'ellipsis', secs.skip(main).fold(0, (a, s) => a + s.$1.badge)),
+        AccountScreen(me: _me!, onLang: _load, dist: _types.isNotEmpty, att: _att, more: secs.skip(main).toList()),
       ),
-      (
-        TasksScreen(key: ValueKey('tasks-$l'), active: _idx == 1, onLeft: (n) => setState(() => _tasks = n)),
-        Icons.checklist_outlined,
-        Icons.checklist,
-        tw('Тапсырма', 'Задачи'),
-        _tasks
-      ),
-      if (_dist) (RazdachaScreen(key: ValueKey('dist-$l'), types: List<String>.from(_me!['types'] as List)), Icons.delivery_dining_outlined, Icons.delivery_dining, 'Раздача', orders),
-      (AccountScreen(me: _me!, onLang: _load, dist: _dist), Icons.more_horiz, Icons.more_horiz, tw('Тағы', 'Ещё'), 0),
     ];
     if (_idx >= tabs.length) _idx = 0;
     return Scaffold(
-      body: IndexedStack(index: _idx, children: [for (final t in tabs) t.$1]),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _idx,
-        backgroundColor: Colors.white,
-        onDestinationSelected: (i) => setState(() => _idx = i),
-        destinations: [
-          for (final t in tabs)
-            NavigationDestination(
-              icon: Badge(isLabelVisible: t.$5 > 0, label: Text('${t.$5}'), child: Icon(t.$2)),
-              selectedIcon: Badge(isLabelVisible: t.$5 > 0, label: Text('${t.$5}'), child: Icon(t.$3)),
-              label: t.$4,
-            ),
-        ],
-      ),
+      extendBody: true,
+      body: IndexedStack(index: _idx, children: [for (final t in tabs) t.$2]),
+      bottomNavigationBar: GlassBar(items: [for (final t in tabs) t.$1], index: _idx, onTap: (i) => setState(() => _idx = i)),
     );
   }
 }

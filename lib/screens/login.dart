@@ -40,30 +40,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  Future<void> _serverDialog() async {
-    final c = TextEditingController(text: Api.i.server);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(tw('Сервер', 'Сервер')),
-        content: TextField(
-          controller: c,
-          keyboardType: TextInputType.url,
-          autocorrect: false,
-          decoration: const InputDecoration(hintText: 'https://dist.example.kz'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tw('Болдырмау', 'Отмена'))),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tw('Сақтау', 'Сохранить'))),
-        ],
-      ),
-    );
-    if (ok == true) {
-      await Api.i.setServer(c.text);
-      setState(() {});
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -133,12 +109,6 @@ class _LoginScreenState extends State<LoginScreen> {
                               style: TextStyle(fontWeight: Api.i.lang == l ? FontWeight.w800 : FontWeight.w400)),
                         ),
                     ],
-                  ),
-                  TextButton.icon(
-                    onPressed: _serverDialog,
-                    icon: const Icon(Icons.dns_outlined, size: 18, color: Colors.grey),
-                    label: Text(Api.i.server.replaceFirst(RegExp(r'^https?://'), ''),
-                        style: const TextStyle(color: Colors.grey, fontSize: 12)),
                   ),
                 ],
               ),

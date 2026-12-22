@@ -13,6 +13,16 @@ class Native {
     return Map<String, dynamic>.from(r ?? const {});
   }
 
+  /// iOS 26+: төменгі мәзірді жүйенің өзі шыны етіп салады
+  static Future<bool> glass() async {
+    if (!supported) return false;
+    try {
+      return (await _call('glass'))['on'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Бет түсіру: {vec: 128 сан, photo: base64 (тек тіркегенде)}. Адам өзі жапса null.
   static Future<Map<String, dynamic>?> face({required bool enroll, required String lang}) async {
     final r = await _call('face', {'enroll': enroll, 'lang': lang});
@@ -26,11 +36,12 @@ class Native {
   static Future<Map<String, dynamic>> config({
     required List<Map<String, dynamic>> places,
     required bool shift,
+    required bool quiet,
     required String server,
     required String token,
     required String lang,
   }) =>
-      _call('config', {'places': places, 'shift': shift, 'server': server, 'token': token, 'lang': lang});
+      _call('config', {'places': places, 'shift': shift, 'quiet': quiet, 'server': server, 'token': token, 'lang': lang});
 
   /// «Әрдайым» рұқсатын сұрау (бір рет сұралады, кейін Баптаулар ашылады)
   static Future<Map<String, dynamic>> askAlways() => _call('askAlways');

@@ -1,0 +1,37 @@
+# Шыны мәзірді iOS 26 симуляторында ашып, суретке түсіреді: tools/glass_demo.dart. Суреттер: Releases → glass-check
+name: glass
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['lib/widgets/glass_bar.dart', 'ios/Runner/GlassBar.swift', 'tools/glass_demo.dart', '.github/workflows/glass.yml']
+
+jobs:
+  shot:
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.8'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ios --simulator --debug -t tools/glass_demo.dart
+      - name: Сурет
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS-26' in k for x in d[k] if 'iPhone' in x['name']][-1])")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID"
+          xcrun simctl install "$ID" build/ios/iphonesimulator/Runner.app
+          xcrun simctl launch "$ID" kz.berikpos.berikDst
+          sleep 9; xcrun simctl io "$ID" screenshot glass1.png
+          sleep 12; xcrun simctl io "$ID" screenshot glass2.png
+      - run: |
+          gh release delete glass-check --yes --cleanup-tag || true
+          gh release create glass-check glass1.png glass2.png --prerelease --target "$GITHUB_SHA" --title "Шыны мәзір (iOS 26 симуляторы)" --notes ""
+        env:
+          GH_TOKEN: ${{ github.token }}

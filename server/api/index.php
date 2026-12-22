@@ -1,5 +1,5 @@
 <?php
-// Berik POS мобильді программасының API-і (Flutter). Бөлімдері: Жұмыс (келу-кету) пен Тапсырма — барлық жұмысшыға (att.php), Раздача — [1, 2, 3, 8].
+// Berik POS мобильді программасының API-і (Flutter). Жұмыс (келу-кету) пен Тапсырма — барлық жұмысшыға (att.php), қалған бөлімдер рөлге қарай (roles_map.php).
 // Орны: админ сайты (adm.berik.c/api/index.php), тек Раздача хостында ашылады (dist.berik.c / dstb.gprog.kz, config/alias.php). Сұрау: /api/?a=<әрекет>, жауап JSON.
 // Кіру: a=login (phone, password) → token. Қалған сұрауларда: Authorization: Bearer <token>.
 // Тіл: X-Lang тақырыбы (kz, ru, en, uz, ky). Раздачаға жаңа кесте керек емес, келу-кету кестелері: team/att_lib.php.
@@ -54,8 +54,6 @@ function api_token($u) { $exp = time() + API_TTL; return $u['id'].'.'.$exp.'.'.a
 function api_staff_ok($uid) {
 	return mysqli_fetch_assoc(db::query("select * from company_staff where user_id = '".(int)$uid."' and positions_id is not null and IFNULL(archive, 0) = 0 order by positions_id limit 1")) ?: null;
 }
-// Раздача бөлімі: 1 Создатель, 2 Директор, 3 Басқарушы, 8 Раздача
-function api_dist_ok($s) { return in_array((int)$s['positions_id'], [1, 2, 3, 8], true); }
 
 // ---------- кіру ----------
 if ($a == 'login') {
@@ -82,7 +80,6 @@ $user_id = (int)$user['id'];
 $company = (int)($user_right['company_id'] ?: 1);
 $company_d = mysqli_fetch_assoc(db::query("select * from `company` where id = '$company'"));
 $branch = (int)@$user_right['branch_id'];
-$api_dist = api_dist_ok($user_right);
 
 // Компания төлемі біткен болса
 if (@$company_d['ins_dt'] != null && @$company_d['end_dt'] != null) {
@@ -130,9 +127,9 @@ function order_json($o, $full = false) {
 		'preorder' => (string)$o['preorder_dt'],
 		'courier_id' => (int)$o['сourier_id'],
 		'courier_name' => user_name($o['сourier_id']),
-		'courier_can_change' => $ot == 1 && in_array($st, [1, 8, 2, 11]),
-		'can_give' => in_array($st, [1, 8, 2]) && in_array($ot, [2, 3]),
-		'can_table' => in_array($st, [1, 8, 2]) && $ot == 4,
+		'courier_can_change' => has_sec('dist') && $ot == 1 && in_array($st, [1, 8, 2, 11]),
+		'can_give' => has_sec('dist') && in_array($st, [1, 8, 2]) && in_array($ot, [2, 3]),
+		'can_table' => has_sec('dist') && in_array($st, [1, 8, 2]) && $ot == 4,
 		'items' => $items,
 		'delivery' => (int)$o['pay_delivery'],
 		'promo_name' => (int)@$o['promo_discount'] > 0 ? trim((string)$o['promo_name']).' −'.rtrim(rtrim(number_format((float)$o['promo_percent'], 2, '.', ''), '0'), '.').'%' : '',
@@ -230,21 +227,36 @@ function list_where($sort, $staff) {
 	return @$m[$sort];
 }
 
-// Келу-кету мен тапсырмалар — барлық жұмысшыға; тапсырыстар — тек Раздача бөліміне рұқсаты барға
-if (in_array($a, ['att', 'att_face', 'att_in', 'att_out', 'att_ev', 'tasks', 'task_done'], true)) { include __DIR__.'/att.php'; exit; }
-if (!$api_dist && !in_array($a, ['me', 'password'], true)) fail('no_access', 403);
+// Рөлге қарай рұқсат: кесте roles_map.php ішінде
+require_once __DIR__.'/roles_map.php';
+$api_roles = api_roles($user_id, $company); $api_secs = api_secs($api_roles, $user_id, $company);
+$api_track = !in_array(6, $api_roles, true); // курьер жұмыс бойы жолда жүреді: аймақтан шыққаны есептелмейді
+// Курьер кезегі: компания баптауында «Тек программа арқылы» қосулы болса
+$api_queue = !empty($company_d['app_only']);
+if ($api_queue) {
+	require_once __DIR__.'/../team/lib.php'; require_once __DIR__.'/../team/att_lib.php'; require_once __DIR__.'/../team/queue_lib.php';
+	att::tables();
+}
+
+// Келу-кету мен тапсырмалар — барлық жұмысшыға
+if (in_array($a, ['att', 'att_face', 'att_in', 'att_out', 'att_ev', 'tasks', 'task_done'], true) || ($a == 'my_queue' && has_sec('courier'))) { include __DIR__.'/att.php'; exit; }
+if (isset(API_NEED[$a])) { if (!has_sec(...API_NEED[$a])) fail('no_access', 403); }
+elseif (!in_array($a, ['me', 'password'], true)) fail('action', 404);
+include __DIR__.'/roles.php';
 
 switch ($a) {
 
 	// Профиль, компания және қосулы бөлімдер
 	case 'me':
-		$pos = [1 => t::w('Creator', 'Создатель'), 2 => t::w('Director', 'Директор'), 3 => t::w('Manager', 'Басқарушы'), 8 => t::w('Dispatch', 'Раздача')];
-		if (!isset($pos[(int)$user_right['positions_id']])) { require_once __DIR__.'/../team/lib.php'; $pos += zpay::$sys_names; }
+		require_once __DIR__.'/../team/lib.php';
+		$pn = array_filter(array_map('pos_name', $api_roles));
 		$types = []; // бос = Раздача бөлімі жоқ
 		$tq = db::query("select nms from retail_orders_type order by number asc");
-		while ($t = mysqli_fetch_assoc($tq)) if ($api_dist && in_array($t['nms'], ['delivery', 'yourself', 'service', 'coffee']) && !empty($company_d[$t['nms']])) $types[] = $t['nms'];
+		while ($t = mysqli_fetch_assoc($tq)) if (has_sec('dist') && in_array($t['nms'], ['delivery', 'yourself', 'service', 'coffee']) && !empty($company_d[$t['nms']])) $types[] = $t['nms'];
 		out(['ok' => true,
-			'user' => ['id' => $user_id, 'name' => trim($user['name'].' '.$user['surname']), 'phone' => (string)$user['phone'], 'img' => $user['img'] ? '/assets/uploads/users/'.$user['img'] : '', 'position' => (string)@$pos[(int)$user_right['positions_id']]],
+			'user' => ['id' => $user_id, 'name' => trim($user['name'].' '.$user['surname']), 'phone' => (string)$user['phone'], 'img' => $user['img'] ? '/assets/uploads/users/'.$user['img'] : '', 'position' => implode(', ', $pn)],
+			'sections' => $api_secs,
+			'att' => !api_boss(),
 			'company' => ['id' => $company, 'name' => (string)@$company_d['name'], 'city' => trim((string)@$company_d['city']) ?: 'shymkent'],
 			'types' => $types,
 			'whatsapp' => (string)@$site['whatsapp'],
@@ -263,6 +275,7 @@ switch ($a) {
 	// Бір тапсырыс: толық мәлімет, статус тарихы, өзгерістер
 	case 'order':
 		$o = own_order(@$_GET['id']);
+		if ($o && !has_sec('dist', 'orders') && (int)$o['сourier_id'] != $user_id) $o = null; // курьер тек өзінікін көреді
 		if (!$o) fail('not_found', 404);
 		out(['ok' => true, 'order' => order_json($o, true)]);
 
@@ -270,19 +283,25 @@ switch ($a) {
 	case 'poll':
 		$cnt = [];
 		foreach (['new' => 'delivery', 'myself' => 'yourself', 'service' => 'service', 'coffee' => 'coffee'] as $s => $tp) {
-			if (empty($company_d[$tp])) continue;
+			if (!has_sec('dist') || empty($company_d[$tp])) continue;
 			$lw = list_where($s, 0);
 			$cnt[$s] = (int)mysqli_fetch_assoc(db::query("select count(*) c from retail_orders where {$lw[0]}".($s == 'coffee' ? " and order_status in (1, 8, 2)" : '')))['c'];
 		}
+		$pw = "ins_dt BETWEEN '$start_cdate' and '$end_cdate' and company_id = '$company'";
+		if (has_sec('kitchen')) $cnt['kitchen'] = (int)mysqli_fetch_row(db::query("select count(*) from retail_orders where $pw and `paid` = 1 and order_type in (1, 2, 4) and order_status in (1, 8)"))[0];
+		if (has_sec('orders')) $cnt['orders'] = (int)mysqli_fetch_row(db::query("select count(*) from retail_orders where $pw and `paid` = 1 and order_status = 1"))[0];
+		if (has_sec('courier')) $cnt['courier'] = (int)mysqli_fetch_row(db::query("select count(*) from retail_orders where $pw and order_type = 1 and `сourier_id` = '$user_id' and order_status in (1, 8, 2, 11)"))[0];
 		$mx = (int)mysqli_fetch_assoc(db::query("select max(id) m from retail_orders where ins_dt BETWEEN '$start_cdate' and '$end_cdate' and `paid` = 1 and company_id = '$company'"))['m'];
 		out(['ok' => true, 'counts' => $cnt, 'last_id' => $mx]);
 
 	// Курьерлер тізімі
 	case 'couriers':
-		$list = [];
+		$list = []; $cqs = []; $ci = 0;
+		if ($api_queue) foreach (cq::all($company, $start_cdate, $end_cdate) as $x) $cqs[$x['id']] = $x + ['i' => $ci++];
 		$q = db::query("select * from company_staff where positions_id = 6 and company_id = '$company' order by ins_dt desc");
-		while ($s = mysqli_fetch_assoc($q)) { $u = fun::user($s['user_id']); if (!$u) continue; $list[] = ['id' => (int)$u['id'], 'staff_id' => (int)$s['id'], 'name' => trim($u['name'].' '.$u['surname']), 'phone' => (string)$u['phone'], 'img' => $u['img'] ? '/assets/uploads/users/'.$u['img'] : '']; }
-		out(['ok' => true, 'couriers' => $list]);
+		while ($s = mysqli_fetch_assoc($q)) { $u = fun::user($s['user_id']); if (!$u) continue; $list[] = ['id' => (int)$u['id'], 'staff_id' => (int)$s['id'], 'name' => trim($u['name'].' '.$u['surname']), 'phone' => (string)$u['phone'], 'img' => $u['img'] ? '/assets/uploads/users/'.$u['img'] : '', 'q' => $cqs[(int)$u['id']] ?? null]; }
+		if ($cqs) usort($list, function ($x, $y) { return ($x['q']['i'] ?? 999) <=> ($y['q']['i'] ?? 999); }); // кезек ретімен
+		out(['ok' => true, 'couriers' => $list, 'queue' => $api_queue, 'now' => time()]);
 
 	// Курьер тағайындау / алып тастау (courier_id = 0)
 	case 'assign':

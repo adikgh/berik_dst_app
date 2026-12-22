@@ -67,11 +67,11 @@
 			$today = att::bday(); $left = 0;
 			foreach (att::tasks($company, $today, $user_id, $me_w['pos']) as $t) if (!$t['d_uid']) $left++;
 			$rl = zpay::roles($company)[$me_w['pos']] ?? null;
-			out(['ok' => true, 'now' => time(), 'name' => $me_w['name'], 'role' => $rl ? $rl['name'] : '', 'start' => $rl ? att::hm(@$rl['start_t']) : '',
+			out(['ok' => true, 'now' => time(), 'name' => $me_w['name'], 'role' => w_role($rl ? $rl['name'] : '', $user_right['positions_id']), 'start' => $rl ? att::hm(@$rl['start_t']) : '',
 				'places' => array_values(att::places($company)), 'face' => !$f ? 'none' : ((int)$f['st'] ? 'ok' : 'wait'),
 				'shift' => att_shift_json($s, $s ? ($evs[(int)$s['id']] ?? []) : []),
 				'days' => array_map(function ($r) use ($evs) { return att_shift_json($r, $evs[(int)$r['id']] ?? []); }, $rows),
-				'tasks_left' => $left]);
+				'tasks_left' => $left, 'track' => $api_track, 'queue' => $api_queue && !$api_track]);
 
 		// Бетін тіркеу: үлгі + кішкентай сурет (Бастық растағанша). Расталған бетті тек Бастық босатады
 		case 'att_face':
@@ -100,6 +100,7 @@
 				values ('$company', '$user_id', '".att::esc($me_w['name'])."', '".att::esc($me_w['pos'])."', '$day', '$now', '{$n[0]['id']}', '{$n[1]}', '$c')");
 			$id = (int)mysqli_insert_id(db::$connect);
 			if (!$id) fail('error', 500);
+			if ($api_queue && !$api_track) cq::join($company, $user_id, $start_cdate, $end_cdate); // курьер бірден кезекке тұрады
 			att::ev($company, $user_id, 'in', ['att' => $id, 'place' => $n[0]['id'], 'dist' => $n[1], 'cos' => $c, 'dt' => $now]);
 			// Смена бетінде өзі белгілену — тек Бастық «Баптауда» қосқан болса
 			$cf = mysqli_fetch_row(db::query("select att_shift from company_staff_cfg where company_id = '$company'"));
@@ -109,6 +110,14 @@
 				zpay::shift_set($company, rnp_col_ok('company_pnl', 'branch_id'), $me_w['name'], $me_w['pos'], $day, true, $user_id);
 			}
 			out(['ok' => true, 'at' => strtotime($now)]);
+
+		// Курьер жұмыс орнына қайтты: кезектің соңына (телефон өзі байқамай қалса, батырмамен)
+		case 'my_queue':
+			if (!$api_queue) fail('action', 404);
+			att_where(true);
+			$e = cq::join($company, $user_id, $start_cdate, $end_cdate);
+			if ($e !== '') fail($e, 409);
+			out(['ok' => true]);
 
 		// Кеттім: беті сәйкес; аймақтан тыс болса да болады, бірақ админкада «сыртта белгіледі» деп көрінеді
 		case 'att_out':
@@ -123,6 +132,13 @@
 		// Телефоннан оқиғалар (аймақтан шықты / кірді, локация өшті / қосылды). Тек ашық смена ішіндегісі сақталады
 		case 'att_ev':
 			$l = is_array(@$api_in['events']) ? array_slice($api_in['events'], 0, 200) : [];
+			if (!$api_track) { // курьердің жүрген-тұрғаны жазылмайды: тек жұмыс орнына қайтқаны кезекке тұрғызады
+				$back = 0;
+				foreach ($l as $e) if (@$e['k'] == 'enter' && (int)@$e['t'] <= time() + 120 && (int)@$e['t'] > time() - 4 * 3600) $back = max($back, (int)$e['t']);
+				foreach ($l as $e) if (@$e['k'] == 'exit' && (int)@$e['t'] > $back) $back = 0; // қайта шығып кетіпті
+				if ($back && $api_queue) cq::join($company, $user_id, $start_cdate, $end_cdate, $back);
+				out(['ok' => true, 'saved' => 0]);
+			}
 			$pl = att::places($company); $n = 0;
 			usort($l, function ($x, $y) { return (int)@$x['t'] <=> (int)@$y['t']; });
 			foreach ($l as $e) {

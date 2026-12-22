@@ -16,6 +16,7 @@ import UIKit
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "BerikAtt") {
       AttChannel.register(registrar.messenger())
+      registrar.register(GlassBarFactory(messenger: registrar.messenger()), withId: "berik/glassbar")
     }
   }
 }
