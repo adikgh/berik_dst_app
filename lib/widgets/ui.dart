@@ -120,7 +120,7 @@ class HeadPanel extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
               decoration: BoxDecoration(color: kGreenBg, borderRadius: BorderRadius.circular(12)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text(tw('Тапсырыс саны', 'Кол-во заказов'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: kGreen)),
+                Text(tw('Тапсырыс саны', 'Кол-во заказов', 'Orders', 'Buyurtmalar soni', 'Буйрутма саны'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: kGreen)),
                 Text('$count', style: const TextStyle(fontSize: 22, height: 1.15, fontWeight: FontWeight.w600, color: kGreen)),
               ]),
             ),
@@ -325,7 +325,7 @@ Future<bool> askSheet(BuildContext context, {required String title, String text 
           child: Text(ok, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         ),
         const SizedBox(height: 6),
-        TextButton(style: TextButton.styleFrom(minimumSize: const Size(0, 46), foregroundColor: kText2), onPressed: () => Navigator.pop(ctx, false), child: Text(no ?? tw('Болдырмау', 'Отмена'))),
+        TextButton(style: TextButton.styleFrom(minimumSize: const Size(0, 46), foregroundColor: kText2), onPressed: () => Navigator.pop(ctx, false), child: Text(no ?? tw('Болдырмау', 'Отмена', 'Cancel', 'Bekor qilish', 'Жокко чыгаруу'))),
       ]),
     ) ??
     false;

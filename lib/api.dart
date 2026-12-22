@@ -45,6 +45,7 @@ class Api {
     await p.remove('server'); // ескі нұсқадағы қолмен жазылған мекенжай
     token = p.getString('token');
     lang = p.getString('lang') ?? 'kz';
+    if (!const ['kz', 'en', 'uz', 'ky', 'ru'].contains(lang)) lang = 'kz';
   }
 
   Future<void> _save() async {

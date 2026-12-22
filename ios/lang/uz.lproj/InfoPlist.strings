@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "Ishga kelganingizni yuz bilan tasdiqlash uchun. Video yozilmaydi.";
+"NSLocationWhenInUseUsageDescription" = "«Keldim»ni bosganda ish joyida ekaningizni tekshirish uchun.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Smena vaqtida ish joyidan chiqqan va qaytgan vaqtingiz yoziladi, uni ish beruvchi ko‘radi. Qayerda yurganingiz yozilmaydi, smenadan tashqari nazorat yo‘q.";
+"NSMotionUsageDescription" = "Smena vaqtida joyingizdan chiqqaningizni aniq va batareyani tejab sezish uchun. Chiqqan va qaytgan vaqtingizni ish beruvchi ko‘radi, qadamlaringiz va yo‘lingiz yozilmaydi.";

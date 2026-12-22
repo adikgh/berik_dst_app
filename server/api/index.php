@@ -240,6 +240,7 @@ if ($api_queue) {
 
 // Келу-кету мен тапсырмалар — барлық жұмысшыға
 if (in_array($a, ['att', 'att_face', 'att_in', 'att_out', 'att_ev', 'att_brk', 'att_back', 'tasks', 'task_done'], true) || ($a == 'my_queue' && has_sec('courier'))) { include __DIR__.'/att.php'; exit; }
+if ($a == 'pay') { include __DIR__.'/pay.php'; exit; } // Жалақы: әр адам тек өзінікін көреді
 if (isset(API_NEED[$a])) { if (!has_sec(...API_NEED[$a])) fail('no_access', 403); }
 elseif (!in_array($a, ['me', 'password'], true)) fail('action', 404);
 include __DIR__.'/roles.php';
@@ -257,6 +258,8 @@ switch ($a) {
 			'user' => ['id' => $user_id, 'name' => trim($user['name'].' '.$user['surname']), 'phone' => (string)$user['phone'], 'img' => $user['img'] ? '/assets/uploads/users/'.$user['img'] : '', 'position' => implode(', ', $pn)],
 			'sections' => $api_secs,
 			'att' => !api_boss(),
+			'pay' => !api_boss(), // «Жалақы» беті (1.3.2-ден бастап; ескі программа sections-тан бейтаныс бөлімді күтпейді)
+			'queue' => $api_queue && has_sec('courier'), // курьер кезегі қосулы ма
 			'company' => ['id' => $company, 'name' => (string)@$company_d['name'], 'city' => trim((string)@$company_d['city']) ?: 'shymkent'],
 			'types' => $types,
 			'whatsapp' => (string)@$site['whatsapp'],

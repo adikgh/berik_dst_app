@@ -66,7 +66,7 @@ class _AllOrdersScreenState extends State<AllOrdersScreen> {
         ? _f == 2 || (o['closed'] == true) == (_f == 1)
         : '${o['number']}'.toLowerCase().contains(q) || (dq.isNotEmpty && '${o['phone']}'.contains(dq)) || '${o['address']}'.toLowerCase().contains(q)).toList();
     return Scaffold(
-      appBar: AppBar(title: Text(tw('Тапсырыстар', 'Заказы'))),
+      appBar: AppBar(title: Text(tw('Тапсырыстар', 'Заказы', 'Orders', 'Buyurtmalar', 'Буйрутмалар'))),
       body: _list == null
           ? Center(child: _err == null ? const CircularProgressIndicator() : RetryBox(_err!, _load))
           : Column(children: [
@@ -74,14 +74,14 @@ class _AllOrdersScreenState extends State<AllOrdersScreen> {
                 padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                 child: TextField(
                   onChanged: (v) => setState(() => _q = v),
-                  decoration: InputDecoration(prefixIcon: const Ico(Far.search, size: 17, color: kMuted), hintText: tw('Нөмірі, телефон не мекенжай', 'Номер, телефон или адрес'), isDense: true),
+                  decoration: InputDecoration(prefixIcon: const Ico(Far.search, size: 17, color: kMuted), hintText: tw('Нөмірі, телефон не мекенжай', 'Номер, телефон или адрес', 'Number, phone or address', 'Raqam, telefon yoki manzil', 'Номер, телефон же дарек'), isDense: true),
                 ),
               ),
               if (q.isEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
                   child: SubMenu(
-                    [(tw('Ашық', 'Открытые'), open), (tw('Жабық', 'Закрытые'), all.length - open), (tw('Бәрі', 'Все'), all.length)],
+                    [(tw('Ашық', 'Открытые', 'Open', 'Ochiq', 'Ачык'), open), (tw('Жабық', 'Закрытые', 'Closed', 'Yopiq', 'Жабык'), all.length - open), (tw('Бәрі', 'Все', 'All', 'Hammasi', 'Баары'), all.length)],
                     _f,
                     (i) => setState(() => _f = i),
                   ),
@@ -90,7 +90,7 @@ class _AllOrdersScreenState extends State<AllOrdersScreen> {
                 child: RefreshIndicator(
                   onRefresh: _load,
                   child: l.isEmpty
-                      ? ListView(padding: listPad(context), children: [EmptyBox(Fal.receipt, q.isEmpty ? tw('Тапсырыс жоқ', 'Заказов нет') : tw('Табылмады', 'Не найдено'))])
+                      ? ListView(padding: listPad(context), children: [EmptyBox(Fal.receipt, q.isEmpty ? tw('Тапсырыс жоқ', 'Заказов нет', 'No orders', 'Buyurtma yo‘q', 'Буйрутма жок') : tw('Табылмады', 'Не найдено', 'Nothing found', 'Topilmadi', 'Табылган жок'))])
                       : ListView.separated(
                           padding: listPad(context),
                           itemCount: l.length,

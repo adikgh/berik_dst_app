@@ -2,9 +2,8 @@
 # Дайын файлдар: GitHub → Releases (немесе Actions → соңғы жинау → Artifacts).
 name: build
 
+# Тек қолмен іске қосылады (user «жина» дегенде): Actions → build → Run workflow, main тармағы
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       api_url:
@@ -46,13 +45,24 @@ jobs:
 
   ios:
     runs-on: ${{ github.event.inputs.mac_runner || 'macos-26-intel' }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      # Mac-та кэшті сақтау қадамы жарты сағаттап тұрып қалады, сондықтан кэшсіз. Жүктеу үзілсе, қайта көреді
+      - id: flutter
+        continue-on-error: true
+        uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
-          # Mac-та кэшті сақтау қадамы жарты сағаттап тұрып қалады, жүктеп алу 1-2 минут қана
+          cache: false
+      - if: steps.flutter.outcome == 'failure'
+        run: rm -rf "$RUNNER_TOOL_CACHE/flutter"; sleep 30
+      - if: steps.flutter.outcome == 'failure'
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
           cache: false
       - run: bash tools/fonts.sh
       - run: flutter pub get
@@ -61,6 +71,8 @@ jobs:
         run: |
           mkdir -p Payload
           cp -R build/ios/iphoneos/Runner.app Payload/
+          # Рұқсат терезелерінің мәтіні 5 тілде
+          cp -R ios/lang/*.lproj Payload/Runner.app/
           zip -qr berikpos.ipa Payload
       - uses: actions/upload-artifact@v4
         with:

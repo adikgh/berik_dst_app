@@ -42,12 +42,12 @@ Future<bool> pickCourier(BuildContext context, Map<String, dynamic> o) async {
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 0, 8, 10),
             child: Row(children: [
-              Expanded(child: Text(tw('Курьер таңдау', 'Выбрать курьера'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
-              IconBtn(Far.times, tw('Жабу', 'Закрыть'), () => Navigator.pop(ctx), size: 38),
+              Expanded(child: Text(tw('Курьер таңдау', 'Выбрать курьера', 'Choose courier', 'Kuryer tanlash', 'Курьер тандоо'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
+              IconBtn(Far.times, tw('Жабу', 'Закрыть', 'Close', 'Yopish', 'Жабуу'), () => Navigator.pop(ctx), size: 38),
               const SizedBox(width: 8),
             ]),
           ),
-          if (cur > 0) SheetRow(icon: Far.userTimes, text: tw('Курьерді алып тастау', 'Убрать курьера'), red: true, onTap: () => Navigator.pop(ctx, 0)),
+          if (cur > 0) SheetRow(icon: Far.userTimes, text: tw('Курьерді алып тастау', 'Убрать курьера', 'Remove courier', 'Kuryerni olib tashlash', 'Курьерди алып салуу'), red: true, onTap: () => Navigator.pop(ctx, 0)),
           for (final c in cs)
             SheetRow(
               lead: Avatar('${c['name']}', img: '${c['img'] ?? ''}', size: 38, square: true),
@@ -77,15 +77,15 @@ String queueText(Map q) {
   final n = q['n'];
   switch ('${q['st']}') {
     case 'queue':
-      return q['pos'] == 1 ? tw('Кезекте бірінші', 'Первый в очереди') : tw('Кезектегі орны: ${q['pos']}', 'Место в очереди: ${q['pos']}');
+      return q['pos'] == 1 ? tw('Кезекте бірінші', 'Первый в очереди', 'First in the queue', 'Navbatda birinchi', 'Кезекте биринчи') : tw('Кезектегі орны: ${q['pos']}', 'Место в очереди: ${q['pos']}', 'Place in the queue: ${q['pos']}', 'Navbatdagi o‘rni: ${q['pos']}', 'Кезектеги орду: ${q['pos']}');
     case 'load':
-      return tw('$n тапсырыс берілген, әлі шықпаған', 'Заказов: $n, ещё не выехал');
+      return tw('$n тапсырыс берілген, әлі шықпаған', 'Заказов: $n, ещё не выехал', 'Orders: $n, not left yet', '$n buyurtma berilgan, hali chiqmagan', '$n буйрутма берилген, али чыга элек');
     case 'road':
-      return tw('Жолда, $n тапсырыс', 'В пути, заказов: $n');
+      return tw('Жолда, $n тапсырыс', 'В пути, заказов: $n', 'On the way, orders: $n', 'Yo‘lda, $n buyurtma', 'Жолдо, $n буйрутма');
     case 'back':
-      return tw('Қайтып келе жатыр', 'Возвращается');
+      return tw('Қайтып келе жатыр', 'Возвращается', 'Coming back', 'Qaytib kelmoqda', 'Кайтып келатат');
     default:
-      return tw('Сменада емес', 'Не на смене');
+      return tw('Сменада емес', 'Не на смене', 'Not on shift', 'Smenada emas', 'Сменада эмес');
   }
 }
 
@@ -143,6 +143,16 @@ class _OrderCardState extends State<OrderCard> {
 
     final give = o['can_give'] == true || o['can_table'] == true;
     final done = widget.onDone;
+    // Кішкентай iPhone-да батырма статус пен уақытты қыспай, өз жолына түседі
+    final narrow = MediaQuery.sizeOf(context).width < 380;
+    final act = !give && done == null
+        ? null
+        : FilledButton.icon(
+              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 14)),
+              onPressed: _busy ? null : (done ?? () => _run(() => doAction(context, o['can_table'] == true ? 'table' : 'give', (o['id'] as num).toInt()))),
+              icon: Ico(o['can_table'] == true ? Far.utensils : Far.check, size: 16),
+              label: Text(done != null ? tw('Тапсырдым', 'Доставил', 'Delivered', 'Topshirdim', 'Тапшырдым') : (o['can_table'] == true ? tw('Столда', 'На столе', 'On the table', 'Stolda', 'Столдо') : tw('Берілді', 'Выдан', 'Served', 'Berildi', 'Берилди'))),
+            );
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 16, 14, 16),
@@ -158,21 +168,14 @@ class _OrderCardState extends State<OrderCard> {
                   Flexible(fit: give || done != null ? FlexFit.loose : FlexFit.tight, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('${o['time']}', style: const TextStyle(fontSize: 26, height: 1.25, fontWeight: FontWeight.w600)))),
                   const SizedBox(width: 8),
                   if (!widget.full)
-                    IconBtn(Far.history, tw('Статус тарихы', 'История статусов'), () => showHistory(context, (o['id'] as num).toInt(), '${o['number']}'),
+                    IconBtn(Far.history, tw('Статус тарихы', 'История статусов', 'Status history', 'Status tarixi', 'Статус тарыхы'), () => showHistory(context, (o['id'] as num).toInt(), '${o['number']}'),
                         size: 40, bg: const Color(0xFFF3F7FB), line: const Color(0xFFE1EAF2), color: kMuted),
                 ]),
               ]),
             ),
-            if (give || done != null) ...[
-              const SizedBox(width: 8),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 14)),
-                onPressed: _busy ? null : (done ?? () => _run(() => doAction(context, o['can_table'] == true ? 'table' : 'give', (o['id'] as num).toInt()))),
-                icon: Ico(o['can_table'] == true ? Far.utensils : Far.check, size: 16),
-                label: Text(done != null ? tw('Тапсырдым', 'Доставил') : (o['can_table'] == true ? tw('Столда', 'На столе') : tw('Берілді', 'Выдан'))),
-              ),
-            ],
+            if (act != null && !narrow) ...[const SizedBox(width: 8), act],
           ]),
+          if (act != null && narrow) ...[const SizedBox(height: 12), act],
           if ('${o['preorder']}'.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 10),
@@ -192,10 +195,10 @@ class _OrderCardState extends State<OrderCard> {
 
           // Тағамдар
           const _Div(),
-          _row(tw('АТАУЫ', 'НАЗВАНИЕ'), tw('САНЫ', 'КОЛ-ВО'), tw('БАҒАСЫ', 'ЦЕНА'), head: true),
+          _row(tw('АТАУЫ', 'НАЗВАНИЕ', 'ITEM', 'NOMI', 'АТАЛЫШЫ'), tw('САНЫ', 'КОЛ-ВО', 'QTY', 'SONI', 'САНЫ'), tw('БАҒАСЫ', 'ЦЕНА', 'PRICE', 'NARXI', 'БААСЫ'), head: true),
           for (var i = 0; i < shown.length; i++) ...[
             if (i > 0) const Dash(),
-            _row('${i + 1}. ${shown[i]['name']}', '${qtyFmt(shown[i]['qty'])} ${tw('дана', 'шт')}', money(shown[i]['sum'] as num)),
+            _row('${i + 1}. ${shown[i]['name']}', '${qtyFmt(shown[i]['qty'])} ${tw('дана', 'шт', 'pcs', 'dona', 'даана')}', money(shown[i]['sum'] as num)),
           ],
           if (items.length >= 3 && !widget.full)
             Padding(
@@ -209,7 +212,7 @@ class _OrderCardState extends State<OrderCard> {
                   child: SizedBox(
                     height: 36,
                     child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Text(_more ? tw('Жасыру', 'Скрыть') : '+${items.length - 2} ${tw('тағы', 'ещё')}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                      Text(_more ? tw('Жасыру', 'Скрыть', 'Hide', 'Yashirish', 'Жашыруу') : '+${items.length - 2} ${tw('тағы', 'ещё', 'more', 'yana', 'дагы')}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                       const SizedBox(width: 6),
                       Ico(_more ? Far.chevronUp : Far.chevronDown, size: 11, color: kMuted),
                     ]),
@@ -217,32 +220,32 @@ class _OrderCardState extends State<OrderCard> {
                 ),
               ),
             ),
-          if (type == 1) _row(tw('Жеткізу', 'Доставка'), '', money(o['delivery'] as num), muted: true),
-          if (widget.mine) _row(tw('Алдын ала төлем', 'Предоплата'), '', money(o['prepay'] as num), muted: true),
+          if (type == 1) _row(tw('Жеткізу', 'Доставка', 'Delivery', 'Yetkazish', 'Жеткирүү'), '', money(o['delivery'] as num), muted: true),
+          if (widget.mine) _row(tw('Алдын ала төлем', 'Предоплата', 'Prepayment', 'Oldindan to‘lov', 'Алдын ала төлөм'), '', money(o['prepay'] as num), muted: true),
           const Padding(padding: EdgeInsets.only(top: 6, bottom: 2), child: Divider(height: 1, color: kLine)),
-          _row(widget.mine ? tw('Төлеуге', 'К оплате') : tw('Жалпы', 'Итого'), '', money((widget.mine ? o['rest'] : o['total']) as num), bold: true),
+          _row(widget.mine ? tw('Төлеуге', 'К оплате', 'To pay', 'To‘lashga', 'Төлөөгө') : tw('Жалпы', 'Итого', 'Total', 'Jami', 'Жалпы'), '', money((widget.mine ? o['rest'] : o['total']) as num), bold: true),
 
           // Төлем
           if (!widget.mine && (type == 1 || type == 2))
             _box([
-              _row(tw('Предоплата', 'Предоплата') + ('${o['prepay_method']}'.isNotEmpty ? ' (${o['prepay_method']})' : ''), '', money(o['prepay'] as num), muted: true),
-              _row(type == 1 ? tw('Курьерге (нал)', 'Курьеру (нал)') : tw('Алғанда төлейді', 'При получении'), '', money(o['pay_cash'] as num)),
+              _row(tw('Предоплата', 'Предоплата', 'Prepayment', 'Oldindan to‘lov', 'Алдын ала төлөм') + ('${o['prepay_method']}'.isNotEmpty ? ' (${o['prepay_method']})' : ''), '', money(o['prepay'] as num), muted: true),
+              _row(type == 1 ? tw('Курьерге (нал)', 'Курьеру (нал)', 'To courier (cash)', 'Kuryerga (naqd)', 'Курьерге (накталай)') : tw('Алғанда төлейді', 'При получении', 'Pays on receipt', 'Olganda to‘laydi', 'Алганда төлөйт'), '', money(o['pay_cash'] as num)),
             ])
           else if (type == 4 && '${o['payment_method']}'.isNotEmpty)
-            _box([_row(tw('Төлем', 'Оплата'), '', '${o['payment_method']}')]),
+            _box([_row(tw('Төлем', 'Оплата', 'Payment', 'To‘lov', 'Төлөм'), '', '${o['payment_method']}')]),
 
           // Бас тарту себебі
           if (closed && ('${o['refuse_reason']}'.isNotEmpty || (o['kept_sum'] as num) > 0)) ...[
             const _Div(),
-            _info(tw('Себебі', 'Причина'), '${o['refuse_reason']}'.isEmpty ? '—' : '${o['refuse_reason']}'),
-            if ((o['kept_sum'] as num) > 0) _info(tw('Бізде қалды', 'Осталось у нас'), money(o['kept_sum'] as num)),
+            _info(tw('Себебі', 'Причина', 'Reason', 'Sababi', 'Себеби'), '${o['refuse_reason']}'.isEmpty ? '—' : '${o['refuse_reason']}'),
+            if ((o['kept_sum'] as num) > 0) _info(tw('Бізде қалды', 'Осталось у нас', 'We kept', 'Bizda qoldi', 'Бизде калды'), money(o['kept_sum'] as num)),
           ],
 
           // Мекенжай
           if ('${o['address']}'.isNotEmpty) ...[
             const _Div(),
-            if (!widget.mine) _info(tw('Оператор', 'Оператор'), '${o['operator']}'),
-            _info(tw('Адрес', 'Адрес'), '${o['address']}'),
+            if (!widget.mine) _info(tw('Оператор', 'Оператор', 'Operator', 'Operator', 'Оператор'), '${o['operator']}'),
+            _info(tw('Адрес', 'Адрес', 'Address', 'Manzil', 'Дарек'), '${o['address']}'),
             if ('${o['floor_apt']}'.isNotEmpty)
               Align(
                 alignment: Alignment.centerLeft,
@@ -265,7 +268,7 @@ class _OrderCardState extends State<OrderCard> {
 
           if (widget.mine && '${o['phone']}'.isNotEmpty) ...[
             const _Div(),
-            _info(tw('Нөмір', 'Телефон'), phoneFmt('${o['phone']}')),
+            _info(tw('Нөмір', 'Телефон', 'Phone', 'Raqam', 'Номер'), phoneFmt('${o['phone']}')),
             const SizedBox(height: 8),
             CallRow('${o['phone']}'),
           ],
@@ -277,7 +280,7 @@ class _OrderCardState extends State<OrderCard> {
                 await Navigator.of(context).push(MaterialPageRoute(builder: (_) => OrderDetailScreen(id: (o['id'] as num).toInt())));
                 await widget.onChanged();
               },
-              child: Text(tw('Толығырақ', 'Подробнее')),
+              child: Text(tw('Толығырақ', 'Подробнее', 'Details', 'Batafsil', 'Толугураак')),
             ),
           ],
         ]),
@@ -369,7 +372,7 @@ class _MapBtn extends StatelessWidget {
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               const Ico(Far.mapMarkedAlt, size: 18, color: kBlue),
               const SizedBox(width: 12),
-              Text(tw('Картадан ашу', 'Открыть на карте'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: kBlue)),
+              Text(tw('Картадан ашу', 'Открыть на карте', 'Open on the map', 'Xaritada ochish', 'Картадан ачуу'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: kBlue)),
               const SizedBox(width: 10),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -390,14 +393,14 @@ class CallRow extends StatelessWidget {
   Widget build(BuildContext context) => Row(children: [
         Expanded(
           child: FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: kBlue),
+            style: FilledButton.styleFrom(backgroundColor: kBlue, padding: const EdgeInsets.symmetric(horizontal: 12)),
             onPressed: () => openUrl('tel:8$phone'),
             icon: const Ico(Far.phoneAlt, size: 15),
-            label: Text(tw('Қоңырау', 'Позвонить')),
+            label: FittedBox(fit: BoxFit.scaleDown, child: Text(tw('Қоңырау', 'Позвонить', 'Call', 'Qo‘ng‘iroq', 'Чалуу'))),
           ),
         ),
         const SizedBox(width: 10),
-        Expanded(child: FilledButton(style: FilledButton.styleFrom(backgroundColor: const Color(0xFF25D366)), onPressed: () => openUrl('https://wa.me/7$phone'), child: const Text('WhatsApp'))),
+        Expanded(child: FilledButton(style: FilledButton.styleFrom(backgroundColor: const Color(0xFF25D366), padding: const EdgeInsets.symmetric(horizontal: 12)), onPressed: () => openUrl('https://wa.me/7$phone'), child: const Text('WhatsApp'))),
       ]);
 }
 
@@ -469,7 +472,7 @@ class _CourierRow extends StatelessWidget {
       child: Row(children: [
         const Ico(Far.motorcycle, color: kBlue),
         const SizedBox(width: 12),
-        Text(tw('Курьер', 'Курьер'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: kBlue)),
+        Text(tw('Курьер', 'Курьер', 'Courier', 'Kuryer', 'Курьер'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: kBlue)),
         const SizedBox(width: 14),
         Expanded(
           child: Material(
@@ -483,7 +486,7 @@ class _CourierRow extends StatelessWidget {
                 child: SizedBox(
                   height: 54,
                   child: Row(children: [
-                    Expanded(child: Text(name.isNotEmpty ? name : tw('Таңдау', 'Выбрать'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
+                    Expanded(child: Text(name.isNotEmpty ? name : tw('Таңдау', 'Выбрать', 'Choose', 'Tanlash', 'Тандоо'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
                     busy
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                         : Ico(can ? Far.chevronDown : Far.lock, size: 15, color: can ? kBlue : const Color(0xFFA3ABB5)),
@@ -551,7 +554,7 @@ class RetryBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
         Padding(padding: const EdgeInsets.all(16), child: Text(errText(err), textAlign: TextAlign.center)),
-        FilledButton(onPressed: onRetry, child: Text(tw('Қайталау', 'Повторить'))),
+        FilledButton(onPressed: onRetry, child: Text(tw('Қайталау', 'Повторить', 'Retry', 'Qaytarish', 'Кайталоо'))),
       ]);
 }
 

@@ -37,7 +37,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Widget build(BuildContext context) {
     final o = _o;
     return Scaffold(
-      appBar: AppBar(title: Text(o == null ? tw('Тапсырыс', 'Заказ') : '№ ${o['number']}')),
+      appBar: AppBar(title: Text(o == null ? tw('Тапсырыс', 'Заказ', 'Order', 'Buyurtma', 'Буйрутма') : '№ ${o['number']}')),
       body: o == null
           ? Center(child: _err == null ? const CircularProgressIndicator() : Text(errText(_err!)))
           : RefreshIndicator(
@@ -45,9 +45,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               child: ListView(padding: const EdgeInsets.all(12), children: [
                 OrderCard(order: o, sort: 'item', full: true, onChanged: _load),
                 const SizedBox(height: 12),
-                _box(tw('Толық мәлімет', 'Полная информация'), _info(o)),
+                _box(tw('Толық мәлімет', 'Полная информация', 'Full details', 'To‘liq ma’lumot', 'Толук маалымат'), _info(o)),
                 const SizedBox(height: 12),
-                _box(tw('Тарих', 'История'), OrderHistory(o)),
+                _box(tw('Тарих', 'История', 'History', 'Tarix', 'Тарых'), OrderHistory(o)),
               ]),
             ),
     );
@@ -67,14 +67,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Widget _info(Map<String, dynamic> o) {
     final ph = '${o['phone']}';
     final rows = <(String, String)>[
-      (tw('Түрі', 'Тип'), '${o['type_name']}'),
-      (tw('Точка', 'Точка'), '${o['branch'] ?? ''}'),
-      (tw('Клиент нөмірі', 'Номер клиента'), ph.isEmpty ? '' : phoneFmt(ph)),
-      (tw('Предзаказ', 'Предзаказ'), '${o['preorder']}'),
-      (tw('Төлем', 'Оплата'), '${o['payment_method']}'),
-      (tw('Қосымша', 'Примечание'), '${o['additional'] ?? ''}'),
-      (tw('Пікір', 'Комментарий'), '${o['comment'] ?? ''}'),
-      (tw('Жасалды', 'Создан'), _dt('${o['created']}')),
+      (tw('Түрі', 'Тип', 'Type', 'Turi', 'Түрү'), '${o['type_name']}'),
+      (tw('Точка', 'Точка', 'Branch', 'Filial', 'Точка'), '${o['branch'] ?? ''}'),
+      (tw('Клиент нөмірі', 'Номер клиента', 'Customer number', 'Mijoz raqami', 'Кардардын номери'), ph.isEmpty ? '' : phoneFmt(ph)),
+      (tw('Предзаказ', 'Предзаказ', 'Pre-order', 'Oldindan buyurtma', 'Алдын ала заказ'), '${o['preorder']}'),
+      (tw('Төлем', 'Оплата', 'Payment', 'To‘lov', 'Төлөм'), '${o['payment_method']}'),
+      (tw('Қосымша', 'Примечание', 'Extra', 'Qo‘shimcha', 'Кошумча'), '${o['additional'] ?? ''}'),
+      (tw('Пікір', 'Комментарий', 'Comment', 'Izoh', 'Пикир'), '${o['comment'] ?? ''}'),
+      (tw('Жасалды', 'Создан', 'Created', 'Yaratilgan', 'Түзүлдү'), _dt('${o['created']}')),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (final r in rows)
@@ -111,7 +111,7 @@ String _d(String s) {
 /// Тізімдегі сағат белгішесі: статус тарихы астынан ашылады
 Future<void> showHistory(BuildContext context, int id, String number) => showSheet<void>(
       context,
-      (_) => SheetBox(title: '${tw('Тарих', 'История')} $number', children: [
+      (_) => SheetBox(title: '${tw('Тарих', 'История', 'History', 'Tarix', 'Тарых')} $number', children: [
         FutureBuilder<Map<String, dynamic>>(
           future: Api.i.get('order', {'id': '$id'}),
           builder: (_, s) => s.hasData
@@ -139,17 +139,17 @@ class _OrderHistoryState extends State<OrderHistory> {
     final rows = List<Map<String, dynamic>>.from(o['history'] as List? ?? []);
     final ch = List<Map<String, dynamic>>.from(o['changes'] as List? ?? []);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SubMenu([(tw('Статус', 'Статус'), 0), (tw('Өзгерістер', 'Изменения'), ch.length)], _tab, (i) => setState(() => _tab = i), gray: true),
+      SubMenu([(tw('Статус', 'Статус', 'Status', 'Status', 'Статус'), 0), (tw('Өзгерістер', 'Изменения', 'Changes', 'O‘zgarishlar', 'Өзгөрүүлөр'), ch.length)], _tab, (i) => setState(() => _tab = i), gray: true),
       const SizedBox(height: 12),
       if (_tab == 0) ...[
         for (var i = 0; i < rows.length; i++) _stRow(rows[i], i == rows.length - 1),
         const Divider(),
-        if ('${o['updated'] ?? ''}'.isNotEmpty) _kv(tw('Соңғы өзгеріс', 'Последнее изменение'), _dt('${o['updated']}')),
-        _kv(tw('Тапсырыс авторы', 'Автор заказа'), '${o['operator']}'),
+        if ('${o['updated'] ?? ''}'.isNotEmpty) _kv(tw('Соңғы өзгеріс', 'Последнее изменение', 'Last change', 'Oxirgi o‘zgarish', 'Акыркы өзгөрүү'), _dt('${o['updated']}')),
+        _kv(tw('Тапсырыс авторы', 'Автор заказа', 'Order author', 'Buyurtma muallifi', 'Буйрутманын автору'), '${o['operator']}'),
       ] else if (ch.isEmpty)
         Padding(
           padding: const EdgeInsets.all(12),
-          child: Text(tw('Әзірге өзгеріс жоқ', 'Изменений пока нет'), textAlign: TextAlign.center, style: const TextStyle(color: kMuted)),
+          child: Text(tw('Әзірге өзгеріс жоқ', 'Изменений пока нет', 'No changes yet', 'Hozircha o‘zgarish yo‘q', 'Азырынча өзгөрүү жок'), textAlign: TextAlign.center, style: const TextStyle(color: kMuted)),
         )
       else
         for (final c in ch) _chRow(c),

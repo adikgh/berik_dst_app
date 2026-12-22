@@ -14,7 +14,7 @@ final class FaceCamera: UIViewController, AVCaptureVideoDataOutputSampleBufferDe
   }
 
   private let enroll: Bool
-  private let ru: Bool
+  private let lang: String
   private var done: ((Answer) -> Void)?
 
   private let session = AVCaptureSession()
@@ -41,9 +41,9 @@ final class FaceCamera: UIViewController, AVCaptureVideoDataOutputSampleBufferDe
   private var closed = false
   private let need = 4
 
-  init(enroll: Bool, ru: Bool, done: @escaping (Answer) -> Void) {
+  init(enroll: Bool, lang: String, done: @escaping (Answer) -> Void) {
     self.enroll = enroll
-    self.ru = ru
+    self.lang = lang
     self.done = done
     super.init(nibName: nil, bundle: nil)
   }
@@ -88,7 +88,7 @@ final class FaceCamera: UIViewController, AVCaptureVideoDataOutputSampleBufferDe
     arrow.contentMode = .scaleAspectFit
     arrow.isHidden = true
     let close = UIButton(type: .system)
-    close.setTitle(t("Болдырмау", "Отмена"), for: .normal)
+    close.setTitle(t("Болдырмау", "Отмена", "Cancel", "Bekor qilish", "Жокко чыгаруу"), for: .normal)
     close.setTitleColor(.white, for: .normal)
     close.titleLabel?.font = .systemFont(ofSize: 18, weight: .medium)
     close.addTarget(self, action: #selector(cancel), for: .touchUpInside)
@@ -121,7 +121,7 @@ final class FaceCamera: UIViewController, AVCaptureVideoDataOutputSampleBufferDe
     ring.path = oval.cgPath
   }
 
-  private func t(_ kz: String, _ ruText: String) -> String { ru ? ruText : kz }
+  private func t(_ kz: String, _ ru: String, _ en: String, _ uz: String, _ ky: String) -> String { ["ru": ru, "en": en, "uz": uz, "ky": ky][lang] ?? kz }
 
   /// Экрандағы сөз (кез келген кезектен шақырылады)
   private func say(_ text: String, good: Bool = false, left: Bool? = nil) {
@@ -197,28 +197,28 @@ final class FaceCamera: UIViewController, AVCaptureVideoDataOutputSampleBufferDe
     let faces = FaceEngine.detect(image).sorted { $0.box.width > $1.box.width }
     guard let face = faces.first else {
       if now - lastSeen > 1, stepAt > 0 || !before.isEmpty { restart() }
-      return say(t("Бетіңізді шеңберге келтіріңіз", "Поместите лицо в овал"))
+      return say(t("Бетіңізді шеңберге келтіріңіз", "Поместите лицо в овал", "Place your face in the oval", "Yuzingizni doiraga keltiring", "Бетиңизди тегерекке келтириңиз"))
     }
     lastSeen = now
     if faces.count > 1, faces[1].box.width > face.box.width * 0.6 {
       restart()
-      return say(t("Кадрда бір адам болуы керек", "В кадре должен быть один человек"))
+      return say(t("Кадрда бір адам болуы керек", "В кадре должен быть один человек", "Only one person should be in the frame", "Kadrda bitta odam bo‘lishi kerak", "Кадрда бир адам болушу керек"))
     }
     // Бет күрт секірсе (біреудің орнына басқасы шықса), басынан
     if let old = lastBox, hypot(old.midX - face.box.midX, old.midY - face.box.midY) > old.width * 0.6, stepAt > 0 { restart() }
     lastBox = face.box
     let w = CGFloat(image.width), h = CGFloat(image.height)
-    if face.box.width < w * 0.3 { return say(t("Жақынырақ келіңіз", "Подойдите ближе")) }
-    if face.box.width > w * 0.8 { return say(t("Сәл алыстаңыз", "Отодвиньтесь немного")) }
+    if face.box.width < w * 0.3 { return say(t("Жақынырақ келіңіз", "Подойдите ближе", "Come closer", "Yaqinroq keling", "Жакыныраак келиңиз")) }
+    if face.box.width > w * 0.8 { return say(t("Сәл алыстаңыз", "Отодвиньтесь немного", "Move back a little", "Biroz uzoqlashing", "Бир аз алыстаңыз")) }
     if abs(face.box.midX - w / 2) > w * 0.2 || abs(face.box.midY - h / 2) > h * 0.2 {
-      return say(t("Бетіңізді шеңбердің ортасына келтіріңіз", "Поместите лицо в центр овала"))
+      return say(t("Бетіңізді шеңбердің ортасына келтіріңіз", "Поместите лицо в центр овала", "Move your face to the center of the oval", "Yuzingizni doira markaziga keltiring", "Бетиңизди тегеректин ортосуна келтириңиз"))
     }
 
     switch steps[stepAt] {
     case .front, .back:
       let first = steps[stepAt] == .front
-      guard abs(face.turn) < 0.14, abs(face.roll) < 18 else { return say(t("Камераға тік қараңыз", "Смотрите прямо в камеру")) }
-      say(t("Қозғалмай, тік қараңыз", "Не двигайтесь, смотрите прямо"), good: true)
+      guard abs(face.turn) < 0.14, abs(face.roll) < 18 else { return say(t("Камераға тік қараңыз", "Смотрите прямо в камеру", "Look straight at the camera", "Kameraga tik qarang", "Камерага түз караңыз")) }
+      say(t("Қозғалмай, тік қараңыз", "Не двигайтесь, смотрите прямо", "Hold still and look straight", "Qimirlamay, tik qarang", "Кыймылдабай, түз караңыз"), good: true)
       guard now - lastTake > 0.12, let v = engine.embed(image, face) else { return }
       lastTake = now
       if first {
@@ -233,7 +233,7 @@ final class FaceCamera: UIViewController, AVCaptureVideoDataOutputSampleBufferDe
     case .turn(let left):
       // Сурет айналанбаған: адам өз солына бұрылса, мұрын суреттің оңына жылжиды
       let d = face.turn - base
-      say(left ? t("Басыңызды солға бұрыңыз", "Поверните голову влево") : t("Басыңызды оңға бұрыңыз", "Поверните голову вправо"), left: left)
+      say(left ? t("Басыңызды солға бұрыңыз", "Поверните голову влево", "Turn your head left", "Boshingizni chapga buring", "Башыңызды солго буруңуз") : t("Басыңызды оңға бұрыңыз", "Поверните голову вправо", "Turn your head right", "Boshingizni o‘ngga buring", "Башыңызды оңго буруңуз"), left: left)
       if left ? d > 0.22 : d < -0.22 { stepAt += 1 }
     }
   }

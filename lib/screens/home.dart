@@ -13,10 +13,12 @@ import 'all_orders.dart';
 import 'courier.dart';
 import 'kitchen.dart';
 import 'orders.dart';
+import 'pay.dart';
 import 'start.dart';
 import 'stat.dart';
 import 'tasks.dart';
 import 'team.dart';
+import 'work.dart';
 
 /// Раздача ішіндегі тапсырыс түрлері
 class Section {
@@ -28,21 +30,21 @@ class Section {
 }
 
 final sections = <Section>[
-  Section('delivery', Fal.car, () => tw('Жеткізу', 'Доставка'), [
-    ('new', () => tw('Жаңа', 'Новые')),
-    ('road', () => tw('Жолда', 'В пути')),
-    ('history', () => tw('Аяқталған', 'Завершённые')),
+  Section('delivery', Fal.car, () => tw('Жеткізу', 'Доставка', 'Delivery', 'Yetkazish', 'Жеткирүү'), [
+    ('new', () => tw('Жаңа', 'Новые', 'New', 'Yangi', 'Жаңы')),
+    ('road', () => tw('Жолда', 'В пути', 'On the way', 'Yo‘lda', 'Жолдо')),
+    ('history', () => tw('Аяқталған', 'Завершённые', 'Completed', 'Tugagan', 'Аяктаган')),
   ]),
-  Section('yourself', Fal.walking, () => tw('Өзімен', 'Собой'), [
-    ('myself', () => tw('Жаңа', 'Новые')),
-    ('myself_yes', () => tw('Тапсырылған', 'Выданные')),
+  Section('yourself', Fal.walking, () => tw('Өзімен', 'Собой', 'Pickup', 'Olib ketish', 'Өзү менен'), [
+    ('myself', () => tw('Жаңа', 'Новые', 'New', 'Yangi', 'Жаңы')),
+    ('myself_yes', () => tw('Тапсырылған', 'Выданные', 'Picked up', 'Topshirilgan', 'Тапшырылган')),
   ]),
-  Section('coffee', Fal.utensils, () => tw('Кафе', 'Кафе'), [
-    ('coffee', () => tw('Кафе', 'Кафе')),
+  Section('coffee', Fal.utensils, () => tw('Кафе', 'Кафе', 'Cafe', 'Kafe', 'Кафе'), [
+    ('coffee', () => tw('Кафе', 'Кафе', 'Cafe', 'Kafe', 'Кафе')),
   ]),
-  Section('service', Fal.backpack, () => tw('Сервис', 'Сервис'), [
-    ('service', () => tw('Жаңа', 'Новые')),
-    ('service_yes', () => tw('Берілген', 'Выданные')),
+  Section('service', Fal.backpack, () => tw('Сервис', 'Сервис', 'Service', 'Servis', 'Сервис'), [
+    ('service', () => tw('Жаңа', 'Новые', 'New', 'Yangi', 'Жаңы')),
+    ('service_yes', () => tw('Берілген', 'Выданные', 'Served', 'Berilgan', 'Берилген')),
   ]),
 ];
 
@@ -114,26 +116,32 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
     final key = ValueKey('$s-${Api.i.lang}');
     switch (s) {
       case 'stat':
-        return (BarItem(tw('Аналитика', 'Аналитика'), Fal.chartPie), () => StatScreen(key: key));
+        return (BarItem(tw('Аналитика', 'Аналитика', 'Analytics', 'Analitika', 'Аналитика'), Fal.chartPie), () => StatScreen(key: key));
       case 'team':
-        return (BarItem(tw('Команда', 'Команда'), Fal.users), () => TeamScreen(key: key));
+        return (BarItem(tw('Команда', 'Команда', 'Team', 'Jamoa', 'Команда'), Fal.users), () => TeamScreen(key: key));
       case 'tasks':
-        return (BarItem(tw('Тапсырма', 'Задачи'), Fal.tasks, Shift.i.tasksLeft), () => TasksScreen(key: key));
+        return (BarItem(tw('Тапсырма', 'Задачи', 'Tasks', 'Vazifalar', 'Тапшырма'), Fal.tasks, Shift.i.tasksLeft), () => TasksScreen(key: key));
       case 'orders':
-        return (BarItem(tw('Тапсырыстар', 'Заказы'), Fal.receipt, c['orders'] ?? 0), () => AllOrdersScreen(key: key));
+        return (BarItem(tw('Тапсырыс', 'Заказы', 'Orders', 'Buyurtma', 'Буйрутма'), Fal.receipt, c['orders'] ?? 0), () => AllOrdersScreen(key: key));
       case 'kitchen':
-        return (BarItem(tw('Кухня', 'Кухня'), Fal.fire, c['kitchen'] ?? 0), () => KitchenScreen(key: key));
+        return (BarItem(tw('Кухня', 'Кухня', 'Kitchen', 'Oshxona', 'Ашкана'), Fal.fire, c['kitchen'] ?? 0), () => KitchenScreen(key: key));
       case 'queue':
-        return (BarItem(tw('Кезекте', 'В очереди'), Fal.fire, c['kitchen'] ?? 0), () => KitchenScreen(key: key, only: 'queue'));
+        return (BarItem(tw('Кезекте', 'В очереди', 'In line', 'Navbatda', 'Кезекте'), Fal.fire, c['kitchen'] ?? 0), () => KitchenScreen(key: key, only: 'queue'));
       case 'ready':
-        return (BarItem(tw('Дайын', 'Готово'), Fal.checkCircle), () => KitchenScreen(key: key, only: 'ready'));
+        return (BarItem(tw('Дайын', 'Готово', 'Ready', 'Tayyor', 'Даяр'), Fal.checkCircle), () => KitchenScreen(key: key, only: 'ready'));
       case 'courier':
-        return (BarItem(tw('Жаңа', 'Новые'), Fal.listOl, c['courier'] ?? 0), () => CourierScreen(key: key));
+        return (BarItem(tw('Жеткізу', 'Доставка', 'Delivery', 'Yetkazish', 'Жеткирүү'), Fal.motorcycle, c['courier'] ?? 0), () => CourierScreen(key: key));
+      case 'courier_queue':
+        return (BarItem(tw('Кезек', 'Очередь', 'Queue', 'Navbat', 'Кезек'), Fal.listOl), () => CourierScreen(key: key, page: CourierPage.queue));
       case 'courier_done':
-        return (BarItem(tw('Тапсырылған', 'Доставлены'), Fal.clipboardListCheck), () => CourierScreen(key: key, history: true));
+        return (BarItem(tw('Тарих', 'История', 'History', 'Tarix', 'Тарых'), Fal.history), () => CourierScreen(key: key, page: CourierPage.history));
+      case 'pay':
+        return (BarItem(tw('Жалақы', 'Зарплата', 'Salary', 'Ish haqi', 'Айлык'), Fal.wallet), () => PayScreen(key: key));
+      case 'work':
+        return (BarItem(tw('Жұмыс', 'Работа', 'Work', 'Ish', 'Жумуш'), Fal.calendarCheck), () => WorkScreen(key: key));
       case 'dist':
         final n = ['new', 'myself', 'service', 'coffee'].fold(0, (a, k) => a + (c[k] ?? 0));
-        return (BarItem(tw('Раздача', 'Раздача'), Fal.conciergeBell, n), () => RazdachaScreen(key: key, types: _types));
+        return (BarItem(tw('Раздача', 'Раздача', 'Dispatch', 'Tarqatish', 'Таратуу'), Fal.conciergeBell, n), () => RazdachaScreen(key: key, types: _types));
       default: // Раздача адамында әр тапсырыс түрі бөлек тұрады
         final t = sections.firstWhere((x) => x.key == s);
         return (BarItem(t.title(), t.icon, c[_sortOf[s]] ?? 0), () => OrdersSection(key: key, section: t));
@@ -141,16 +149,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
   }
 
   /// Бір ғана бөлімі бар адамға соның ішкі беттері тікелей мәзірге шығады, вебтегідей:
-  /// Раздача: Жеткізу, Өзімен, Кафе; Кухня: Кезекте, Дайын; Курьер: Жаңа, Тапсырылған
+  /// Раздача: Жеткізу, Өзімен, Кафе, Сервис; Кухня: Кезекте, Дайын; Курьер: Жеткізу, Кезек, Тарих
   List<String> _split(List<String> l) {
     if (l.length != 1) return l;
     return switch (l.first) {
       'dist' => [for (final s in sections) if (_types.contains(s.key)) s.key],
       'kitchen' => ['queue', 'ready'],
-      'courier' => ['courier', 'courier_done'],
+      'courier' => ['courier', if (_me?['queue'] == true) 'courier_queue', 'courier_done'],
       _ => l,
     };
   }
+
+  /// Мәзірде 5 батырма, соңғысы «Тағы» (user 2026-12-23). Алдымен адамның өз бөлімдері, бос орынға Жалақы, Тапсырма, Жұмыс шығады,
+  /// сыймағаны «Тағы» ішінде тұрады
+  static const _slots = 4;
+  List<String> get _keys => [
+        ..._split(_secs.where((s) => s != 'tasks').toList()),
+        if (_me?['pay'] == true) 'pay',
+        if (_secs.contains('tasks')) 'tasks',
+        if (_att) 'work',
+      ];
 
   void _onPoll() {
     if (mounted) setState(() {});
@@ -185,14 +203,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
               : Column(mainAxisSize: MainAxisSize.min, children: [
                   Text(errText(_err!)),
                   const SizedBox(height: 12),
-                  FilledButton(onPressed: _load, child: Text(tw('Қайталау', 'Повторить'))),
+                  FilledButton(onPressed: _load, child: Text(tw('Қайталау', 'Повторить', 'Retry', 'Qaytarish', 'Кайталоо'))),
                   if ('$_err' != 'network')
                     TextButton(
                       onPressed: () async {
                         await Api.i.logout();
                         Api.i.onLogout?.call();
                       },
-                      child: Text(tw('Шығу', 'Выйти')),
+                      child: Text(tw('Шығу', 'Выйти', 'Log out', 'Chiqish', 'Чыгуу')),
                     ),
                 ]),
         ),
@@ -203,15 +221,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
       if (w.d == null && w.err == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
       if (w.d != null && !w.on && w.skipAt == null) return StartScreen(key: ValueKey('start-${Api.i.lang}'), me: _me!);
     }
-    // Мәзірде ең көбі 4 батырма: алғашқы 3 бөлім осында, қалғаны «Тағы» ішінде. Реті лауазымға қарай серверден келеді.
-    // Тапсырма «Тағы» ішінде тұрады, тек басқа бөлімі жоқ адамда ғана мәзірге шығады
-    final keys = _split(_secs.where((s) => s != 'tasks').toList());
-    final task = _secs.contains('tasks') ? _sec('tasks') : null;
-    final secs = keys.isEmpty && task != null ? [task] : [for (final s in keys) _sec(s)];
-    final tabs = secs.take(3).toList();
-    final more = [...secs.skip(3), if (keys.isNotEmpty && task != null) task];
+    final all = [for (final s in _keys) _sec(s)];
+    final tabs = all.take(_slots).toList();
+    final more = all.skip(_slots).toList();
     if (_idx >= tabs.length) _idx = 0;
-    final items = [for (final t in tabs) t.$1, BarItem(tw('Тағы', 'Ещё'), Fal.bars, more.fold(0, (a, s) => a + s.$1.badge))];
+    final items = [for (final t in tabs) t.$1, BarItem(tw('Тағы', 'Ещё', 'More', 'Yana', 'Дагы'), Fal.bars, more.fold(0, (a, s) => a + s.$1.badge))];
     return AnimatedBuilder(
       animation: _more,
       builder: (_, pages) {
@@ -296,7 +310,7 @@ class _RazdachaScreenState extends State<RazdachaScreen> {
     if (_idx >= secs.length) _idx = 0;
     final cnt = Notifier.i.counts;
     return Scaffold(
-      appBar: AppBar(title: Text(tw('Раздача', 'Раздача'))),
+      appBar: AppBar(title: Text(tw('Раздача', 'Раздача', 'Dispatch', 'Tarqatish', 'Таратуу'))),
       body: Column(children: [
         if (secs.length > 1)
           Padding(

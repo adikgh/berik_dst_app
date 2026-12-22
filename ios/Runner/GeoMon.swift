@@ -44,7 +44,7 @@ final class GeoMon: NSObject, CLLocationManagerDelegate {
     get { store.array(forKey: "att_queue") as? [[String: Any]] ?? [] }
     set { store.set(newValue, forKey: "att_queue") }
   }
-  private var ru: Bool { store.string(forKey: "att_lang") == "ru" }
+  private var lang: String { store.string(forKey: "att_lang") ?? "kz" }
 
   // MARK: басқару
 
@@ -264,8 +264,8 @@ final class GeoMon: NSObject, CLLocationManagerDelegate {
       add(now ? "enter" : "exit", place: place, at: at)
     } else if now, Date().timeIntervalSince1970 - store.double(forKey: "att_hello") > 4 * 3600 {
       store.set(Date().timeIntervalSince1970, forKey: "att_hello")
-      notify("att_enter", t("Жұмыс орнына келдіңіз", "Вы на рабочем месте"),
-        t("Программаны ашып, «Келдім» деп белгілеңіз.", "Откройте программу и отметьте «Пришёл»."))
+      notify("att_enter", t("Жұмыс орнына келдіңіз", "Вы на рабочем месте", "You are at work", "Ish joyiga keldingiz", "Жумуш ордуна келдиңиз"),
+        t("Программаны ашып, «Келдім» деп белгілеңіз.", "Откройте программу и отметьте «Пришёл».", "Open the app and tap “I’m here”.", "Ilovani ochib, «Keldim»ni bosing.", "Программаны ачып, «Келдим» деп белгилеңиз."))
     }
   }
 
@@ -318,7 +318,7 @@ final class GeoMon: NSObject, CLLocationManagerDelegate {
     }.resume()
   }
 
-  private func t(_ kz: String, _ ruText: String) -> String { ru ? ruText : kz }
+  private func t(_ kz: String, _ ru: String, _ en: String, _ uz: String, _ ky: String) -> String { ["ru": ru, "en": en, "uz": uz, "ky": ky][lang] ?? kz }
 
   private func notify(_ id: String, _ title: String, _ text: String) {
     let c = UNMutableNotificationContent()

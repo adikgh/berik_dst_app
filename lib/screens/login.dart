@@ -96,7 +96,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     onSubmitted: (_) => _login(),
                     decoration: InputDecoration(
                       prefixIcon: const Ico(Far.lock, size: 17, color: kMuted),
-                      hintText: tw('Құпиясөз', 'Пароль'),
+                      hintText: tw('Құпиясөз', 'Пароль', 'Password', 'Parol', 'Сырсөз'),
                       suffixIcon: IconButton(
                         icon: Ico(_hide ? Far.eyeSlash : Far.eye),
                         onPressed: () => setState(() => _hide = !_hide),
@@ -112,19 +112,20 @@ class _LoginScreenState extends State<LoginScreen> {
                     onPressed: _busy ? null : _login,
                     child: _busy
                         ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                        : Text(tw('Кіру', 'Вход'), style: const TextStyle(fontSize: 16)),
+                        : Text(tw('Кіру', 'Вход', 'Log in', 'Kirish', 'Кирүү'), style: const TextStyle(fontSize: 16)),
                   ),
                   const SizedBox(height: 16),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      for (final l in const ['kz', 'ru'])
+                      for (final (l, n) in langs)
                         TextButton(
                           onPressed: () async {
                             await Api.i.setLang(l);
                             setState(() {});
                           },
-                          child: Text(l == 'kz' ? 'ҚАЗ' : 'РУС',
+                          style: TextButton.styleFrom(minimumSize: const Size(52, 44), padding: const EdgeInsets.symmetric(horizontal: 6)),
+                          child: Text(n,
                               style: TextStyle(fontWeight: Api.i.lang == l ? FontWeight.w600 : FontWeight.w400)),
                         ),
                     ],

@@ -42,24 +42,24 @@ class _CouriersScreenState extends State<CouriersScreen> {
     final p = TextEditingController(text: c == null ? '' : phoneFmt('${c['phone']}'));
     final ok = await showSheet<bool>(
       context,
-      (ctx) => SheetBox(title: c == null ? tw('Курьер қосу', 'Добавить курьера') : tw('Курьерді өзгерту', 'Изменить курьера'), children: [
-        TextField(controller: n, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tw('Аты', 'Имя'))),
+      (ctx) => SheetBox(title: c == null ? tw('Курьер қосу', 'Добавить курьера', 'Add courier', 'Kuryer qo‘shish', 'Курьер кошуу') : tw('Курьерді өзгерту', 'Изменить курьера', 'Edit courier', 'Kuryerni o‘zgartirish', 'Курьерди өзгөртүү'), children: [
+        TextField(controller: n, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tw('Аты', 'Имя', 'Name', 'Ismi', 'Аты'))),
         const SizedBox(height: 12),
         TextField(
           controller: p,
           keyboardType: TextInputType.phone,
           inputFormatters: [PhoneMask()],
-          decoration: InputDecoration(labelText: tw('Нөмір', 'Номер'), hintText: '8 (700) 000-00-00'),
+          decoration: InputDecoration(labelText: tw('Нөмір', 'Номер', 'Number', 'Raqam', 'Номер'), hintText: '8 (700) 000-00-00'),
         ),
         if (c == null) ...[
           const SizedBox(height: 10),
-          Text(tw('Жаңа курьердің құпиясөзі: 123456', 'Пароль нового курьера: 123456'), style: const TextStyle(fontSize: 13, color: kMuted)),
+          Text(tw('Жаңа курьердің құпиясөзі: 123456', 'Пароль нового курьера: 123456', 'New courier password: 123456', 'Yangi kuryer paroli: 123456', 'Жаңы курьердин сырсөзү: 123456'), style: const TextStyle(fontSize: 13, color: kMuted)),
         ],
         const SizedBox(height: 18),
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
           onPressed: () => Navigator.pop(ctx, true),
-          child: Text(tw('Сақтау', 'Сохранить'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+          child: Text(tw('Сақтау', 'Сохранить', 'Save', 'Saqlash', 'Сактоо'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         ),
       ]),
     );
@@ -77,7 +77,7 @@ class _CouriersScreenState extends State<CouriersScreen> {
   }
 
   Future<void> _del(Map<String, dynamic> c) async {
-    final ok = await askSheet(context, title: tw('Курьерді тізімнен өшіру керек пе?', 'Удалить курьера из списка?'), text: '${c['name']}', ok: tw('Өшіру', 'Удалить'), no: tw('Жоқ', 'Нет'), danger: true);
+    final ok = await askSheet(context, title: tw('Курьерді тізімнен өшіру керек пе?', 'Удалить курьера из списка?', 'Remove the courier from the list?', 'Kuryer ro‘yxatdan o‘chirilsinmi?', 'Курьерди тизмеден өчүрөсүзбү?'), text: '${c['name']}', ok: tw('Өшіру', 'Удалить', 'Remove', 'O‘chirish', 'Өчүрүү'), no: tw('Жоқ', 'Нет', 'No', 'Yo‘q', 'Жок'), danger: true);
     if (ok != true) return;
     try {
       await Api.i.post('courier_del', {'staff_id': c['staff_id']});
@@ -93,11 +93,11 @@ class _CouriersScreenState extends State<CouriersScreen> {
         .where((c) => _q.isEmpty || '${c['name']} ${c['phone']}'.toLowerCase().contains(_q.toLowerCase()))
         .toList();
     return Scaffold(
-      appBar: AppBar(title: Text('${tw('Курьерлер', 'Курьеры')}${_list == null ? '' : ' · ${_list!.length}'}')),
+      appBar: AppBar(title: Text('${tw('Курьерлер', 'Курьеры', 'Couriers', 'Kuryerlar', 'Курьерлер')}${_list == null ? '' : ' · ${_list!.length}'}')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(),
         icon: const Ico(Far.plus),
-        label: Text(tw('Қосу', 'Добавить')),
+        label: Text(tw('Қосу', 'Добавить', 'Add', 'Qo‘shish', 'Кошуу')),
       ),
       body: _list == null
           ? Center(child: _err == null ? const CircularProgressIndicator() : Text(errText(_err!)))
@@ -106,7 +106,7 @@ class _CouriersScreenState extends State<CouriersScreen> {
               child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
                 TextField(
                   onChanged: (v) => setState(() => _q = v),
-                  decoration: InputDecoration(prefixIcon: const Ico(Far.search, size: 17, color: kMuted), hintText: tw('Іздеу', 'Поиск')),
+                  decoration: InputDecoration(prefixIcon: const Ico(Far.search, size: 17, color: kMuted), hintText: tw('Іздеу', 'Поиск', 'Search', 'Qidirish', 'Издөө')),
                 ),
                 const SizedBox(height: 12),
                 for (final c in list) ...[

@@ -121,7 +121,7 @@ class _OrdersListState extends State<OrdersList> {
       context,
       (ctx) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
-          SheetRow(icon: Far.userFriends, text: tw('Барлық курьерлер', 'Все курьеры'), on: _staff == 0, check: _staff == 0, onTap: () => Navigator.pop(ctx, {'id': 0, 'name': ''})),
+          SheetRow(icon: Far.userFriends, text: tw('Барлық курьерлер', 'Все курьеры', 'All couriers', 'Barcha kuryerlar', 'Бардык курьерлер'), on: _staff == 0, check: _staff == 0, onTap: () => Navigator.pop(ctx, {'id': 0, 'name': ''})),
           for (final c in cs)
             SheetRow(
               lead: Avatar('${c['name']}', img: '${c['img'] ?? ''}', size: 38, square: true),
@@ -153,7 +153,7 @@ class _OrdersListState extends State<OrdersList> {
         if (l == null)
           SizedBox(height: 300, child: Center(child: _err == null ? const CircularProgressIndicator() : RetryBox(_err!, _load)))
         else if (l.isEmpty)
-          Padding(padding: const EdgeInsets.all(12), child: EmptyBox(Fal.inbox, tw('Тапсырыс жоқ', 'Заказов нет')))
+          Padding(padding: const EdgeInsets.all(12), child: EmptyBox(Fal.inbox, tw('Тапсырыс жоқ', 'Заказов нет', 'No orders', 'Buyurtma yo‘q', 'Буйрутма жок')))
         else
           for (final o in l) Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: OrderCard(key: ValueKey(o['id']), order: o, sort: widget.sort, onChanged: _load)),
       ]),
@@ -180,8 +180,8 @@ class _OrdersListState extends State<OrdersList> {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(tw('Курьер бойынша', 'По курьеру'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: kMuted)),
-                Text(on ? _staffName : tw('Барлық курьерлер', 'Все курьеры'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                Text(tw('Курьер бойынша', 'По курьеру', 'By courier', 'Kuryer bo‘yicha', 'Курьер боюнча'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: kMuted)),
+                Text(on ? _staffName : tw('Барлық курьерлер', 'Все курьеры', 'All couriers', 'Barcha kuryerlar', 'Бардык курьерлер'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
               ]),
             ),
             const Ico(Far.chevronDown, size: 13, color: kMuted),
