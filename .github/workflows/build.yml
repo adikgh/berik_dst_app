@@ -36,11 +36,11 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter build apk --release --dart-define=API_URL=$API_URL
-      - run: cp build/app/outputs/flutter-apk/app-release.apk razdacha.apk
+      - run: cp build/app/outputs/flutter-apk/app-release.apk berikpos.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: razdacha-android
-          path: razdacha.apk
+          name: berikpos-android
+          path: berikpos.apk
 
   ios:
     runs-on: ${{ github.event.inputs.mac_runner || 'macos-latest' }}
@@ -57,11 +57,11 @@ jobs:
         run: |
           mkdir -p Payload
           cp -R build/ios/iphoneos/Runner.app Payload/
-          zip -qr razdacha.ipa Payload
+          zip -qr berikpos.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: razdacha-ios
-          path: razdacha.ipa
+          name: berikpos-ios
+          path: berikpos.ipa
 
   # Екі файлды да GitHub Release-ке салады: Actions артефактісінен гөрі жүктеу оңай
   release:
@@ -75,6 +75,6 @@ jobs:
         with:
           merge-multiple: true
       - run: >-
-          gh release create "build-${{ github.run_number }}" razdacha.ipa razdacha.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Раздача build-${{ github.run_number }}" --notes "Сервер: $API_URL"
+          gh release create "build-${{ github.run_number }}" berikpos.ipa berikpos.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Berik POS build-${{ github.run_number }}" --notes "Сервер: $API_URL"
         env:
           GH_TOKEN: ${{ github.token }}

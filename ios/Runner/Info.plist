@@ -8,6 +8,17 @@
 		<string>https</string>
 		<string>whatsapp</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Жұмысқа келгеніңізді бетіңізбен растау үшін. Бейне жазылмайды.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>«Келдім» басқанда жұмыс орнында екеніңізді тексеру үшін.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Смена кезінде жұмыс аймағынан шыққан және қайта кірген уақытты белгілеу үшін. Сменадан тыс уақытта ештеңе жазылмайды.</string>
+	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
+	<dict>
+		<key>checkin</key>
+		<string>Жұмыс орнында екеніңізді тексеру үшін дәл локация керек.</string>
+	</dict>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
@@ -18,7 +29,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Раздача</string>
+	<string>Berik POS</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

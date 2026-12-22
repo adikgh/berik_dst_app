@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'native.dart';
+
 /// Сервер мекенжайы. Жинағанда өзгертуге болады:
 /// flutter build apk --dart-define=API_URL=https://dist.example.kz
 const String kDefaultServer = String.fromEnvironment('API_URL', defaultValue: 'https://dstb.gprog.kz');
@@ -10,13 +12,16 @@ const String kDefaultServer = String.fromEnvironment('API_URL', defaultValue: 'h
 class ApiError implements Exception {
   final String code;
   final int status;
-  ApiError(this.code, [this.status = 0]);
+
+  /// Сервердің толық жауабы (мысалы far қатесінде: place, dist, radius)
+  final Map<String, dynamic> data;
+  ApiError(this.code, [this.status = 0, this.data = const {}]);
   bool get isAuth => status == 401 || code == 'auth';
   @override
   String toString() => code;
 }
 
-/// dist.pf.c/api/ сұраулары
+/// Сервердің /api/ сұраулары (berik_adm: api/index.php, api/att.php)
 class Api {
   Api._();
   static final Api i = Api._();
@@ -66,6 +71,7 @@ class Api {
 
   Future<void> logout() async {
     token = null;
+    await Native.clear();
     await _save();
   }
 
@@ -88,7 +94,7 @@ class Api {
       throw ApiError('server', r.statusCode);
     }
     if (d['ok'] != true) {
-      final e = ApiError('${d['error'] ?? 'error'}', r.statusCode);
+      final e = ApiError('${d['error'] ?? 'error'}', r.statusCode, d);
       if (e.isAuth && token != null) {
         await logout();
         onLogout?.call();

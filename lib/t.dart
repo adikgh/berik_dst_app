@@ -15,6 +15,24 @@ String money(num v) {
   return '${v < 0 ? '-' : ''}$b ₸';
 }
 
+String meters(Object? m) {
+  final v = m is num ? m : 0;
+  return v < 1000 ? '${v.round()} ${tw('м', 'м')}' : '${(v / 1000).toStringAsFixed(1)} км';
+}
+
+/// Минут: «8 сағ 05 мин»
+String dur(int min) {
+  if (min < 60) return '$min мин';
+  final m = min % 60;
+  return '${min ~/ 60} ${tw('сағ', 'ч')}${m == 0 ? '' : ' ${m.toString().padLeft(2, '0')} мин'}';
+}
+
+String hm(int unix) {
+  if (unix == 0) return '--:--';
+  final d = DateTime.fromMillisecondsSinceEpoch(unix * 1000);
+  return '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+}
+
 String phoneFmt(String p) {
   final d = p.replaceAll(RegExp(r'\D'), '');
   if (d.length != 10) return p;
@@ -46,10 +64,50 @@ String phone10(String s) {
 String errText(Object e) {
   final c = e.toString();
   switch (c) {
+    case 'far':
+      final d = e is ApiError ? e.data : const <String, dynamic>{};
+      return tw('Сіз жұмыс орнында емессіз: «${d['place']}» орнына дейін ${meters(d['dist'])}',
+          'Вы не на рабочем месте: до «${d['place']}» ${meters(d['dist'])}');
+    case 'no_place':
+      return tw('Бастық жұмыс орнын әлі белгілемеген', 'Руководитель ещё не указал рабочее место');
+    case 'no_gps':
+      return tw('Орныңыз анықталмады. Ашық жерге шығып, қайта көріңіз', 'Не удалось определить место. Выйдите на открытое место и повторите');
+    case 'gps_weak':
+      return tw('Локация дәл емес. Терезеге жақындап, қайта көріңіз', 'Неточная геолокация. Подойдите к окну и повторите');
+    case 'loc_denied':
+      return tw('Локацияға рұқсат жоқ. Телефон баптауынан қосыңыз', 'Нет доступа к геолокации. Включите в настройках телефона');
+    case 'mock':
+      return tw('Жалған локация анықталды', 'Обнаружена поддельная геолокация');
+    case 'no_face':
+      return tw('Алдымен бетіңізді тіркеңіз', 'Сначала зарегистрируйте лицо');
+    case 'face_retry':
+      return tw('Бет анық шықпады. Жарық жерде қайта көріңіз', 'Лицо видно нечётко. Повторите при хорошем свете');
+    case 'face_other':
+      return tw('Бет сәйкес келмеді', 'Лицо не совпало');
+    case 'face_wait':
+      return tw('Әрекет тым көп болды. 10 минуттан кейін көріңіз', 'Слишком много попыток. Повторите через 10 минут');
+    case 'face_set':
+      return tw('Бетіңіз расталған. Ауыстыру үшін Бастыққа айтыңыз', 'Лицо уже подтверждено. Для замены обратитесь к руководителю');
+    case 'face_busy':
+      return tw('Бұл бет басқа жұмысшыға тіркелген', 'Это лицо зарегистрировано на другого сотрудника');
+    case 'face_bad':
+      return tw('Бет оқылмады, қайта көріңіз', 'Лицо не распознано, повторите');
+    case 'no_camera':
+      return tw('Камераға рұқсат жоқ. Телефон баптауынан қосыңыз', 'Нет доступа к камере. Включите в настройках телефона');
+    case 'timeout':
+      return tw('Уақыт бітті, қайта көріңіз', 'Время вышло, повторите');
+    case 'already':
+      return tw('Келгеніңіз белгіленген', 'Приход уже отмечен');
+    case 'no_shift':
+      return tw('Ашық смена жоқ', 'Нет открытой смены');
+    case 'task_other':
+      return tw('Бұл тапсырманы басқа адам орындады', 'Задачу уже выполнил другой сотрудник');
+    case 'not_found':
+      return tw('Табылмады, бетті жаңартыңыз', 'Не найдено, обновите страницу');
     case 'wrong':
       return tw('Нөмір не құпиясөз қате', 'Неверный номер или пароль');
     case 'no_access':
-      return tw('Раздачаға рұқсат жоқ', 'Нет доступа к раздаче');
+      return tw('Рұқсат жоқ. Бастыққа айтыңыз', 'Нет доступа. Обратитесь к руководителю');
     case 'network':
       return tw('Интернет не сервер жоқ', 'Нет интернета или сервера');
     case 'locked':

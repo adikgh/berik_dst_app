@@ -32,7 +32,7 @@ class DstApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = ColorScheme.fromSeed(seedColor: kGreen, primary: kGreen);
     return MaterialApp(
-      title: 'Berik Раздача',
+      title: 'Berik POS',
       navigatorKey: navKey,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
