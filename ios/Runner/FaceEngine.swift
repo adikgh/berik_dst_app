@@ -52,11 +52,8 @@ final class FaceEngine {
         let crest = (marks.noseCrest ?? marks.nose)?.pointsInImage(imageSize: size), !crest.isEmpty
       else { return nil }
       let eyes = [mean(eyeA), mean(eyeB)].sorted { $0.x < $1.x }
-      // мұрынның төменгі жартысының ортасы: шеткі бір нүкте емес, өйткені ол солға не оңға секіріп тұрады
-      let mid = CGPoint(x: (eyes[0].x + eyes[1].x) / 2, y: (eyes[0].y + eyes[1].y) / 2)
-      let far = crest.map { hypot($0.x - mid.x, $0.y - mid.y) }
-      let half = ((far.min() ?? 0) + (far.max() ?? 0)) / 2
-      let nose = mean(zip(crest, far).filter { $0.1 >= half }.map { $0.0 })
+      // noseCrest: қырдың бойымен 4 нүкте (соңғысы мұрын ұшы), сосын екі танау. Басқа құрылым келсе, бәрінің ортасы
+      let nose = crest.count == 6 ? crest[3] : mean(crest)
       let ux = eyes[1].x - eyes[0].x, uy = eyes[1].y - eyes[0].y
       let along: (CGPoint) -> CGFloat = { $0.x * ux + $0.y * uy }
       let mouthA = lips.min { along($0) < along($1) }!, mouthB = lips.max { along($0) < along($1) }!
