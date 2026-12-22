@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../t.dart';
 import '../widgets/order_card.dart';
+import '../widgets/ui.dart';
 import 'orders.dart';
 
 /// Курьерлер: тізім, қосу, өзгерту, өшіру (сайттағы /users/ беті)
@@ -38,31 +39,28 @@ class _CouriersScreenState extends State<CouriersScreen> {
   Future<void> _edit([Map<String, dynamic>? c]) async {
     final n = TextEditingController(text: c == null ? '' : '${c['name']}');
     final p = TextEditingController(text: c == null ? '' : phoneFmt('${c['phone']}'));
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(c == null ? tw('Курьер қосу', 'Добавить курьера') : tw('Курьерді өзгерту', 'Изменить курьера')),
-        scrollable: true,
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: n, decoration: InputDecoration(labelText: tw('Аты', 'Имя'))),
+    final ok = await showSheet<bool>(
+      context,
+      (ctx) => SheetBox(title: c == null ? tw('Курьер қосу', 'Добавить курьера') : tw('Курьерді өзгерту', 'Изменить курьера'), children: [
+        TextField(controller: n, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tw('Аты', 'Имя'))),
+        const SizedBox(height: 12),
+        TextField(
+          controller: p,
+          keyboardType: TextInputType.phone,
+          inputFormatters: [PhoneMask()],
+          decoration: InputDecoration(labelText: tw('Нөмір', 'Номер'), hintText: '8 (700) 000-00-00'),
+        ),
+        if (c == null) ...[
           const SizedBox(height: 10),
-          TextField(
-            controller: p,
-            keyboardType: TextInputType.phone,
-            inputFormatters: [PhoneMask()],
-            decoration: InputDecoration(labelText: tw('Нөмір', 'Номер'), hintText: '8 (700) 000-00-00'),
-          ),
-          if (c == null) ...[
-            const SizedBox(height: 8),
-            Text(tw('Жаңа курьердің құпиясөзі: 123456', 'Пароль нового курьера: 123456'),
-                style: const TextStyle(fontSize: 12, color: Colors.black54)),
-          ],
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tw('Болдырмау', 'Отмена'))),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tw('Сақтау', 'Сохранить'))),
+          Text(tw('Жаңа курьердің құпиясөзі: 123456', 'Пароль нового курьера: 123456'), style: const TextStyle(fontSize: 13, color: Color(0xFF6B726D))),
         ],
-      ),
+        const SizedBox(height: 18),
+        FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(tw('Сақтау', 'Сохранить'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+        ),
+      ]),
     );
     if (ok != true) return;
     try {
@@ -78,21 +76,7 @@ class _CouriersScreenState extends State<CouriersScreen> {
   }
 
   Future<void> _del(Map<String, dynamic> c) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(tw('Курьерді тізімнен өшіру керек пе?', 'Удалить курьера из списка?')),
-        content: Text('${c['name']}'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tw('Жоқ', 'Нет'))),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(tw('Өшіру', 'Удалить')),
-          ),
-        ],
-      ),
-    );
+    final ok = await askSheet(context, title: tw('Курьерді тізімнен өшіру керек пе?', 'Удалить курьера из списка?'), text: '${c['name']}', ok: tw('Өшіру', 'Удалить'), no: tw('Жоқ', 'Нет'), danger: true);
     if (ok != true) return;
     try {
       await Api.i.post('courier_del', {'staff_id': c['staff_id']});

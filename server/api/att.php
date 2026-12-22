@@ -45,13 +45,32 @@
 		if (!$s) return null;
 		$w = att::away($s, $evs);
 		return ['id' => (int)$s['id'], 'in' => strtotime($s['in_dt']), 'out' => $s['out_dt'] ? strtotime($s['out_dt']) : 0, 'min' => att::mins($s), 'miss' => att::miss($s),
-			'away' => $w['min'], 'away_n' => $w['n'], 'away_now' => $w['now'], 'day' => $s['day']];
+			'away' => $w['min'], 'away_n' => $w['n'], 'away_now' => $w['now'], 'day' => $s['day'],
+			'outs' => $w['outs'], 'why' => (object)array_map(function ($x) { return $x[0]; }, $w['why'])];
 	}
 	function att_task_json($t, $day) {
 		global $user_id;
 		return ['id' => (int)$t['id'], 'title' => $t['title'], 'note' => $t['note'], 'till' => $t['till'], 'rep' => $t['rep'], 'late' => att::task_late($t, $day),
 			'done' => (bool)$t['d_uid'], 'done_me' => (int)$t['d_uid'] == $user_id, 'done_by' => $t['d_uid'] ? user_name($t['d_uid']) : '', 'done_at' => $t['d_dt'] ? strtotime($t['d_dt']) : 0,
 			'done_note' => (string)$t['d_note'], 'all' => !$t['user_id']];
+	}
+
+	// Алдағы 14 күннің тапсырмалары (күн сайынғысы онсыз да «Бүгін» ішінде)
+	function att_tasks_next($day) {
+		global $company, $user_id, $me_w; $o = [];
+		for ($i = 1; $i <= 14; $i++) {
+			$d = date('Y-m-d', strtotime("$day +$i day"));
+			foreach (att::tasks($company, $d, $user_id, $me_w['pos']) as $t) if ($t['rep'] !== 'd' && !$t['d_uid']) $o[] = ['day' => $d] + att_task_json($t, $d);
+		}
+		return $o;
+	}
+	// Соңғы 14 күнде өзі орындағандары (бүгінгіден басқасы)
+	function att_tasks_past($day) {
+		global $company, $user_id;
+		$q = db::query("select t.*, d.user_id d_uid, d.note d_note, d.dt d_dt, date(d.dt - interval 6 hour) d_day from company_staff_task_done d inner join company_staff_task t on t.id = d.task_id
+			where t.company_id = '$company' and d.user_id = '$user_id' and d.dt > '".date('Y-m-d H:i:s', strtotime("$day -14 day"))."' and d.dt < '$day 06:00:00' order by d.dt desc limit 100");
+		$o = []; while ($q && $r = mysqli_fetch_assoc($q)) $o[] = ['day' => $r['d_day']] + att_task_json($r, $r['d_day']);
+		return $o;
 	}
 
 	switch ($a) {
@@ -129,6 +148,27 @@
 			att::ev($company, $user_id, 'out', ['att' => $s['id'], 'dist' => $n[1], 'cos' => $c, 'dt' => $now] + ($n[2] ? ['place' => $n[0]['id']] : []));
 			out(['ok' => true, 'at' => strtotime($now)]);
 
+		// Шығып бара жатыр: себебін белгілейді. Сыртта тұрғаны белгілі болса — сол шығуға жазылады. id берілсе — бұрынғы шығудың себебі
+		case 'att_brk':
+			$s = att::open($company, $user_id);
+			if (!$s) fail('no_shift', 409);
+			if (!$api_track) fail('action', 404);
+			$why = in_s('why'); if (!isset(att::WHY[$why])) fail('why');
+			$id = in_i('id'); $l = att::outs($s, att::evs([$s['id']])[(int)$s['id']] ?? []); $hit = 0;
+			foreach ($l as $x) if ($id ? $x['id'] == $id : !$x['to']) $hit = $x['id'];
+			if ($id && !$hit) fail('not_found', 404);
+			if ($hit) db::query("update company_staff_att_ev set why = '$why' where id = '$hit'");
+			else att::ev($company, $user_id, 'brk', ['att' => $s['id'], 'why' => $why]);
+			out(['ok' => true]);
+
+		// Қайттым: жұмыс орнында тұрғаны тексеріледі, әйтпесе сыртта тұрып та баса берер еді
+		case 'att_back':
+			$s = att::open($company, $user_id);
+			if (!$s) fail('no_shift', 409);
+			$n = att_where(true);
+			att::ev($company, $user_id, 'brk_end', ['att' => $s['id'], 'place' => $n[0]['id'], 'dist' => $n[1]]);
+			out(['ok' => true]);
+
 		// Телефоннан оқиғалар (аймақтан шықты / кірді, локация өшті / қосылды). Тек ашық смена ішіндегісі сақталады
 		case 'att_ev':
 			$l = is_array(@$api_in['events']) ? array_slice($api_in['events'], 0, 200) : [];
@@ -143,13 +183,18 @@
 			usort($l, function ($x, $y) { return (int)@$x['t'] <=> (int)@$y['t']; });
 			foreach ($l as $e) {
 				$k = (string)@$e['k']; $t = (int)@$e['t'];
-				if (!in_array($k, ['enter', 'exit', 'geo_off', 'geo_on'], true) || $t > time() + 120 || $t < time() - 3 * 86400) continue;
+				if (!in_array($k, ['enter', 'exit', 'geo_off', 'geo_on', 'why'], true) || $t > time() + 120 || $t < time() - 3 * 86400) continue;
 				$dt = date('Y-m-d H:i:s', min($t, time()));
 				$s = mysqli_fetch_assoc(db::query("select id from company_staff_att where company_id = '$company' and user_id = '$user_id' and in_dt <= '$dt' and in_dt > '".date('Y-m-d H:i:s', $t - att::OPEN_H * 3600)."' and (out_dt is null or out_dt >= '$dt') order by in_dt desc limit 1"));
 				if (!$s) continue;
+				if ($k == 'why') { // «Неге шықтыңыз?» ескертуінен таңдаған себебі: соның алдындағы шығуға
+					if (isset(att::WHY[(string)@$e['why']])) db::query("update company_staff_att_ev set why = '".(string)$e['why']."' where att_id = '".(int)$s['id']."' and kind in ('exit', 'brk') and dt <= '$dt' order by dt desc, id desc limit 1");
+					$n++; continue;
+				}
 				// қатарынан екі рет «шықты» не «кірді» жазылмайды
-				$grp = $k == 'enter' || $k == 'exit' ? "'enter', 'exit'" : "'geo_off', 'geo_on'";
+				$grp = $k == 'enter' || $k == 'exit' ? "'enter', 'exit', 'brk_end'" : "'geo_off', 'geo_on'";
 				$prev = mysqli_fetch_row(db::query("select kind from company_staff_att_ev where att_id = '".(int)$s['id']."' and kind in ($grp) and dt <= '$dt' order by dt desc, id desc limit 1"));
+				if ($prev && $prev[0] == 'brk_end') $prev[0] = 'enter'; // «Қайттым» — орнында тұрғаны тексерілген
 				if (($prev ? $prev[0] : ($k == 'geo_on' || $k == 'enter' ? $k : '')) === $k) continue;
 				$p = (int)@$e['place'];
 				att::ev($company, $user_id, $k, ['att' => $s['id'], 'dt' => $dt] + (isset($pl[$p]) ? ['place' => $p] : []));
@@ -160,7 +205,8 @@
 		// Тапсырмалар
 		case 'tasks':
 			$day = att::bday();
-			out(['ok' => true, 'day' => $day, 'tasks' => array_map(function ($t) use ($day) { return att_task_json($t, $day); }, att::tasks($company, $day, $user_id, $me_w['pos']))]);
+			out(['ok' => true, 'day' => $day, 'tasks' => array_map(function ($t) use ($day) { return att_task_json($t, $day); }, att::tasks($company, $day, $user_id, $me_w['pos'])),
+				'next' => att_tasks_next($day), 'past' => att_tasks_past($day)]);
 
 		case 'task_done':
 			$id = in_i('id'); $day = att::bday(); $hit = null;

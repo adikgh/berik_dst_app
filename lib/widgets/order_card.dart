@@ -5,6 +5,7 @@ import '../api.dart';
 import '../t.dart';
 import '../screens/order_detail.dart';
 import '../screens/orders.dart';
+import 'ui.dart';
 
 Color hexColor(Object? v, [Color def = const Color(0xFF10A96A)]) {
   final s = '${v ?? ''}'.replaceAll('#', '').trim();
@@ -30,11 +31,9 @@ Future<bool> pickCourier(BuildContext context, Map<String, dynamic> o) async {
   }
   if (!context.mounted) return false;
   final cur = (o['courier_id'] as num?)?.toInt() ?? 0;
-  final r = await showModalBottomSheet<int>(
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    builder: (ctx) => SafeArea(
+  final r = await showSheet<int>(
+    context,
+    (ctx) => SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * .7),
         child: ListView(shrinkWrap: true, children: [
@@ -51,7 +50,7 @@ Future<bool> pickCourier(BuildContext context, Map<String, dynamic> o) async {
             ),
           for (final c in cs)
             ListTile(
-              leading: CircleAvatar(child: Text('${c['name']}'.trim().isEmpty ? '?' : '${c['name']}'.trim()[0].toUpperCase())),
+              leading: Avatar('${c['name']}', img: '${c['img'] ?? ''}', size: 40),
               title: Text('${c['name']}', style: TextStyle(fontWeight: (c['q'] as Map?)?['pos'] == 1 ? FontWeight.w800 : null)),
               subtitle: c['q'] == null ? null : Text(queueText(c['q'] as Map)),
               tileColor: (c['q'] as Map?)?['pos'] == 1 ? const Color(0xFFE6F6EF) : null,
@@ -422,34 +421,5 @@ class SheetBox extends StatelessWidget {
             ]),
           ),
         ),
-      );
-}
-
-/// Бөлім ауыстырғыш
-class Segments extends StatelessWidget {
-  final List<String> items;
-  final int index;
-  final ValueChanged<int> onTap;
-  const Segments(this.items, this.index, this.onTap, {super.key});
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(color: const Color(0xFFE8EBE7), borderRadius: BorderRadius.circular(12)),
-        child: Row(children: [
-          for (var i = 0; i < items.length; i++)
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onTap(i),
-                child: Container(
-                  height: 40,
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  decoration: BoxDecoration(color: i == index ? Colors.white : null, borderRadius: BorderRadius.circular(10)),
-                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(items[i], style: TextStyle(fontSize: 14, fontWeight: i == index ? FontWeight.w800 : FontWeight.w500))),
-                ),
-              ),
-            ),
-        ]),
       );
 }

@@ -239,7 +239,7 @@ if ($api_queue) {
 }
 
 // Келу-кету мен тапсырмалар — барлық жұмысшыға
-if (in_array($a, ['att', 'att_face', 'att_in', 'att_out', 'att_ev', 'tasks', 'task_done'], true) || ($a == 'my_queue' && has_sec('courier'))) { include __DIR__.'/att.php'; exit; }
+if (in_array($a, ['att', 'att_face', 'att_in', 'att_out', 'att_ev', 'att_brk', 'att_back', 'tasks', 'task_done'], true) || ($a == 'my_queue' && has_sec('courier'))) { include __DIR__.'/att.php'; exit; }
 if (isset(API_NEED[$a])) { if (!has_sec(...API_NEED[$a])) fail('no_access', 403); }
 elseif (!in_array($a, ['me', 'password'], true)) fail('action', 404);
 include __DIR__.'/roles.php';

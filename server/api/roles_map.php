@@ -2,19 +2,20 @@
 	// Berik POS программасы: рөлге қарай бөлімдер (user 2026-12-22: «вход болған кезде өзіне керек заты ғана шығатын етіп»).
 	// api/index.php ішінен қосылады. Кім нені көретінін ТЕК осы кесте шешеді: программа a=me-ден sections тізімін алып, соны ғана көрсетеді,
 	// ал сервер әр әрекетті осы тізіммен тексереді. Бірінші тұрған бөлім төменгі мәзірге шығады, қалғаны «Тағы» ішінде.
-	// Жұмыс (келу-кету) пен Тапсырма — барлығына ортақ, бұл жерде жазылмайды.
+	// Төменгі мәзірге алғашқы 3 бөлім шығады, қалғаны «Тағы» ішінде: әр лауазымның негізгі ісі бірінші тұрады (user 2026-12-23).
+	// 'tasks' — Тапсырма, барлығына ашық, «Тағы» ішінде тұрады (басқа бөлімі жоқ адамда ғана мәзірде). Жұмыс (келу-кету): кіргенде бөлек бет, сосын «Тағы» ішінде.
 	if (!isset($user_id, $company)) exit;
 
 	// company_staff_positions.id → бөлімдер
 	const API_SECS = [
 		1 => ['stat', 'team', 'orders', 'dist', 'kitchen'], // Создатель
 		2 => ['stat', 'team', 'orders', 'dist', 'kitchen'], // Директор: бет пен локация сұралмайды (api_boss), телефондағы шағын админка
-		3 => ['team', 'orders', 'dist', 'kitchen'], // Админ (Басқарушы)
-		4 => ['orders', 'dist', 'kitchen'],         // Менеджер
-		5 => ['orders'],                            // Оператор (Кассир)
-		6 => ['courier'],                           // Курьер: тек өз жеткізулері
-		8 => ['dist'],                              // Раздача
-		9 => ['kitchen'],                           // Повар
+		3 => ['team', 'orders', 'dist', 'kitchen', 'tasks'], // Админ (Басқарушы)
+		4 => ['orders', 'dist', 'kitchen', 'tasks'],       // Менеджер
+		5 => ['orders', 'tasks'],                       // Оператор (Кассир)
+		6 => ['courier', 'tasks'],                      // Курьер: тек өз жеткізулері
+		8 => ['dist', 'tasks'],                         // Раздача
+		9 => ['kitchen', 'tasks'],                      // Повар
 	];
 	// әрекет → керек бөлімдердің бірі
 	const API_NEED = [
@@ -40,10 +41,12 @@
 			require_once __DIR__.'/../team/lib.php';
 			$t = @mysqli_fetch_row(db::query("select pos from company_staff_pay_tpl where company_id = '".(int)$cmp."' and user_id = '".(int)$uid."' and arh = 0 limit 1"));
 			$r = $t && $t[0] ? (zpay::roles($cmp)[$t[0]] ?? null) : null;
-			if ($r && $r['rk'] == 'st_tech') return [];
+			if ($r && $r['rk'] == 'st_tech') return ['tasks'];
 		}
 		$o = [];
 		foreach ($roles as $p) foreach (API_SECS[$p] ?? [] as $s) if (!in_array($s, $o, true)) $o[] = $s;
+		// Маркетолог сияқты жүйеде бөлімі жоқ лауазымдар: тек тапсырмалары
+		if (!$o) $o = ['tasks'];
 		return $o;
 	}
 	function pos_name($p) {

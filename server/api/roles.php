@@ -180,13 +180,15 @@
 			$people = att::people($company);
 			foreach ($people as $uid => $p) {
 				if (!$see($p['pos'])) continue;
-				$x = ['id' => $uid, 'name' => $p['name'], 'role' => w_role(@$rs[$p['pos']]['name'], $p['sys']), 'st' => 'none', 'in' => 0, 'out' => 0, 'min' => 0, 'late' => 0, 'away' => 0, 'away_n' => 0];
+				$x = ['id' => $uid, 'name' => $p['name'], 'role' => w_role(@$rs[$p['pos']]['name'], $p['sys']), 'st' => 'none', 'in' => 0, 'out' => 0, 'min' => 0, 'late' => 0, 'away' => 0, 'away_n' => 0, 'why' => []];
 				foreach ($rows[$uid] ?? [] as $i => $r) {
 					$w = att::away($r, $evs[(int)$r['id']] ?? []);
 					if (!$i) { $x['in'] = strtotime($r['in_dt']); $x['late'] = att::late($company, $r); }
 					$x['out'] = $r['out_dt'] ? strtotime($r['out_dt']) : 0; $x['min'] += att::mins($r); $x['away'] += $w['min']; $x['away_n'] += $w['n'];
+					foreach ($w['why'] as $k => $v) $x['why'][$k] = ($x['why'][$k] ?? 0) + $v[0];
 					$x['st'] = $r['out_dt'] ? 'out' : (att::miss($r) ? 'miss' : ($w['now'] ? 'away' : 'on'));
 				}
+				$x['why'] = (object)$x['why'];
 				if ($x['late']) $n['late']++;
 				if ($x['st'] == 'none') $n['none']++;
 				if ($x['st'] == 'on' || $x['st'] == 'away') $n['on']++;

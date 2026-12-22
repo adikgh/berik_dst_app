@@ -7,6 +7,8 @@ import '../main.dart';
 import '../t.dart';
 import '../widgets/glass_bar.dart';
 import '../widgets/order_card.dart';
+import '../widgets/ui.dart';
+import 'work.dart';
 
 const _stClr = {'on': kGreen, 'away': Color(0xFF9A5B00), 'out': Color(0xFF545A56), 'miss': Color(0xFFC93A3A), 'none': Color(0xFF8A908C)};
 
@@ -53,7 +55,7 @@ class _TeamScreenState extends State<TeamScreen> {
   List<Map<String, dynamic>> _l(String k) => List<Map<String, dynamic>>.from(_d![k] as List);
 
   Future<void> _add([String who = '']) async {
-    final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, showDragHandle: true, backgroundColor: Colors.white, builder: (_) => _TaskForm(_d!, who));
+    final ok = await showSheet<bool>(context, (_) => _TaskForm(_d!, who));
     if (ok == true) {
       setState(() => _tab = 1);
       await _load();
@@ -61,17 +63,7 @@ class _TeamScreenState extends State<TeamScreen> {
   }
 
   Future<void> _del(Map<String, dynamic> t) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(tw('Тапсырманы алып тастау керек пе?', 'Убрать задачу?')),
-        content: Text('${t['title']}'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tw('Болдырмау', 'Отмена'))),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tw('Алып тастау', 'Убрать'))),
-        ],
-      ),
-    );
+    final ok = await askSheet(context, title: tw('Тапсырманы алып тастау керек пе?', 'Убрать задачу?'), text: '${t['title']}', ok: tw('Алып тастау', 'Убрать'), danger: true);
     if (ok != true) return;
     try {
       await Api.i.post('team_task_del', {'id': t['id']});
@@ -85,7 +77,7 @@ class _TeamScreenState extends State<TeamScreen> {
   Widget build(BuildContext context) {
     final d = _d;
     return Scaffold(
-      appBar: AppBar(title: Text(tw('Команда', 'Команда'), style: const TextStyle(fontWeight: FontWeight.w800))),
+      appBar: AppBar(title: Text(tw('Команда', 'Команда'), style: const TextStyle(fontWeight: FontWeight.w800)), actions: const [ShiftChip()]),
       body: d == null
           ? Center(child: _err == null ? const CircularProgressIndicator() : RetryBox(_err!, _load))
           : RefreshIndicator(
@@ -93,7 +85,7 @@ class _TeamScreenState extends State<TeamScreen> {
               child: ListView(padding: listPad(context), children: [
                 _counts(d['cnt'] as Map<String, dynamic>),
                 const SizedBox(height: 12),
-                Segments([tw('Адамдар', 'Люди'), tw('Тапсырма ${_l('tasks').where((t) => t['done'] != true).length}', 'Задачи ${_l('tasks').where((t) => t['done'] != true).length}')], _tab, (i) => setState(() => _tab = i)),
+                SubMenu([(tw('Адамдар', 'Люди'), 0), (tw('Тапсырма', 'Задачи'), _l('tasks').where((t) => t['done'] != true).length)], _tab, (i) => setState(() => _tab = i)),
                 const SizedBox(height: 12),
                 if (_tab == 0) _people() else ..._tasks(),
               ]),
@@ -150,6 +142,7 @@ class _TeamScreenState extends State<TeamScreen> {
       if ((p['min'] as num) > 0) dur((p['min'] as num).toInt()),
       if ((p['away'] as num) > 0) tw('сыртта ${dur((p['away'] as num).toInt())}', 'вне зоны ${dur((p['away'] as num).toInt())}'),
     ].join(' · ');
+    final why = whySum(p['why']);
     return InkWell(
       onTap: () => _add('u:${p['id']}'),
       child: Padding(
@@ -160,6 +153,7 @@ class _TeamScreenState extends State<TeamScreen> {
               Text('${p['name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               Text('${p['role']}', style: const TextStyle(fontSize: 13, color: Colors.black54)),
               if (info.isNotEmpty) Text(info, style: const TextStyle(fontSize: 13)),
+              if (why.isNotEmpty) Text(why, style: const TextStyle(fontSize: 13, color: kAmber)),
               if ((p['late'] as num) > 0) Text(tw('${dur((p['late'] as num).toInt())} кешікті', 'опоздал на ${dur((p['late'] as num).toInt())}'), style: TextStyle(fontSize: 13, color: _stClr['miss'])),
             ]),
           ),
@@ -266,7 +260,7 @@ class _TaskFormState extends State<_TaskForm> {
         onChanged: (v) => setState(() => _who = v),
       ),
       const SizedBox(height: 12),
-      Segments([tw('Бір рет', 'Один раз'), tw('Күн сайын', 'Каждый день'), tw('Апта сайын', 'Каждую неделю')], _rep, (i) => setState(() => _rep = i)),
+      SubMenu([(tw('Бір рет', 'Один раз'), 0), (tw('Күн сайын', 'Каждый день'), 0), (tw('Апта сайын', 'Каждую неделю'), 0)], _rep, (i) => setState(() => _rep = i)),
       const SizedBox(height: 12),
       Row(children: [
         Expanded(

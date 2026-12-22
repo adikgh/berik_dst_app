@@ -1,46 +1,61 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../main.dart';
+import '../shift.dart';
 import '../t.dart';
 import '../widgets/glass_bar.dart';
+import '../widgets/order_card.dart';
+import '../widgets/ui.dart';
 
 /// Бүгінгі тапсырмалар: Бастық админкада береді (Жалақы ▸ Тапсырма), жұмысшы осында белгілейді
 class TasksScreen extends StatefulWidget {
-  final bool active;
-  final void Function(int left) onLeft;
-  const TasksScreen({super.key, required this.active, required this.onLeft});
+  const TasksScreen({super.key});
 
   @override
   State<TasksScreen> createState() => _TasksScreenState();
 }
 
 class _TasksScreenState extends State<TasksScreen> {
-  List<Map<String, dynamic>>? _list;
+  Map<String, dynamic>? _d;
+  int _tab = 0;
+  int _left = 0;
   Object? _err;
   int _busy = 0;
 
   @override
   void initState() {
     super.initState();
+    _left = Shift.i.tasksLeft;
     _load();
+    Shift.i.addListener(_changed);
   }
 
   @override
-  void didUpdateWidget(TasksScreen old) {
-    super.didUpdateWidget(old);
-    if (widget.active && !old.active) _load();
+  void dispose() {
+    Shift.i.removeListener(_changed);
+    super.dispose();
   }
+
+  /// Бастық жаңа тапсырма берсе, тізім өзі жаңарады
+  void _changed() {
+    if (Shift.i.tasksLeft == _left) return;
+    _left = Shift.i.tasksLeft;
+    _load();
+  }
+
+  List<Map<String, dynamic>> _l(String k) => List<Map<String, dynamic>>.from(_d?[k] as List? ?? []);
 
   Future<void> _load() async {
     try {
       final d = await Api.i.get('tasks');
       if (!mounted) return;
       setState(() {
-        _list = List<Map<String, dynamic>>.from(d['tasks'] as List);
+        _d = d;
         _err = null;
       });
-      widget.onLeft(_list!.where((t) => t['done'] != true).length);
     } catch (e) {
       if (mounted) setState(() => _err = e);
     }
@@ -55,63 +70,71 @@ class _TasksScreenState extends State<TasksScreen> {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errText(e))));
     }
     await _load();
+    unawaited(Shift.i.load());
     if (mounted) setState(() => _busy = 0);
   }
 
   Future<void> _done(Map<String, dynamic> t) async {
     final c = TextEditingController();
-    final ok = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: Colors.white,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(ctx).viewInsets.bottom),
-        child: SafeArea(
-          top: false,
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('${t['title']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 14),
-            TextField(controller: c, maxLength: 300, decoration: InputDecoration(hintText: tw('Жазба (міндетті емес)', 'Комментарий (необязательно)'))),
-            const SizedBox(height: 8),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tw('Орындалды', 'Выполнено'), style: const TextStyle(fontSize: 16))),
-          ]),
+    final ok = await showSheet<bool>(
+      context,
+      (ctx) => SheetBox(title: '${t['title']}', children: [
+        TextField(controller: c, maxLength: 300, decoration: InputDecoration(hintText: tw('Жазба (міндетті емес)', 'Комментарий (необязательно)'))),
+        const SizedBox(height: 8),
+        FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(tw('Орындалды', 'Выполнено'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         ),
-      ),
+      ]),
     );
     if (ok == true) await _set(t, note: c.text.trim());
   }
 
   @override
   Widget build(BuildContext context) {
-    final l = _list;
+    final today = _l('tasks');
+    final todo = today.where((t) => t['done'] != true).toList(), next = _l('next');
+    final done = [...today.where((t) => t['done'] == true), ..._l('past')];
+    final l = [todo, next, done][_tab];
     return Scaffold(
       appBar: AppBar(title: Text(tw('Тапсырма', 'Задачи'), style: const TextStyle(fontWeight: FontWeight.w800))),
-      body: l == null
-          ? Center(child: _err == null ? const CircularProgressIndicator() : TextButton(onPressed: _load, child: Text('${errText(_err!)}\n${tw('Қайталау', 'Повторить')}', textAlign: TextAlign.center)))
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: l.isEmpty
-                  ? ListView(children: [
-                      const SizedBox(height: 120),
-                      const Icon(Icons.task_alt, size: 56, color: Colors.black26),
-                      const SizedBox(height: 8),
-                      Center(child: Text(tw('Бүгінге тапсырма жоқ', 'На сегодня задач нет'), style: const TextStyle(color: Colors.black45))),
-                    ])
-                  : ListView.separated(
-                      padding: listPad(context),
-                      itemCount: l.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 10),
-                      itemBuilder: (_, i) => _card(l[i]),
-                    ),
-            ),
+      body: _d == null
+          ? Center(child: _err == null ? const CircularProgressIndicator() : RetryBox(_err!, _load))
+          : Column(children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                child: SubMenu([(tw('Бүгін', 'Сегодня'), todo.length), (tw('Алда', 'Впереди'), next.length), (tw('Біткен', 'Готово'), 0)], _tab, (i) => setState(() => _tab = i)),
+              ),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: _load,
+                  child: l.isEmpty
+                      ? ListView(children: [
+                          SizedBox(
+                            height: 320,
+                            child: EmptyBox(Icons.task_alt,
+                                [tw('Бүгінге тапсырма жоқ', 'На сегодня задач нет'), tw('Алда тапсырма жоқ', 'Впереди задач нет'), tw('Біткен тапсырма жоқ', 'Готовых задач нет')][_tab]),
+                          )
+                        ])
+                      : ListView.separated(
+                          padding: listPad(context),
+                          itemCount: l.length,
+                          separatorBuilder: (_, __) => const SizedBox(height: 10),
+                          itemBuilder: (_, i) => _card(l[i]),
+                        ),
+                ),
+              ),
+            ]),
     );
   }
 
   Widget _card(Map<String, dynamic> t) {
     final done = t['done'] == true;
     final mine = t['done_me'] == true;
+    final day = '${t['day'] ?? ''}'; // алдағы және өткен күндікінде ғана
     final sub = <String>[
+      if (day.length == 10) '${day.substring(8)}.${day.substring(5, 7)}',
       if ('${t['till']}'.isNotEmpty) tw('${t['till']}-ге дейін', 'до ${t['till']}'),
       if (t['rep'] == 'd') tw('күн сайын', 'каждый день'),
       if (t['rep'] == 'w') tw('апта сайын', 'каждую неделю'),
@@ -120,7 +143,7 @@ class _TasksScreenState extends State<TasksScreen> {
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: done ? null : () => _done(t),
+        onTap: done || day.isNotEmpty ? null : () => _done(t),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -134,7 +157,9 @@ class _TasksScreenState extends State<TasksScreen> {
                 if ('${t['note']}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text('${t['note']}')),
                 if (sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text(sub, style: const TextStyle(fontSize: 13, color: Colors.black54))),
                 if (!done && t['late'] == true)
-                  Padding(padding: const EdgeInsets.only(top: 3), child: Text(tw('Мерзімі өтті', 'Срок прошёл'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFFC93A3A)))),
+                  Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: Text(tw('Мерзімі өтті', 'Срок прошёл'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFFC93A3A)))),
                 if (done)
                   Padding(
                     padding: const EdgeInsets.only(top: 3),
@@ -143,7 +168,7 @@ class _TasksScreenState extends State<TasksScreen> {
                   ),
               ]),
             ),
-            if (mine) TextButton(onPressed: () => _set(t, undo: true), child: Text(tw('Қайтару', 'Отменить'))),
+            if (mine && day.isEmpty) TextButton(onPressed: () => _set(t, undo: true), child: Text(tw('Қайтару', 'Отменить'))),
           ]),
         ),
       ),

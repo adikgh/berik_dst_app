@@ -8,6 +8,8 @@ import '../notify.dart';
 import '../t.dart';
 import '../widgets/glass_bar.dart';
 import '../widgets/order_card.dart';
+import '../widgets/ui.dart';
+import 'work.dart';
 
 /// Курьер: тек өз жеткізулері. Алдым → Жолда → Тапсырдым (немен алды) не Бас тартты.
 class CourierScreen extends StatelessWidget {
@@ -19,7 +21,8 @@ class CourierScreen extends StatelessWidget {
         child: Scaffold(
           appBar: AppBar(
             title: Text(tw('Жеткізу', 'Доставка'), style: const TextStyle(fontWeight: FontWeight.w800)),
-            bottom: TabBar(tabs: [Tab(text: tw('Жеткізу керек', 'К доставке')), Tab(text: tw('Орындалған', 'Выполненные'))]),
+            actions: const [ShiftChip()],
+            bottom: SubTabs([(tw('Жеткізу керек', 'К доставке'), Notifier.i.counts['courier'] ?? 0), (tw('Орындалған', 'Выполненные'), 0)]),
           ),
           body: const TabBarView(children: [_MyList(false), _MyList(true)]),
         ),
@@ -116,26 +119,21 @@ class _MyListState extends State<_MyList> with AutomaticKeepAliveClientMixin {
   Future<void> _done(Map<String, dynamic> o) async {
     final rest = (o['rest'] as num).toInt();
     if (rest <= 0) {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(tw('№ ${o['number']} тапсырылды ма?', 'Заказ № ${o['number']} вручён?')),
-          content: Text(tw('Төлемі алдын ала жасалған, ақша алмайсыз.', 'Оплачено заранее, деньги брать не нужно.')),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tw('Болдырмау', 'Отмена'))),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tw('Тапсырдым', 'Вручил'))),
-          ],
-        ),
+      final ok = await askSheet(
+        context,
+        title: tw('№ ${o['number']} тапсырылды ма?', 'Заказ № ${o['number']} вручён?'),
+        text: tw('Төлемі алдын ала жасалған, ақша алмайсыз.', 'Оплачено заранее, деньги брать не нужно.'),
+        ok: tw('Тапсырдым', 'Вручил'),
       );
       if (ok == true) await _post('my_done', {'id': o['id']});
       return;
     }
-    final r = await showModalBottomSheet<Map<String, dynamic>>(context: context, isScrollControlled: true, showDragHandle: true, backgroundColor: Colors.white, builder: (_) => _PaySheet(o, rest));
+    final r = await showSheet<Map<String, dynamic>>(context, (_) => _PaySheet(o, rest));
     if (r != null) await _post('my_done', {'id': o['id'], ...r});
   }
 
   Future<void> _refuse(Map<String, dynamic> o) async {
-    final r = await showModalBottomSheet<Map<String, dynamic>>(context: context, isScrollControlled: true, showDragHandle: true, backgroundColor: Colors.white, builder: (_) => _RefuseSheet(o));
+    final r = await showSheet<Map<String, dynamic>>(context, (_) => _RefuseSheet(o));
     if (r != null) await _post('my_refuse', {'id': o['id'], ...r});
   }
 

@@ -27,12 +27,25 @@ class GlassBar extends StatelessWidget {
   final List<BarItem> items;
   final int index;
   final ValueChanged<int> onTap;
-  const GlassBar({super.key, required this.items, required this.index, required this.onTap});
+
+  /// Төмен сырғытқанда кішірейген күйі
+  final bool mini;
+  const GlassBar({super.key, required this.items, required this.index, required this.onTap, this.mini = false});
 
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.viewPaddingOf(context).bottom;
-    if (native) return SizedBox(height: 50 + bottom, child: _NativeBar(items: items, index: index, onTap: onTap));
+    if (native) return SizedBox(height: 50 + bottom, child: _NativeBar(items: items, index: index, onTap: onTap, mini: mini));
+    return AnimatedScale(
+      scale: mini ? .8 : 1,
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.bottomCenter,
+      child: _bar(bottom),
+    );
+  }
+
+  Widget _bar(double bottom) {
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 16, bottom > 0 ? bottom - 6 : 12),
       child: DecoratedBox(
@@ -109,7 +122,8 @@ class _NativeBar extends StatefulWidget {
   final List<BarItem> items;
   final int index;
   final ValueChanged<int> onTap;
-  const _NativeBar({required this.items, required this.index, required this.onTap});
+  final bool mini;
+  const _NativeBar({required this.items, required this.index, required this.onTap, required this.mini});
 
   @override
   State<_NativeBar> createState() => _NativeBarState();
@@ -129,7 +143,8 @@ class _NativeBarState extends State<_NativeBar> {
   @override
   void didUpdateWidget(_NativeBar old) {
     super.didUpdateWidget(old);
-    _ch?.invokeMethod('set', _data);
+    if (old.mini != widget.mini) _ch?.invokeMethod('mini', widget.mini);
+    if (old.items != widget.items || old.index != widget.index) _ch?.invokeMethod('set', _data);
   }
 
   @override

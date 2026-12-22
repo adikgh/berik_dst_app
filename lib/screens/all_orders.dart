@@ -5,6 +5,8 @@ import '../notify.dart';
 import '../t.dart';
 import '../widgets/glass_bar.dart';
 import '../widgets/order_card.dart';
+import '../widgets/ui.dart';
+import 'work.dart';
 import 'order_detail.dart';
 
 /// Тапсырыстар: бүгінгі бәрі, іздеу мен сүзгі. Тек қарау.
@@ -64,7 +66,7 @@ class _AllOrdersScreenState extends State<AllOrdersScreen> {
         ? _f == 2 || (o['closed'] == true) == (_f == 1)
         : '${o['number']}'.toLowerCase().contains(q) || (dq.isNotEmpty && '${o['phone']}'.contains(dq)) || '${o['address']}'.toLowerCase().contains(q)).toList();
     return Scaffold(
-      appBar: AppBar(title: Text(tw('Тапсырыстар', 'Заказы'), style: const TextStyle(fontWeight: FontWeight.w800))),
+      appBar: AppBar(title: Text(tw('Тапсырыстар', 'Заказы'), style: const TextStyle(fontWeight: FontWeight.w800)), actions: const [ShiftChip()]),
       body: _list == null
           ? Center(child: _err == null ? const CircularProgressIndicator() : RetryBox(_err!, _load))
           : Column(children: [
@@ -78,8 +80,8 @@ class _AllOrdersScreenState extends State<AllOrdersScreen> {
               if (q.isEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-                  child: Segments(
-                    [tw('Ашық $open', 'Открытые $open'), tw('Жабық ${all.length - open}', 'Закрытые ${all.length - open}'), tw('Бәрі ${all.length}', 'Все ${all.length}')],
+                  child: SubMenu(
+                    [(tw('Ашық', 'Открытые'), open), (tw('Жабық', 'Закрытые'), all.length - open), (tw('Бәрі', 'Все'), all.length)],
                     _f,
                     (i) => setState(() => _f = i),
                   ),

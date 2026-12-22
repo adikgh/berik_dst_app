@@ -17,10 +17,15 @@ class _Demo extends StatefulWidget {
 
 class _DemoState extends State<_Demo> {
   int _i = 0;
+  bool _mini = false;
 
   @override
   void initState() {
     super.initState();
+    // Алдымен қалыпты, 45 секундта кішірейген күйі
+    Future.delayed(const Duration(seconds: 45), () {
+      if (mounted) setState(() => _mini = true);
+    });
     // 90 секундтан кейін Директордың мәзіріне ауысып, үшінші бетті таңдайды: атаулар мен таңдау Flutter жағынан өтетінін көрсетеді
     Future.delayed(const Duration(seconds: 90), () {
       if (mounted) setState(() => _i = 2);
@@ -44,6 +49,7 @@ class _DemoState extends State<_Demo> {
         ]),
         bottomNavigationBar: GlassBar(
           index: _i,
+          mini: _mini,
           onTap: (i) => setState(() => _i = i),
           items: _i == 2
               ? const [

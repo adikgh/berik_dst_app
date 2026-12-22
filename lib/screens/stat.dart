@@ -6,6 +6,8 @@ import '../notify.dart';
 import '../t.dart';
 import '../widgets/glass_bar.dart';
 import '../widgets/order_card.dart';
+import '../widgets/ui.dart';
+import 'work.dart';
 
 /// Директордың басты беті: сатылым, пайда, төлем түрлері (админдегі Статистиканың қысқасы)
 class StatScreen extends StatefulWidget {
@@ -107,13 +109,13 @@ class _StatScreenState extends State<StatScreen> {
   Widget build(BuildContext context) {
     final d = _d;
     return Scaffold(
-      appBar: AppBar(title: Text(tw('Статистика', 'Статистика'), style: const TextStyle(fontWeight: FontWeight.w800))),
+      appBar: AppBar(title: Text(tw('Статистика', 'Статистика'), style: const TextStyle(fontWeight: FontWeight.w800)), actions: const [ShiftChip()]),
       body: d == null
           ? Center(child: _err == null ? const CircularProgressIndicator() : RetryBox(_err!, _load))
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(padding: listPad(context), children: [
-                Segments([tw('Күн', 'День'), tw('Апта', 'Неделя'), tw('Ай', 'Месяц'), tw('Жыл', 'Год')], _mode, (i) {
+                SubMenu([(tw('Күн', 'День'), 0), (tw('Апта', 'Неделя'), 0), (tw('Ай', 'Месяц'), 0), (tw('Жыл', 'Год'), 0)], _mode, (i) {
                   _mode = i;
                   _day = '';
                   _load();

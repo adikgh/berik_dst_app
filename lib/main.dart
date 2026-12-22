@@ -5,6 +5,7 @@ import 'native.dart';
 import 'notify.dart';
 import 'screens/home.dart';
 import 'screens/login.dart';
+import 'shift.dart';
 import 'widgets/glass_bar.dart';
 
 const kGreen = Color(0xFF0EA768);
@@ -20,6 +21,7 @@ Future<void> main() async {
   } catch (_) {}
   Api.i.onLogout = () {
     Notifier.i.stop();
+    Shift.i.stop();
     navKey.currentState?.pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const LoginScreen()),
       (_) => false,
@@ -33,7 +35,17 @@ class DstApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = ColorScheme.fromSeed(seedColor: kGreen, primary: kGreen);
+    final scheme = ColorScheme.fromSeed(seedColor: kGreen, primary: kGreen).copyWith(
+      // Терезелер мен күнтізбе таза ақ: Material-дың сұр-жасыл реңкі админкаға ұқсамайды
+      surface: Colors.white,
+      surfaceTint: Colors.transparent,
+      surfaceContainerLowest: Colors.white,
+      surfaceContainerLow: Colors.white,
+      surfaceContainer: Colors.white,
+      surfaceContainerHigh: Colors.white,
+      surfaceContainerHighest: const Color(0xFFF1F1EF),
+      secondaryContainer: const Color(0xFFE3F4EC),
+    );
     return MaterialApp(
       title: 'Berik POS',
       navigatorKey: navKey,
@@ -61,6 +73,7 @@ class DstApp extends StatelessWidget {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
         ),
+        snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: Colors.white,

@@ -19,6 +19,7 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
   private var bar: UITabBar?
   private var data: [String: Any] = [:]
   private var titles: [String] = []
+  private var mini = false
   private let channel: FlutterMethodChannel
 
   init(frame: CGRect, id: Int64, args: Any?, messenger: FlutterBinaryMessenger) {
@@ -32,6 +33,7 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
     set(args)
     channel.setMethodCallHandler { [weak self] call, done in
       if call.method == "set" { self?.set(call.arguments) }
+      if call.method == "mini" { self?.shrink(call.arguments as? Bool ?? false) }
       done(nil)
     }
   }
@@ -62,6 +64,21 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
     bar = b
     update()
     box.addSubview(b)
+    if mini { b.transform = small }
+  }
+
+  /// Астыңғы шетіне қарай кішірейген күйі
+  private var small: CGAffineTransform {
+    let k: CGFloat = 0.8
+    return CGAffineTransform(translationX: 0, y: box.bounds.height * (1 - k) / 2).scaledBy(x: k, y: k)
+  }
+
+  private func shrink(_ on: Bool) {
+    guard on != mini else { return }
+    mini = on
+    UIView.animate(withDuration: 0.42, delay: 0, usingSpringWithDamping: 0.82, initialSpringVelocity: 0.2, options: [.allowUserInteraction, .beginFromCurrentState]) {
+      self.bar?.transform = on ? self.small : .identity
+    }
   }
 
   private func update() {
