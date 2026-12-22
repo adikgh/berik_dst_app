@@ -21,7 +21,7 @@ class _DemoState extends State<_Demo> {
   @override
   void initState() {
     super.initState();
-    // 12 секундтан кейін үшінші бетке өзі ауысады: таңдау Flutter жағынан да өтетінін көрсетеді
+    // 12 секундтан кейін Директордың мәзіріне ауысып, үшінші бетті таңдайды: атаулар мен таңдау Flutter жағынан өтетінін көрсетеді
     Future.delayed(const Duration(seconds: 12), () {
       if (mounted) setState(() => _i = 2);
     });
@@ -45,12 +45,19 @@ class _DemoState extends State<_Demo> {
         bottomNavigationBar: GlassBar(
           index: _i,
           onTap: (i) => setState(() => _i = i),
-          items: const [
-            BarItem('Жұмыс', Icons.badge_outlined, Icons.badge, 'person.crop.circle.badge.checkmark'),
-            BarItem('Тапсырма', Icons.checklist_outlined, Icons.checklist, 'checklist', 3),
-            BarItem('Раздача', Icons.shopping_bag_outlined, Icons.shopping_bag, 'bag.fill', 8),
-            BarItem('Тағы', Icons.more_horiz, Icons.more_horiz, 'ellipsis'),
-          ],
+          items: _i == 2
+              ? const [
+                  BarItem('Статистика', Icons.bar_chart, Icons.bar_chart, 'chart.bar.fill'),
+                  BarItem('Команда', Icons.group_outlined, Icons.group, 'person.2.fill'),
+                  BarItem('Тапсырыстар', Icons.receipt_long_outlined, Icons.receipt_long, 'list.bullet.rectangle.fill', 12),
+                  BarItem('Тағы', Icons.more_horiz, Icons.more_horiz, 'ellipsis'),
+                ]
+              : const [
+                  BarItem('Жұмыс', Icons.badge_outlined, Icons.badge, 'person.crop.circle.badge.checkmark'),
+                  BarItem('Тапсырма', Icons.checklist_outlined, Icons.checklist, 'checklist', 3),
+                  BarItem('Раздача', Icons.shopping_bag_outlined, Icons.shopping_bag, 'bag.fill', 8),
+                  BarItem('Тағы', Icons.more_horiz, Icons.more_horiz, 'ellipsis'),
+                ],
         ),
       );
 }
