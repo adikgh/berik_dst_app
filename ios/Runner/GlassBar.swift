@@ -15,24 +15,20 @@ final class GlassBarFactory: NSObject, FlutterPlatformViewFactory {
 }
 
 final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
-  private let box: UIView
-  private let bar = UITabBar()
+  private let box: GlassBox
+  private var bar: UITabBar?
+  private var data: [String: Any] = [:]
+  private var titles: [String] = []
   private let channel: FlutterMethodChannel
 
   init(frame: CGRect, id: Int64, args: Any?, messenger: FlutterBinaryMessenger) {
-    box = UIView(frame: frame)
+    box = GlassBox(frame: frame)
     channel = FlutterMethodChannel(name: "berik/glassbar_\(id)", binaryMessenger: messenger)
     super.init()
     box.backgroundColor = .clear
     // Программа тек жарық түсте
     box.overrideUserInterfaceStyle = .light
-    bar.delegate = self
-    bar.translatesAutoresizingMaskIntoConstraints = false
-    box.addSubview(bar)
-    NSLayoutConstraint.activate([
-      bar.leadingAnchor.constraint(equalTo: box.leadingAnchor), bar.trailingAnchor.constraint(equalTo: box.trailingAnchor),
-      bar.topAnchor.constraint(equalTo: box.topAnchor), bar.bottomAnchor.constraint(equalTo: box.bottomAnchor),
-    ])
+    box.onSize = { [weak self] in self?.build() }
     set(args)
     channel.setMethodCallHandler { [weak self] call, done in
       if call.method == "set" { self?.set(call.arguments) }
@@ -42,28 +38,59 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
 
   func view() -> UIView { box }
 
+  private var list: [[String: Any]] { data["items"] as? [[String: Any]] ?? [] }
+
   private func set(_ a: Any?) {
-    guard let a = a as? [String: Any], let list = a["items"] as? [[String: Any]] else { return }
-    if let c = (a["tint"] as? NSNumber)?.uint32Value {
+    guard let a = a as? [String: Any] else { return }
+    data = a
+    // Атаулары өзгерсе (тіл, рөл), мәзір жаңадан салынады
+    if bar == nil || titles != list.map({ $0["title"] as? String ?? "" }) { build() } else { update() }
+  }
+
+  /// UITabBar жазуларды бірінші өлшеміне қарай орналастырады да, кейін түзетпейді: 0 өлшемде салынса, олар қиылып қалады.
+  /// Сондықтан ол нақты өлшем белгілі болғанда ғана салынады
+  private func build() {
+    guard box.bounds.width > 0, box.bounds.height > 0, !list.isEmpty else { return }
+    bar?.removeFromSuperview()
+    let b = UITabBar(frame: box.bounds)
+    b.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    b.delegate = self
+    titles = list.map { $0["title"] as? String ?? "" }
+    b.items = list.enumerated().map { i, x in
+      UITabBarItem(title: titles[i], image: UIImage(systemName: x["symbol"] as? String ?? "circle"), tag: i)
+    }
+    bar = b
+    update()
+    box.addSubview(b)
+  }
+
+  private func update() {
+    guard let bar, let items = bar.items else { return }
+    if let c = (data["tint"] as? NSNumber)?.uint32Value {
       bar.tintColor = UIColor(
         red: CGFloat(c >> 16 & 255) / 255, green: CGFloat(c >> 8 & 255) / 255, blue: CGFloat(c & 255) / 255, alpha: 1)
     }
-    if bar.items?.count != list.count {
-      bar.items = list.indices.map { UITabBarItem(title: nil, image: nil, tag: $0) }
-    }
-    for (i, x) in list.enumerated() {
-      guard let t = bar.items?[i] else { continue }
-      let title = x["title"] as? String
-      if t.title != title {
-        t.title = title
-        t.image = UIImage(systemName: x["symbol"] as? String ?? "circle")
-      }
+    for (t, x) in zip(items, list) {
       let n = (x["badge"] as? NSNumber)?.intValue ?? 0
       t.badgeValue = n > 0 ? "\(n)" : nil
     }
-    let i = (a["index"] as? NSNumber)?.intValue ?? 0
-    if let items = bar.items, items.indices.contains(i), bar.selectedItem !== items[i] { bar.selectedItem = items[i] }
+    let i = (data["index"] as? NSNumber)?.intValue ?? 0
+    if items.indices.contains(i), bar.selectedItem !== items[i] { bar.selectedItem = items[i] }
   }
 
   func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) { channel.invokeMethod("tap", arguments: item.tag) }
+}
+
+/// Өлшемі өзгергенде хабарлайтын қорап
+private final class GlassBox: UIView {
+  var onSize: (() -> Void)?
+  private var last = CGSize.zero
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    if bounds.size != last {
+      last = bounds.size
+      onSize?()
+    }
+  }
 }

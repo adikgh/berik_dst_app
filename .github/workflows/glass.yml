@@ -29,7 +29,7 @@ jobs:
           xcrun simctl install "$ID" build/ios/iphonesimulator/Runner.app
           xcrun simctl launch "$ID" kz.berikpos.berikDst
           sleep 9; xcrun simctl io "$ID" screenshot glass1.png
-          sleep 12; xcrun simctl io "$ID" screenshot glass2.png
+          sleep 90; xcrun simctl io "$ID" screenshot glass2.png
       - run: |
           gh release delete glass-check --yes --cleanup-tag || true
           gh release create glass-check glass1.png glass2.png --prerelease --target "$GITHUB_SHA" --title "Шыны мәзір (iOS 26 симуляторы)" --notes ""
