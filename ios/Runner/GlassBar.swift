@@ -1,3 +1,4 @@
+import CoreText
 import Flutter
 import UIKit
 
@@ -59,7 +60,7 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
     b.delegate = self
     titles = list.map { $0["title"] as? String ?? "" }
     b.items = list.enumerated().map { i, x in
-      UITabBarItem(title: titles[i], image: UIImage(systemName: x["symbol"] as? String ?? "circle"), tag: i)
+      UITabBarItem(title: titles[i], image: FaIcon.image((x["icon"] as? NSNumber)?.uint16Value ?? 0), tag: i)
     }
     bar = b
     update()
@@ -96,6 +97,32 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
   }
 
   func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) { channel.invokeMethod("tap", arguments: item.tag) }
+}
+
+/// Вебтегі иконка (Font Awesome) суретке айналады: түсін мәзірдің өзі береді. Қаріп Flutter-дің assets ішінде тұр (tools/fonts.sh)
+private enum FaIcon {
+  private static let font: CTFont? = {
+    guard let path = Bundle.main.path(forResource: FlutterDartProject.lookupKey(forAsset: "assets/fa/fa-light-300.ttf"), ofType: nil),
+      let data = CGDataProvider(filename: path), let cg = CGFont(data)
+    else { return nil }
+    return CTFontCreateWithGraphicsFont(cg, 22, nil, nil)
+  }()
+
+  static func image(_ code: UInt16) -> UIImage? {
+    guard let font else { return UIImage(systemName: "circle") }
+    var char = code
+    var glyph = CGGlyph()
+    guard CTFontGetGlyphsForCharacters(font, &char, &glyph, 1) else { return UIImage(systemName: "circle") }
+    let r = CTFontGetBoundingRectsForGlyphs(font, .default, &glyph, nil, 1)
+    let size = CGSize(width: 30, height: 26)
+    return UIGraphicsImageRenderer(size: size).image { x in
+      let c = x.cgContext
+      c.translateBy(x: 0, y: size.height)
+      c.scaleBy(x: 1, y: -1)
+      var at = CGPoint(x: (size.width - r.width) / 2 - r.minX, y: (size.height - r.height) / 2 - r.minY)
+      CTFontDrawGlyphs(font, &glyph, &at, 1, c)
+    }.withRenderingMode(.alwaysTemplate)
+  }
 }
 
 /// Өлшемі өзгергенде хабарлайтын қорап

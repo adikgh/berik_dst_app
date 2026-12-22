@@ -9,6 +9,7 @@ import '../t.dart';
 import '../widgets/glass_bar.dart';
 import '../widgets/order_card.dart';
 import '../widgets/ui.dart';
+import '../widgets/fa.dart';
 
 /// Бүгінгі тапсырмалар: Бастық админкада береді (Жалақы ▸ Тапсырма), жұмысшы осында белгілейді
 class TasksScreen extends StatefulWidget {
@@ -84,7 +85,7 @@ class _TasksScreenState extends State<TasksScreen> {
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
           onPressed: () => Navigator.pop(ctx, true),
-          child: Text(tw('Орындалды', 'Выполнено'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          child: Text(tw('Орындалды', 'Выполнено'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         ),
       ]),
     );
@@ -98,7 +99,7 @@ class _TasksScreenState extends State<TasksScreen> {
     final done = [...today.where((t) => t['done'] == true), ..._l('past')];
     final l = [todo, next, done][_tab];
     return Scaffold(
-      appBar: AppBar(title: Text(tw('Тапсырма', 'Задачи'), style: const TextStyle(fontWeight: FontWeight.w800))),
+      appBar: AppBar(title: Text(tw('Тапсырма', 'Задачи'), style: const TextStyle(fontWeight: FontWeight.w600))),
       body: _d == null
           ? Center(child: _err == null ? const CircularProgressIndicator() : RetryBox(_err!, _load))
           : Column(children: [
@@ -113,7 +114,7 @@ class _TasksScreenState extends State<TasksScreen> {
                       ? ListView(children: [
                           SizedBox(
                             height: 320,
-                            child: EmptyBox(Icons.task_alt,
+                            child: EmptyBox(Fal.tasks,
                                 [tw('Бүгінге тапсырма жоқ', 'На сегодня задач нет'), tw('Алда тапсырма жоқ', 'Впереди задач нет'), tw('Біткен тапсырма жоқ', 'Готовых задач нет')][_tab]),
                           )
                         ])
@@ -149,22 +150,22 @@ class _TasksScreenState extends State<TasksScreen> {
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _busy == t['id']
                 ? const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5))
-                : Icon(done ? Icons.check_circle : Icons.radio_button_unchecked, size: 26, color: done ? kGreen : Colors.black38),
+                : Ico(done ? Far.checkCircle : Far.circle, size: 26, color: done ? kGreen : kMuted),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${t['title']}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: done ? Colors.black45 : null)),
+                Text('${t['title']}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: done ? kMuted : null)),
                 if ('${t['note']}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text('${t['note']}')),
-                if (sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text(sub, style: const TextStyle(fontSize: 13, color: Colors.black54))),
+                if (sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text(sub, style: const TextStyle(fontSize: 13, color: kMuted))),
                 if (!done && t['late'] == true)
                   Padding(
                       padding: const EdgeInsets.only(top: 3),
-                      child: Text(tw('Мерзімі өтті', 'Срок прошёл'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFFC93A3A)))),
+                      child: Text(tw('Мерзімі өтті', 'Срок прошёл'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: kRed))),
                 if (done)
                   Padding(
                     padding: const EdgeInsets.only(top: 3),
                     child: Text('${mine ? tw('Сіз орындадыңыз', 'Выполнили вы') : t['done_by']}, ${hm((t['done_at'] as num).toInt())}${'${t['done_note']}'.isEmpty ? '' : ' · ${t['done_note']}'}',
-                        style: const TextStyle(fontSize: 13, color: Colors.black54)),
+                        style: const TextStyle(fontSize: 13, color: kMuted)),
                   ),
               ]),
             ),

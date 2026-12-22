@@ -1,4 +1,5 @@
 import 'package:berik_dst/native.dart';
+import 'package:berik_dst/widgets/fa.dart';
 import 'package:berik_dst/widgets/glass_bar.dart';
 import 'package:flutter/material.dart';
 
@@ -53,16 +54,16 @@ class _DemoState extends State<_Demo> {
           onTap: (i) => setState(() => _i = i),
           items: _i == 2
               ? const [
-                  BarItem('Статистика', Icons.bar_chart, Icons.bar_chart, 'chart.bar.fill'),
-                  BarItem('Команда', Icons.group_outlined, Icons.group, 'person.2.fill'),
-                  BarItem('Тапсырыстар', Icons.receipt_long_outlined, Icons.receipt_long, 'list.bullet.rectangle.fill', 12),
-                  BarItem('Тағы', Icons.more_horiz, Icons.more_horiz, 'ellipsis'),
+                  BarItem('Статистика', Fal.chartPie),
+                  BarItem('Команда', Fal.users),
+                  BarItem('Тапсырыстар', Fal.receipt, 12),
+                  BarItem('Тағы', Fal.bars),
                 ]
               : const [
-                  BarItem('Жұмыс', Icons.badge_outlined, Icons.badge, 'person.crop.circle.badge.checkmark'),
-                  BarItem('Тапсырма', Icons.checklist_outlined, Icons.checklist, 'checklist', 3),
-                  BarItem('Раздача', Icons.shopping_bag_outlined, Icons.shopping_bag, 'bag.fill', 8),
-                  BarItem('Тағы', Icons.more_horiz, Icons.more_horiz, 'ellipsis'),
+                  BarItem('Жеткізу', Fal.car, 8),
+                  BarItem('Өзімен', Fal.walking, 3),
+                  BarItem('Кафе', Fal.utensils),
+                  BarItem('Тағы', Fal.bars),
                 ],
         ),
       );

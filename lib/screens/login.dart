@@ -4,6 +4,8 @@ import '../api.dart';
 import '../main.dart';
 import '../t.dart';
 import 'home.dart';
+import '../widgets/ui.dart';
+import '../widgets/fa.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -70,7 +72,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       TextSpan(text: 'POS', style: TextStyle(color: kGreen)),
                     ]),
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic),
+                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, fontStyle: FontStyle.italic),
                   ),
                   const SizedBox(height: 28),
                   TextField(
@@ -81,7 +83,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     onChanged: (v) {
                       if (phone10(v).length == 10 && _pass.text.isEmpty) _passF.requestFocus();
                     },
-                    decoration: const InputDecoration(prefixIcon: Icon(Icons.phone_iphone), hintText: '8 (700) 000-00-00'),
+                    decoration: const InputDecoration(prefixIcon: Ico(Far.phoneAlt, size: 17, color: kMuted), hintText: '8 (700) 000-00-00'),
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -93,10 +95,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     obscureText: _hide,
                     onSubmitted: (_) => _login(),
                     decoration: InputDecoration(
-                      prefixIcon: const Icon(Icons.lock_outline),
+                      prefixIcon: const Ico(Far.lock, size: 17, color: kMuted),
                       hintText: tw('Құпиясөз', 'Пароль'),
                       suffixIcon: IconButton(
-                        icon: Icon(_hide ? Icons.visibility_off : Icons.visibility),
+                        icon: Ico(_hide ? Far.eyeSlash : Far.eye),
                         onPressed: () => setState(() => _hide = !_hide),
                       ),
                     ),
@@ -123,7 +125,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             setState(() {});
                           },
                           child: Text(l == 'kz' ? 'ҚАЗ' : 'РУС',
-                              style: TextStyle(fontWeight: Api.i.lang == l ? FontWeight.w800 : FontWeight.w400)),
+                              style: TextStyle(fontWeight: Api.i.lang == l ? FontWeight.w600 : FontWeight.w400)),
                         ),
                     ],
                   ),

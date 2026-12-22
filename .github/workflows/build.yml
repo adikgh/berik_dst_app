@@ -33,6 +33,7 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+      - run: bash tools/fonts.sh
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
@@ -52,6 +53,7 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+      - run: bash tools/fonts.sh
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign --dart-define=API_URL=$API_URL
       - name: .ipa жасау

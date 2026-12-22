@@ -5,6 +5,7 @@ import '../t.dart';
 import '../widgets/order_card.dart';
 import '../widgets/ui.dart';
 import 'orders.dart';
+import '../widgets/fa.dart';
 
 /// Курьерлер: тізім, қосу, өзгерту, өшіру (сайттағы /users/ беті)
 class CouriersScreen extends StatefulWidget {
@@ -52,13 +53,13 @@ class _CouriersScreenState extends State<CouriersScreen> {
         ),
         if (c == null) ...[
           const SizedBox(height: 10),
-          Text(tw('Жаңа курьердің құпиясөзі: 123456', 'Пароль нового курьера: 123456'), style: const TextStyle(fontSize: 13, color: Color(0xFF6B726D))),
+          Text(tw('Жаңа курьердің құпиясөзі: 123456', 'Пароль нового курьера: 123456'), style: const TextStyle(fontSize: 13, color: kMuted)),
         ],
         const SizedBox(height: 18),
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
           onPressed: () => Navigator.pop(ctx, true),
-          child: Text(tw('Сақтау', 'Сохранить'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          child: Text(tw('Сақтау', 'Сохранить'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         ),
       ]),
     );
@@ -95,7 +96,7 @@ class _CouriersScreenState extends State<CouriersScreen> {
       appBar: AppBar(title: Text('${tw('Курьерлер', 'Курьеры')}${_list == null ? '' : ' · ${_list!.length}'}')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(),
-        icon: const Icon(Icons.add),
+        icon: const Ico(Far.plus),
         label: Text(tw('Қосу', 'Добавить')),
       ),
       body: _list == null
@@ -105,7 +106,7 @@ class _CouriersScreenState extends State<CouriersScreen> {
               child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
                 TextField(
                   onChanged: (v) => setState(() => _q = v),
-                  decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: tw('Іздеу', 'Поиск')),
+                  decoration: InputDecoration(prefixIcon: const Ico(Far.search, size: 17, color: kMuted), hintText: tw('Іздеу', 'Поиск')),
                 ),
                 const SizedBox(height: 12),
                 for (final c in list) ...[
@@ -116,11 +117,11 @@ class _CouriersScreenState extends State<CouriersScreen> {
                         backgroundImage: '${c['img']}'.isEmpty ? null : NetworkImage(Api.i.img('${c['img']}')),
                         child: '${c['img']}'.isEmpty ? Text('${c['name']}'.trim().isEmpty ? '?' : '${c['name']}'.trim()[0].toUpperCase()) : null,
                       ),
-                      title: Text('${c['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                      title: Text('${c['name']}', style: const TextStyle(fontWeight: FontWeight.w600)),
                       subtitle: Text([phoneFmt('${c['phone']}'), if (c['q'] != null) queueText(c['q'] as Map)].join('\n')),
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                        IconButton(icon: const Icon(Icons.call_outlined), onPressed: () => openUrl('tel:8${c['phone']}')),
-                        IconButton(icon: const Icon(Icons.delete_outline, color: Colors.red), onPressed: () => _del(c)),
+                        IconButton(icon: const Ico(Far.phoneAlt), onPressed: () => openUrl('tel:8${c['phone']}')),
+                        IconButton(icon: const Ico(Far.trashAlt, color: Colors.red), onPressed: () => _del(c)),
                       ]),
                     ),
                   ),

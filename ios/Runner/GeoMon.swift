@@ -1,4 +1,5 @@
 import CoreLocation
+import CoreMotion
 import UIKit
 import UserNotifications
 
@@ -54,6 +55,10 @@ final class GeoMon: NSObject, CLLocationManagerDelegate {
       self, selector: #selector(resync), name: UIApplication.didBecomeActiveNotification, object: nil)
     if shift && permitted { manager.startMonitoringSignificantLocationChanges() }
     near.changed = { [weak self] at in self?.judge(at) }
+    // 1.3.0 нұсқасынан қалған сұрақ хабарламалары: енді жұмысшыдан себеп сұралмайды
+    let old = ["att_back", "att_exit"]
+    UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: old)
+    UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: old)
     setNear()
     send()
   }
@@ -70,9 +75,7 @@ final class GeoMon: NSObject, CLLocationManagerDelegate {
     store.set(a["token"] as? String, forKey: "att_token")
     store.set(a["lang"] as? String, forKey: "att_lang")
     places = a["places"] as? [[String: Any]] ?? []
-    store.set(a["quiet"] as? Bool ?? false, forKey: "att_quiet")
     store.set(a["near"] as? Bool ?? false, forKey: "att_near")
-    remind(a["away"] as? Bool ?? false)
     let on = a["shift"] as? Bool ?? false
     if on != shift {
       shift = on
@@ -116,7 +119,6 @@ final class GeoMon: NSObject, CLLocationManagerDelegate {
     for r in manager.monitoredRegions { manager.stopMonitoring(for: r) }
     manager.stopMonitoringSignificantLocationChanges()
     near.set([])
-    remind(false)
     for k in ["server", "token", "lang", "places", "shift", "quiet", "near", "away", "states", "inside", "queue", "geo_off", "hello"] {
       store.removeObject(forKey: "att_" + k)
     }
@@ -260,14 +262,6 @@ final class GeoMon: NSObject, CLLocationManagerDelegate {
     guard let was else { return }
     if shift {
       add(now ? "enter" : "exit", place: place, at: at)
-      // курьер жұмысы үшін шығады, оған ескерту керек емес
-      if was, !store.bool(forKey: "att_quiet"), !store.bool(forKey: "att_away") {
-        notify("att_exit", t("Жұмыстан шықтыңыз", "Вы вышли с работы"),
-          t("Неге шыққаныңызды таңдаңыз: хабарламаны басып тұрыңыз не программаны ашыңыз.", "Укажите причину: удерживайте уведомление или откройте программу."),
-          category: GeoMon.whyCategory)
-      } else if now {
-        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["att_exit"])
-      }
     } else if now, Date().timeIntervalSince1970 - store.double(forKey: "att_hello") > 4 * 3600 {
       store.set(Date().timeIntervalSince1970, forKey: "att_hello")
       notify("att_enter", t("Жұмыс орнына келдіңіз", "Вы на рабочем месте"),
@@ -284,10 +278,9 @@ final class GeoMon: NSObject, CLLocationManagerDelegate {
     }
   }
 
-  private func add(_ kind: String, place: Int?, at: Date = Date(), why: String? = nil) {
+  private func add(_ kind: String, place: Int?, at: Date = Date()) {
     var e: [String: Any] = ["k": kind, "t": Int(at.timeIntervalSince1970)]
     if let place { e["place"] = place }
-    if let why { e["why"] = why }
     queue = Array((queue + [e]).suffix(200))
     send()
   }
@@ -327,53 +320,25 @@ final class GeoMon: NSObject, CLLocationManagerDelegate {
 
   private func t(_ kz: String, _ ruText: String) -> String { ru ? ruText : kz }
 
-  private func notify(_ id: String, _ title: String, _ text: String, category: String? = nil, after: TimeInterval? = nil) {
+  private func notify(_ id: String, _ title: String, _ text: String) {
     let c = UNMutableNotificationContent()
     c.title = title
     c.body = text
     c.sound = .default
-    let center = UNUserNotificationCenter.current()
-    let trigger = after.map { UNTimeIntervalNotificationTrigger(timeInterval: $0, repeats: false) }
-    guard let category else { return center.add(UNNotificationRequest(identifier: id, content: c, trigger: trigger)) }
-    c.categoryIdentifier = category
-    let actions = [("smoke", t("Темекі", "Курить")), ("shop", t("Дүкен", "Магазин")), ("food", t("Тамақ", "Обед")), ("work", t("Жұмыспен", "По работе"))]
-      .map { UNNotificationAction(identifier: "why_" + $0.0, title: $0.1) }
-    // Хабарлама плагинінің де өз санаттары бар, соларды өшірмей қосамыз
-    center.getNotificationCategories { old in
-      let mine = UNNotificationCategory(identifier: category, actions: actions, intentIdentifiers: [])
-      center.setNotificationCategories(old.filter { $0.identifier != category }.union([mine]))
-      center.add(UNNotificationRequest(identifier: id, content: c, trigger: trigger))
-    }
-  }
-
-  static let whyCategory = "att_why"
-
-  /// Хабарламадағы себеп батырмасы басылды
-  func answered(_ action: String, sent: Date) {
-    guard action.hasPrefix("why_"), shift else { return }
-    add("why", place: nil, at: sent, why: String(action.dropFirst(4)))
-  }
-
-  /// Өзі белгілеп шықса, қайтқанын ұмытпасын: 15 минуттан кейін еске салынады
-  private func remind(_ away: Bool) {
-    guard away != store.bool(forKey: "att_away") else { return }
-    store.set(away, forKey: "att_away")
-    if away {
-      notify("att_back", t("Қайтып келдіңіз бе?", "Вы вернулись?"), t("Программаны ашып, «Қайттым» басыңыз.", "Откройте программу и нажмите «Вернулся»."), after: 15 * 60)
-    } else {
-      UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["att_back"])
-      UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["att_back"])
-    }
+    UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: c, trigger: nil))
   }
 }
 
-/// Смена кезінде жақын жерге шыққанды байқау. GPS үнемі толық қосулы тұрмайды: әр 2-3 минутта 15 секундқа ғана дәл өлшейді,
-/// сыртта болса жиірек. Бір өлшемге сенбейді, «шықты» деп екі рет қатар шыққанда ғана айтады. Координат сақталмайды.
+/// Смена кезінде жақын жерге шыққанды байқау. GPS үнемі толық қосулы тұрмайды: қозғалыс датчигі адам жүре бастады десе ғана
+/// 15 секундқа дәл өлшейді, отырса 5 минутта бір. Датчикке рұқсат жоқ болса әр 2-3 минутта бір өлшейді. Бір өлшемге сенбейді, «шықты» деп екі рет қатар шыққанда ғана айтады. Координат сақталмайды.
 final class NearWatch: NSObject, CLLocationManagerDelegate {
   /// Күй ауысқан уақыт
   var changed: ((Date) -> Void)?
 
   private let manager = CLLocationManager()
+  private let motion = CMMotionActivityManager()
+  /// true жүріп барады, false орнында, nil датчик жоқ не рұқсат берілмеген
+  private var moving: Bool?
   private var places: [(CLLocation, Double)] = []
   private var state: Bool?
   private var stateAt = Date.distantPast
@@ -409,7 +374,11 @@ final class NearWatch: NSObject, CLLocationManagerDelegate {
       next = nil
       state = nil
       suspect = nil
-      if !was { manager.stopUpdatingLocation() }
+      moving = nil
+      if !was {
+        manager.stopUpdatingLocation()
+        motion.stopActivityUpdates()
+      }
     } else if was {
       manager.delegate = self
       manager.allowsBackgroundLocationUpdates = true
@@ -418,7 +387,29 @@ final class NearWatch: NSObject, CLLocationManagerDelegate {
       manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
       manager.startUpdatingLocation()
       burst()
+      if CMMotionActivityManager.isActivityAvailable() {
+        motion.startActivityUpdates(to: .main) { [weak self] a in
+          if let a { self?.felt(a) }
+        }
+      }
     }
+  }
+
+  /// Датчиктен тек «жүре бастады / тоқтады» алынады, қадамы да, ізі де жазылмайды
+  private func felt(_ a: CMMotionActivity) {
+    guard !places.isEmpty, a.confidence != .low else { return }
+    let now: Bool
+    if a.walking || a.running || a.cycling || a.automotive { now = true } else if a.stationary { now = false } else { return }
+    guard now != moving else { return }
+    moving = now
+    guard now, burstEnd == nil else { return }
+    let wait = 40 - Date().timeIntervalSince(lastBurst)
+    wait <= 0 ? burst() : plan(wait)
+  }
+
+  private func plan(_ wait: TimeInterval) {
+    next?.invalidate()
+    next = Timer.scheduledTimer(withTimeInterval: wait, repeats: false) { [weak self] _ in self?.burst() }
   }
 
   private func burst() {
@@ -437,8 +428,8 @@ final class NearWatch: NSObject, CLLocationManagerDelegate {
     guard !places.isEmpty else { return }
     manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
     if let best { decide(best) }
-    let wait: TimeInterval = suspect != nil && state != false ? 15 : (state == false ? 45 : 150)
-    next = Timer.scheduledTimer(withTimeInterval: wait, repeats: false) { [weak self] _ in self?.burst() }
+    let idle: TimeInterval = moving == nil ? 150 : (moving! ? 45 : 300)
+    plan(suspect != nil && state != false ? 15 : (state == false ? 45 : idle))
   }
 
   private func outside(_ l: CLLocation) -> Bool {

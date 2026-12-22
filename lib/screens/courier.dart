@@ -9,23 +9,17 @@ import '../t.dart';
 import '../widgets/glass_bar.dart';
 import '../widgets/order_card.dart';
 import '../widgets/ui.dart';
-import 'work.dart';
+import '../widgets/fa.dart';
 
-/// Курьер: тек өз жеткізулері. Алдым → Жолда → Тапсырдым (немен алды) не Бас тартты.
+/// Курьер, сайтындағыдай: «Жаңа» (Барлығын қабылдау → Тапсырдым) және «Тапсырылған»
 class CourierScreen extends StatelessWidget {
-  const CourierScreen({super.key});
+  final bool history;
+  const CourierScreen({super.key, this.history = false});
 
   @override
-  Widget build(BuildContext context) => DefaultTabController(
-        length: 2,
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text(tw('Жеткізу', 'Доставка'), style: const TextStyle(fontWeight: FontWeight.w800)),
-            actions: const [ShiftChip()],
-            bottom: SubTabs([(tw('Жеткізу керек', 'К доставке'), Notifier.i.counts['courier'] ?? 0), (tw('Орындалған', 'Выполненные'), 0)]),
-          ),
-          body: const TabBarView(children: [_MyList(false), _MyList(true)]),
-        ),
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(history ? tw('Тапсырылған', 'Доставлены') : tw('Жеткізу керек', 'К доставке'))),
+        body: _MyList(history),
       );
 }
 
@@ -37,14 +31,11 @@ class _MyList extends StatefulWidget {
   State<_MyList> createState() => _MyListState();
 }
 
-class _MyListState extends State<_MyList> with AutomaticKeepAliveClientMixin {
+class _MyListState extends State<_MyList> {
   Map<String, dynamic>? _d;
   Object? _err;
   String _day = '';
   bool _busy = false;
-
-  @override
-  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -119,57 +110,75 @@ class _MyListState extends State<_MyList> with AutomaticKeepAliveClientMixin {
   Future<void> _done(Map<String, dynamic> o) async {
     final rest = (o['rest'] as num).toInt();
     if (rest <= 0) {
-      final ok = await askSheet(
+      final r = await showSheet<bool>(
         context,
-        title: tw('№ ${o['number']} тапсырылды ма?', 'Заказ № ${o['number']} вручён?'),
-        text: tw('Төлемі алдын ала жасалған, ақша алмайсыз.', 'Оплачено заранее, деньги брать не нужно.'),
-        ok: tw('Тапсырдым', 'Вручил'),
+        (ctx) => SheetBox(title: tw('№ ${o['number']} тапсырылды ма?', 'Заказ № ${o['number']} доставлен?'), children: [
+          Text(tw('Төлемі алдын ала жасалған, ақша алмайсыз.', 'Оплачено заранее, деньги брать не нужно.'), style: const TextStyle(fontSize: 15, color: kText2)),
+          const SizedBox(height: 16),
+          FilledButton.icon(onPressed: () => Navigator.pop(ctx, true), icon: const Ico(Far.check, size: 16), label: Text(tw('Тапсырдым', 'Доставил'))),
+          const SizedBox(height: 8),
+          _RefuseBtn(() => Navigator.pop(ctx, false)),
+        ]),
       );
-      if (ok == true) await _post('my_done', {'id': o['id']});
+      if (r == true) await _post('my_done', {'id': o['id']});
+      if (r == false) await _refuse(o);
       return;
     }
     final r = await showSheet<Map<String, dynamic>>(context, (_) => _PaySheet(o, rest));
-    if (r != null) await _post('my_done', {'id': o['id'], ...r});
+    if (r == null) return;
+    r['refuse'] == true ? await _refuse(o) : await _post('my_done', {'id': o['id'], ...r});
   }
 
   Future<void> _refuse(Map<String, dynamic> o) async {
+    if (!mounted) return;
     final r = await showSheet<Map<String, dynamic>>(context, (_) => _RefuseSheet(o));
     if (r != null) await _post('my_refuse', {'id': o['id'], ...r});
   }
 
   @override
   Widget build(BuildContext context) {
-    super.build(context);
     if (_d == null) return Center(child: _err == null ? const CircularProgressIndicator() : RetryBox(_err!, _load));
     final l = List<Map<String, dynamic>>.from(_d!['orders'] as List);
     final s = _d!['sum'] as Map<String, dynamic>;
     final take = [for (final o in l) if (o['can_take'] == true) (o['id'] as num).toInt()];
     final route = [for (final o in l) if ('${o['address']}'.isNotEmpty) (o['id'] as num).toInt()];
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(padding: listPad(context), children: [
-        if (widget.history)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: OutlinedButton.icon(onPressed: _pickDay, icon: const Icon(Icons.calendar_month_outlined), label: Text(dmy('${_d!['day']}'))),
-          ),
-        if (_d!['queue'] != null) Padding(padding: EdgeInsets.only(bottom: l.isEmpty ? 0 : 12), child: _queue(_d!['queue'] as Map<String, dynamic>)),
-        if (l.isNotEmpty) _sum(s),
-        if (!widget.history && take.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: FilledButton(onPressed: _busy ? null : () => _post('my_take', {'ids': take}), child: Text(tw('Барлығын алдым · ${take.length}', 'Забрал все · ${take.length}'))),
-          )
-        else if (!widget.history && route.length > 1)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: FilledButton.icon(onPressed: _busy ? null : () => _route(route), icon: const Icon(Icons.route_outlined), label: Text(tw('Маршрут құру · ${route.length}', 'Построить маршрут · ${route.length}'))),
-          ),
-        if (l.isEmpty) SizedBox(height: 320, child: EmptyBox(Icons.two_wheeler, tw('Тапсырыс жоқ', 'Заказов нет'))),
-        for (final o in l) ...[const SizedBox(height: 12), _card(o)],
-      ]),
-    );
+    // Бір орында бір батырма: алдымен «Барлығын қабылдау», бәрі алынған соң «Маршрут құру»
+    final big = widget.history
+        ? null
+        : take.isNotEmpty
+            ? _big(Far.checkDouble, tw('Барлығын қабылдау', 'Принять все'), take.length, () => _post('my_take', {'ids': take}))
+            : (route.length > 1 ? _big(Far.route, tw('Маршрут құру', 'Построить маршрут'), route.length, () => _route(route)) : null);
+    return Stack(children: [
+      RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(padding: EdgeInsets.only(bottom: listPad(context).bottom + (big == null ? 0 : 68)), children: [
+          _head(s),
+          if (_d!['queue'] != null) Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: _queue(_d!['queue'] as Map<String, dynamic>)),
+          if (l.isEmpty)
+            Padding(padding: const EdgeInsets.all(12), child: EmptyBox(Fal.inbox, widget.history ? tw('Бұл күні тапсырыс жоқ', 'Заказов в этот день нет') : tw('Әзірге тапсырыс жоқ', 'Пока заказов нет')))
+          else
+            for (final o in l) Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: _card(o)),
+        ]),
+      ),
+      if (big != null) Positioned(left: 16, right: 16, bottom: MediaQuery.paddingOf(context).bottom + 10, child: big),
+    ]);
   }
+
+  Widget _big(IconData i, String s, int n, VoidCallback f) => FilledButton(
+        style: FilledButton.styleFrom(minimumSize: const Size(0, 54), elevation: 6, shadowColor: const Color(0x660EA768), textStyle: const TextStyle(fontFamily: 'Nunito', fontSize: 16, fontWeight: FontWeight.w600)),
+        onPressed: _busy ? null : f,
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Ico(i, size: 17),
+          const SizedBox(width: 10),
+          Text(s),
+          const SizedBox(width: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+            decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(10)),
+            child: Text('$n', style: const TextStyle(fontSize: 14)),
+          ),
+        ]),
+      );
 
   Widget _queue(Map<String, dynamic> q) {
     final st = '${q['st']}';
@@ -178,63 +187,71 @@ class _MyListState extends State<_MyList> with AutomaticKeepAliveClientMixin {
           tw('Кезектегі орныңыз: ${q['pos']}', 'Ваше место в очереди: ${q['pos']}'),
           (q['pos'] as num) == 1 ? tw('Келесі тапсырыс сізге беріледі', 'Следующий заказ ваш') : tw('Барлығы ${q['total']} курьер кезекте', 'Всего в очереди: ${q['total']}')
         ),
-      'load' => (tw('Тапсырыс берілді', 'Заказ назначен'), tw('Алып, «Алдым» басыңыз', 'Заберите и нажмите «Забрал»')),
+      'load' => (tw('Тапсырыс берілді', 'Заказ назначен'), tw('Алып, «Барлығын қабылдау» басыңыз', 'Заберите и нажмите «Принять все»')),
       'road' => (tw('Жолдасыз', 'Вы в пути'), tw('Бәрін тапсырып қайтқанда кезектің соңына тұрасыз', 'Когда всё вручите и вернётесь, встанете в конец очереди')),
       'back' => (tw('Кезекте емессіз', 'Вы не в очереди'), tw('Жұмыс орнына қайтқанда кезекке тұрасыз', 'Встанете в очередь, когда вернётесь')),
-      _ => (tw('Смена ашылмаған', 'Смена не открыта'), tw('«Жұмыс» бөлімінде «Келдім» басыңыз, бірден кезекке тұрасыз', 'Нажмите «Пришёл» в разделе «Работа», и вы в очереди')),
+      _ => (tw('Смена ашылмаған', 'Смена не открыта'), tw('«Тағы» ішіндегі «Жұмыс» бөлімінде бастаңыз, бірден кезекке тұрасыз', 'Начните смену в «Ещё», раздел «Работа», и вы в очереди')),
     };
     return Card(
-      color: st == 'queue' ? const Color(0xFFE6F6EF) : null,
+      color: st == 'queue' ? kGreenBg : null,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(big, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+          Text(big, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
           const SizedBox(height: 2),
-          Text(small, style: const TextStyle(color: Colors.black54)),
+          Text(small, style: const TextStyle(color: kMuted)),
           if (st == 'back') ...[const SizedBox(height: 12), FilledButton(onPressed: _busy ? null : _join, child: Text(tw('Қайттым, кезекке тұру', 'Вернулся, встать в очередь')))],
         ]),
       ),
     );
   }
 
-  Widget _sum(Map<String, dynamic> s) {
+  /// Беттің басы: күні (Тапсырылғанда) мен қосындылар
+  Widget _head(Map<String, dynamic> s) {
     final cash = (s['cash'] as num).toInt();
-    Widget c(String k, String v, [Color? clr]) => Expanded(
-          child: Column(children: [
-            FittedBox(child: Text(v, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: clr))),
-            const SizedBox(height: 2),
-            Text(k, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+    Widget c(String k, String v, [Color clr = kGreen]) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: kLine)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(k, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: kMuted)),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(v, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: clr))),
           ]),
         );
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-        child: Row(children: [
-          c(tw('тапсырыс', 'заказов'), '${s['n']}'),
-          c(tw('жеткізу ақысы', 'за доставку'), money(s['delivery'] as num)),
-          if (widget.history) c(cash < 0 ? tw('кассадан аласыз', 'получите из кассы') : tw('кассаға', 'в кассу'), money(cash.abs()), cash < 0 ? const Color(0xFFC93A3A) : kGreen),
-        ]),
-      ),
+    Widget two(Widget a, Widget b) => Row(children: [Expanded(child: a), const SizedBox(width: 10), Expanded(child: b)]);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: const BoxDecoration(color: Colors.white, border: Border.symmetric(horizontal: BorderSide(color: kLine))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (widget.history) ...[OutlinedButton.icon(onPressed: _pickDay, icon: const Ico(Far.calendarAlt, size: 17, color: kGreen), label: Text(dmy('${_d!['day']}'))), const SizedBox(height: 10)],
+        two(c(tw('Тапсырыс саны', 'Кол-во заказов'), '${s['n']}'), c(tw('Жеткізуге', 'За доставку'), money(s['delivery'] as num))),
+        if (widget.history) ...[
+          const SizedBox(height: 10),
+          c(cash < 0 ? tw('Кассадан аласыз', 'Получите из кассы') : tw('Кассаға', 'В кассу'), money(cash.abs()), cash < 0 ? kRed : kGreen),
+        ],
+      ]),
     );
   }
 
   Widget _card(Map<String, dynamic> o) => OrderCard(
+        key: ValueKey(o['id']),
         order: o,
         sort: widget.history ? 'history' : 'road',
         mine: true,
         onChanged: _load,
-        actions: [
-          if (o['can_take'] == true) FilledButton(onPressed: _busy ? null : () => _post('my_take', {'id': o['id']}), child: Text(tw('Алдым', 'Забрал'))),
-          if (o['can_done'] == true) ...[
-            FilledButton(onPressed: _busy ? null : () => _done(o), child: Text(tw('Тапсырдым', 'Вручил'))),
-            const SizedBox(height: 4),
-            TextButton(
-              style: TextButton.styleFrom(foregroundColor: const Color(0xFFC93A3A)),
-              onPressed: _busy ? null : () => _refuse(o),
-              child: Text(tw('Клиент бас тартты', 'Клиент отказался')),
-            ),
-          ],
-        ],
+        onDone: o['can_done'] == true && !_busy ? () => _done(o) : null,
+      );
+}
+
+/// Отказ: вебтегідей «Тапсырдым» терезесінің ішінде
+class _RefuseBtn extends StatelessWidget {
+  final VoidCallback onTap;
+  const _RefuseBtn(this.onTap);
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+        style: TextButton.styleFrom(foregroundColor: kRed, minimumSize: const Size(0, 46), textStyle: const TextStyle(fontFamily: 'Nunito', fontSize: 15, fontWeight: FontWeight.w600)),
+        onPressed: onTap,
+        icon: const Ico(Far.times, size: 16),
+        label: Text(tw('Клиент бас тартты', 'Клиент отказался')),
       );
 }
 
@@ -256,7 +273,7 @@ class _PaySheetState extends State<_PaySheet> {
     final cash = int.tryParse(_c.text) ?? 0;
     final ok = cash > 0 && cash < widget.rest;
     return SheetBox(title: tw('Немен төледі?', 'Чем оплатил?'), children: [
-      Text('№ ${widget.o['number']} · ${money(widget.rest)}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: kGreen)),
+      Text('№ ${widget.o['number']} · ${money(widget.rest)}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: kGreen)),
       const SizedBox(height: 16),
       if (!_mix) ...[
         FilledButton(onPressed: () => Navigator.pop(context, {'method': 'cash'}), child: Text(tw('Қолма-қол', 'Наличные'))),
@@ -264,6 +281,8 @@ class _PaySheetState extends State<_PaySheet> {
         FilledButton(onPressed: () => Navigator.pop(context, {'method': 'kaspi'}), child: const Text('Kaspi')),
         const SizedBox(height: 10),
         OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: () => setState(() => _mix = true), child: Text(tw('Аралас', 'Смешанно'))),
+        const SizedBox(height: 6),
+        _RefuseBtn(() => Navigator.pop(context, {'refuse': true})),
       ] else ...[
         TextField(
           controller: _c,
@@ -299,7 +318,7 @@ class _RefuseSheetState extends State<_RefuseSheet> {
         TextField(controller: _k, keyboardType: TextInputType.number, inputFormatters: [digits], decoration: InputDecoration(labelText: tw('Бізде қалған сома, ₸', 'Осталось у нас, ₸'))),
         const SizedBox(height: 14),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFC93A3A)),
+          style: FilledButton.styleFrom(backgroundColor: kRed),
           onPressed: _r.text.trim().isEmpty ? null : () => Navigator.pop(context, {'reason': _r.text.trim(), 'kept': int.tryParse(_k.text) ?? 0}),
           child: Text(tw('Бас тартуды жазу', 'Записать отказ')),
         ),

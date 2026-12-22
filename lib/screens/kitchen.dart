@@ -9,43 +9,58 @@ import '../t.dart';
 import '../widgets/glass_bar.dart';
 import '../widgets/order_card.dart';
 import '../widgets/ui.dart';
-import 'work.dart';
+import '../widgets/fa.dart';
 
 /// Кухня: Кезекте (Жаңа → Дайындалуда → Дайын) және бүгін дайын болғандар. Бағасы мен клиент нөмірі жоқ.
-class KitchenScreen extends StatelessWidget {
-  const KitchenScreen({super.key});
+class KitchenScreen extends StatefulWidget {
+  /// 'queue' не 'ready': Повардың астыңғы мәзірінде бөлек батырма болып тұрса
+  final String? only;
+  const KitchenScreen({super.key, this.only});
 
   @override
-  Widget build(BuildContext context) => DefaultTabController(
-        length: 2,
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text(tw('Кухня', 'Кухня'), style: const TextStyle(fontWeight: FontWeight.w800)),
-            actions: const [ShiftChip()],
-            bottom: SubTabs([(tw('Кезекте', 'В очереди'), Notifier.i.counts['kitchen'] ?? 0), (tw('Дайын', 'Готово'), 0)]),
-          ),
-          body: const TabBarView(children: [_KitchenList('queue'), _KitchenList('ready')]),
-        ),
-      );
+  State<KitchenScreen> createState() => _KitchenScreenState();
+}
+
+class _KitchenScreenState extends State<KitchenScreen> {
+  int _tab = 0;
+  final _seen = {0};
+
+  @override
+  Widget build(BuildContext context) {
+    final only = widget.only;
+    return Scaffold(
+      appBar: AppBar(title: Text(only == null ? tw('Кухня', 'Кухня') : (only == 'queue' ? tw('Кезекте', 'В очереди') : tw('Бүгін дайын', 'Готово сегодня')))),
+      body: only != null
+          ? _KitchenList(only)
+          : IndexedStack(index: _tab, children: [
+              for (final (i, k) in const ['queue', 'ready'].indexed)
+                _seen.contains(i)
+                    ? _KitchenList(k,
+                        tabs: SubMenu([(tw('Кезекте', 'В очереди'), 0), (tw('Дайын', 'Готово'), 0)], _tab, (i) => setState(() {
+                              _tab = i;
+                              _seen.add(i);
+                            }), gray: true))
+                    : const SizedBox.shrink(),
+            ]),
+    );
+  }
 }
 
 class _KitchenList extends StatefulWidget {
   final String sort;
-  const _KitchenList(this.sort);
+  final Widget? tabs;
+  const _KitchenList(this.sort, {this.tabs});
 
   @override
   State<_KitchenList> createState() => _KitchenListState();
 }
 
-class _KitchenListState extends State<_KitchenList> with AutomaticKeepAliveClientMixin {
+class _KitchenListState extends State<_KitchenList> {
   List<Map<String, dynamic>>? _list;
   Object? _err;
   int _skew = 0;
   int _busy = 0;
   Timer? _timer;
-
-  @override
-  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -78,6 +93,7 @@ class _KitchenListState extends State<_KitchenList> with AutomaticKeepAliveClien
 
   Future<void> _set(Map<String, dynamic> o, int st) async {
     if (_busy != 0) return;
+    if (o['status'] == 2 && !await askSheet(context, title: tw('Тапсырысты қайта «Дайындалуда» күйіне қайтару керек пе?', 'Вернуть заказ в «Готовится»?'), text: '№ ${o['number']}', ok: tw('Қайтару', 'Вернуть'))) return;
     setState(() => _busy = (o['id'] as num).toInt());
     try {
       await Api.i.post('kitchen_st', {'id': o['id'], 'st': st});
@@ -90,88 +106,128 @@ class _KitchenListState extends State<_KitchenList> with AutomaticKeepAliveClien
 
   @override
   Widget build(BuildContext context) {
-    super.build(context);
     final l = _list;
-    if (l == null) return Center(child: _err == null ? const CircularProgressIndicator() : RetryBox(_err!, _load));
+    final mute = Notifier.i.mute;
     return RefreshIndicator(
       onRefresh: _load,
-      child: l.isEmpty
-          ? EmptyBox(Icons.soup_kitchen_outlined, widget.sort == 'queue' ? tw('Кезекте тапсырыс жоқ', 'Очередь пуста') : tw('Бүгін дайын болғаны жоқ', 'Сегодня готовых нет'))
-          : ListView.separated(
-              padding: listPad(context),
-              itemCount: l.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (_, i) => _card(l[i]),
-            ),
+      child: ListView(padding: EdgeInsets.only(bottom: listPad(context).bottom), children: [
+        HeadPanel(
+          count: l?.length ?? 0,
+          tabs: widget.tabs,
+          side: IconBtn(mute ? Far.volumeMute : Far.volume, mute ? tw('Дыбысын қосу', 'Включить звук') : tw('Дыбысын өшіру', 'Выключить звук'), () async {
+            await Notifier.i.setMute(!mute);
+            if (mounted) setState(() {});
+          }, bg: mute ? kPill : kGreenBg, color: mute ? kMuted : kGreen),
+        ),
+        if (l == null)
+          SizedBox(height: 300, child: Center(child: _err == null ? const CircularProgressIndicator() : RetryBox(_err!, _load)))
+        else if (l.isEmpty)
+          Padding(padding: const EdgeInsets.all(12), child: EmptyBox(Fal.inbox, widget.sort == 'queue' ? tw('Кезекте тапсырыс жоқ', 'Очередь пуста') : tw('Тапсырыс жоқ', 'Заказов нет')))
+        else
+          for (final o in l) Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: _card(o)),
+      ]),
     );
   }
 
+  static const _types = {1: Far.car, 2: Far.walking, 3: Far.backpack, 4: Far.utensils};
+
   Widget _card(Map<String, dynamic> o) {
     final st = (o['status'] as num).toInt();
-    final clr = hexColor(o['status_color']);
+    // Кухня түстері вебтегідей: Жаңа көк, Дайындалуда сары, Дайын жасыл
+    final clr = switch (st) { 1 => const Color(0xFF1F6FB2), 8 => const Color(0xFFE08A00), 2 => kGreen, _ => hexColor(o['status_color']) };
     final at = (o['at'] as num).toInt();
     final ready = (o['ready_at'] as num).toInt();
     final wait = ((ready > 0 ? ready : DateTime.now().millisecondsSinceEpoch ~/ 1000 + _skew) - at) ~/ 60;
     final busy = _busy == o['id'];
+    final (wBg, wC) = wait >= 30 ? (kRedBg, kRed) : (wait >= 15 ? (const Color(0xFFFFF3E0), const Color(0xFFB26A00)) : (kPill, kInk));
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: Container(
-        decoration: BoxDecoration(border: Border(left: BorderSide(color: clr, width: 5))),
-        padding: const EdgeInsets.all(14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${o['number']}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, height: 1.1)),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Wrap(spacing: 6, runSpacing: 6, children: [
-                Tag('${o['type_name']}', const Color(0xFF545A56)),
-                if ('${o['table']}'.isNotEmpty) Tag('${o['table']}', const Color(0xFF08794B)),
-                Tag('${o['status_name']}', clr),
-              ]),
-            ),
-            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(hm(at), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-              Text(ready > 0 ? '${hm(ready)} · ${dur(wait)}' : dur(wait < 0 ? 0 : wait),
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: ready == 0 && wait >= 30 ? const Color(0xFFC93A3A) : Colors.black54)),
-            ]),
-          ]),
-          if ('${o['preorder']}'.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text('${tw('Предзаказ', 'Предзаказ')}: ${o['preorder']}', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF9A5B00))),
-            ),
-          const SizedBox(height: 10),
-          for (final p in o['items'] as List)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(width: 40, child: Text(qtyFmt(p['qty']), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: kGreen))),
-                Expanded(child: Text('${p['name']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
-              ]),
-            ),
-          if ('${o['note']}'.isNotEmpty)
-            Container(
-              margin: const EdgeInsets.only(top: 8),
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: const Color(0xFFFFF4E0), borderRadius: BorderRadius.circular(10)),
-              child: Text('${o['note']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-            ),
-          if (st == 1 || st == 8 || st == 2) ...[
-            const SizedBox(height: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(height: 3, color: clr),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              if (st == 1) ...[
-                Expanded(child: OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: busy ? null : () => _set(o, 8), child: Text(tw('Дайындау', 'Готовить')))),
-                const SizedBox(width: 10),
-              ],
+              NumBox('${o['number']}', clr),
+              const SizedBox(width: 12),
               Expanded(
-                child: st == 2
-                    ? OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: busy ? null : () => _set(o, 8), child: Text(tw('Кезекке қайтару', 'Вернуть в очередь')))
-                    : FilledButton(onPressed: busy ? null : () => _set(o, 2), child: Text(tw('Дайын', 'Готово'))),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Wrap(spacing: 6, runSpacing: 4, children: [
+                    Tag('${o['type_name']}', kText2, icon: _types[(o['type'] as num?)?.toInt()]),
+                    if ('${o['table']}'.isNotEmpty) Tag('${o['table']}', kGreenInk, icon: Far.chair),
+                    Tag('${o['status_name']}', clr),
+                  ]),
+                  Row(children: [
+                    Text(hm(at), style: const TextStyle(fontSize: 26, height: 1.25, fontWeight: FontWeight.w600)),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: ready > 0
+                          ? Row(mainAxisSize: MainAxisSize.min, children: [
+                              const Ico(Far.check, size: 13, color: kGreen),
+                              const SizedBox(width: 5),
+                              Flexible(child: Text('${hm(ready)} · ${dur(wait)}', style: const TextStyle(fontWeight: FontWeight.w600, color: kGreen))),
+                            ])
+                          : Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(color: wBg, borderRadius: BorderRadius.circular(8)),
+                              child: Text(dur(wait < 0 ? 0 : wait), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: wC)),
+                            ),
+                    ),
+                  ]),
+                ]),
               ),
             ]),
-          ],
-        ]),
-      ),
+            if ('${o['preorder']}'.isNotEmpty) _note(Far.bell, '${tw('Предзаказ', 'Предзаказ')}: ${o['preorder']}', const Color(0xFFFFF3E0), const Color(0xFFB26A00)),
+            const SizedBox(height: 12),
+            for (final p in o['items'] as List) ...[
+              const Divider(height: 1, color: kLine),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Container(
+                    constraints: const BoxConstraints(minWidth: 34),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(color: kPill, borderRadius: BorderRadius.circular(8)),
+                    child: Text.rich(TextSpan(text: qtyFmt(p['qty']), children: const [TextSpan(text: ' ×', style: TextStyle(fontSize: 13, color: kMuted))]),
+                        textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(child: Padding(padding: const EdgeInsets.only(top: 2), child: Text('${p['name']}', style: const TextStyle(fontSize: 17, height: 1.3, fontWeight: FontWeight.w600)))),
+                ]),
+              ),
+            ],
+            const Divider(height: 1, color: kLine),
+            if ('${o['note']}'.isNotEmpty) _note(Far.commentAltLines, '${o['note']}', const Color(0xFFFFFBE6), const Color(0xFF6B5500)),
+            if (st == 1 || st == 8 || st == 2) ...[
+              const SizedBox(height: 12),
+              Row(children: [
+                if (st == 1) ...[_btn(tw('Дайындау', 'Готовить'), Far.fire, const Color(0xFFFFF3E0), const Color(0xFFB26A00), busy ? null : () => _set(o, 8)), const SizedBox(width: 8)],
+                st == 2 ? _btn(tw('Қайтару', 'Вернуть'), Far.undo, kPill, kMuted, busy ? null : () => _set(o, 8), h: 44) : _btn(tw('Дайын', 'Готово'), Far.check, kGreen, Colors.white, busy ? null : () => _set(o, 2)),
+              ]),
+            ],
+          ]),
+        ),
+      ]),
     );
   }
+
+  Widget _btn(String s, IconData i, Color bg, Color c, VoidCallback? f, {double h = 52}) => Expanded(
+        child: FilledButton.icon(
+          style: FilledButton.styleFrom(minimumSize: Size(0, h), backgroundColor: bg, foregroundColor: c, textStyle: const TextStyle(fontFamily: 'Nunito', fontSize: 16, fontWeight: FontWeight.w600)),
+          onPressed: f,
+          icon: Ico(i, size: 17),
+          label: Text(s),
+        ),
+      );
+
+  Widget _note(IconData i, String s, Color bg, Color c) => Container(
+        margin: const EdgeInsets.only(top: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(padding: const EdgeInsets.only(top: 3), child: Ico(i, size: 14, color: c)),
+          const SizedBox(width: 8),
+          Expanded(child: Text(s, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c))),
+        ]),
+      );
 }

@@ -8,9 +8,9 @@ import '../t.dart';
 import '../widgets/glass_bar.dart';
 import '../widgets/order_card.dart';
 import '../widgets/ui.dart';
-import 'work.dart';
+import '../widgets/fa.dart';
 
-const _stClr = {'on': kGreen, 'away': Color(0xFF9A5B00), 'out': Color(0xFF545A56), 'miss': Color(0xFFC93A3A), 'none': Color(0xFF8A908C)};
+const _stClr = {'on': kGreen, 'away': kAmber, 'out': kText2, 'miss': kRed, 'none': Color(0xFF8A908C)};
 
 /// Команда: бүгін кім жұмыста, кім сыртта, және адамдарға тапсырма беру (админдегі Келу-кету мен Тапсырма)
 class TeamScreen extends StatefulWidget {
@@ -77,7 +77,7 @@ class _TeamScreenState extends State<TeamScreen> {
   Widget build(BuildContext context) {
     final d = _d;
     return Scaffold(
-      appBar: AppBar(title: Text(tw('Команда', 'Команда'), style: const TextStyle(fontWeight: FontWeight.w800)), actions: const [ShiftChip()]),
+      appBar: AppBar(title: Text(tw('Команда', 'Команда'))),
       body: d == null
           ? Center(child: _err == null ? const CircularProgressIndicator() : RetryBox(_err!, _load))
           : RefreshIndicator(
@@ -96,8 +96,8 @@ class _TeamScreenState extends State<TeamScreen> {
   Widget _counts(Map<String, dynamic> c) {
     Widget x(String k, String n, [Color? clr]) => Expanded(
           child: Column(children: [
-            Text('${c[k]}', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: (c[k] as num) > 0 ? clr : null)),
-            FittedBox(fit: BoxFit.scaleDown, child: Text(n, style: const TextStyle(fontSize: 12, color: Colors.black54))),
+            Text('${c[k]}', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: (c[k] as num) > 0 ? clr : null)),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(n, style: const TextStyle(fontSize: 12, color: kMuted))),
           ]),
         );
     return Card(
@@ -115,13 +115,13 @@ class _TeamScreenState extends State<TeamScreen> {
 
   Widget _people() {
     final l = _l('people');
-    if (l.isEmpty) return SizedBox(height: 240, child: EmptyBox(Icons.groups_outlined, tw('Адам жоқ', 'Нет людей')));
+    if (l.isEmpty) return EmptyBox(Fal.users, tw('Адам жоқ', 'Нет людей'));
     const ord = {'away': 0, 'on': 1, 'miss': 2, 'out': 3, 'none': 4};
     final s = [...l]..sort((a, b) => ord[a['st']]!.compareTo(ord[b['st']]!));
     return Card(
       child: Column(children: [
         for (var i = 0; i < s.length; i++) ...[
-          if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16, color: Color(0xFFEDEFEC)),
+          if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16, color: kLine),
           _person(s[i]),
         ],
       ]),
@@ -140,20 +140,21 @@ class _TeamScreenState extends State<TeamScreen> {
     final info = <String>[
       if ((p['in'] as num) > 0) '${hm((p['in'] as num).toInt())} – ${(p['out'] as num) > 0 ? hm((p['out'] as num).toInt()) : '...'}',
       if ((p['min'] as num) > 0) dur((p['min'] as num).toInt()),
-      if ((p['away'] as num) > 0) tw('сыртта ${dur((p['away'] as num).toInt())}', 'вне зоны ${dur((p['away'] as num).toInt())}'),
     ].join(' · ');
-    final why = whySum(p['why']);
+    final outs = List<Map<String, dynamic>>.from(p['outs'] as List? ?? []);
+    final away = (p['away'] as num).toInt();
     return InkWell(
-      onTap: () => _add('u:${p['id']}'),
+      onTap: () => _open(p, name, outs),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${p['name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-              Text('${p['role']}', style: const TextStyle(fontSize: 13, color: Colors.black54)),
+              Text('${p['name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              Text('${p['role']}', style: const TextStyle(fontSize: 13, color: kMuted)),
               if (info.isNotEmpty) Text(info, style: const TextStyle(fontSize: 13)),
-              if (why.isNotEmpty) Text(why, style: const TextStyle(fontSize: 13, color: kAmber)),
+              if (outs.isNotEmpty)
+                Text(tw('${outs.length} рет шықты, ${dur(away)}', 'выходил ${outs.length} раз, ${dur(away)}'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: kAmber)),
               if ((p['late'] as num) > 0) Text(tw('${dur((p['late'] as num).toInt())} кешікті', 'опоздал на ${dur((p['late'] as num).toInt())}'), style: TextStyle(fontSize: 13, color: _stClr['miss'])),
             ]),
           ),
@@ -163,22 +164,55 @@ class _TeamScreenState extends State<TeamScreen> {
     );
   }
 
+  /// Адамның бүгінгі күні: қашан келді, қашан шықты, қанша уақыт сыртта болды
+  Future<void> _open(Map<String, dynamic> p, String st, List<Map<String, dynamic>> outs) async {
+    Widget row(IconData i, Color c, String a, String b) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(children: [
+            Ico(i, size: 16, color: c),
+            const SizedBox(width: 12),
+            Expanded(child: Text(a, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+            Text(b, style: const TextStyle(fontSize: 15, color: kText2)),
+          ]),
+        );
+    final came = (p['in'] as num).toInt(), left = (p['out'] as num).toInt();
+    final task = await showSheet<bool>(
+      context,
+      (ctx) => SheetBox(title: '${p['name']}', children: [
+        Text('${p['role']} · $st', style: const TextStyle(fontSize: 15, color: kMuted)),
+        const SizedBox(height: 8),
+        if (came > 0) row(Far.signIn, kGreen, hm(came), tw('келді', 'пришёл')),
+        for (final o in outs)
+          row(
+              Far.walking,
+              kAmber,
+              '${hm((o['from'] as num).toInt())} – ${(o['to'] as num) > 0 ? hm((o['to'] as num).toInt()) : tw('әлі сыртта', 'ещё не вернулся')}',
+              dur((((o['to'] as num) > 0 ? o['to'] as num : _d!['now'] as num? ?? DateTime.now().millisecondsSinceEpoch ~/ 1000) - (o['from'] as num)) ~/ 60)),
+        if (came > 0 && outs.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(tw('Бүгін орнынан шықпады', 'Сегодня не выходил'), style: const TextStyle(color: kMuted))),
+        if (left > 0) row(Far.signOut, kText2, hm(left), tw('кетті', 'ушёл')),
+        const SizedBox(height: 14),
+        FilledButton.icon(onPressed: () => Navigator.pop(ctx, true), icon: const Ico(Far.plus, size: 16), label: Text(tw('Тапсырма беру', 'Дать задачу'))),
+      ]),
+    );
+    if (task == true) await _add('u:${p['id']}');
+  }
+
   List<Widget> _tasks() {
     final l = _l('tasks');
     return [
-      FilledButton.icon(onPressed: () => _add(), icon: const Icon(Icons.add), label: Text(tw('Тапсырма беру', 'Дать задачу'))),
-      if (l.isEmpty) SizedBox(height: 240, child: EmptyBox(Icons.task_alt, tw('Бүгінге тапсырма жоқ', 'На сегодня задач нет'))),
+      FilledButton.icon(onPressed: () => _add(), icon: const Ico(Far.plus), label: Text(tw('Тапсырма беру', 'Дать задачу'))),
+      if (l.isEmpty) EmptyBox(Fal.tasks, tw('Бүгінге тапсырма жоқ', 'На сегодня задач нет')),
       for (final t in l) ...[
         const SizedBox(height: 10),
         Card(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(t['done'] == true ? Icons.check_circle : Icons.radio_button_unchecked, color: t['done'] == true ? kGreen : Colors.black38),
+              Ico(t['done'] == true ? Far.checkCircle : Far.circle, color: t['done'] == true ? kGreen : kMuted),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${t['title']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  Text('${t['title']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                   Text(
                       [
                         '${t['who']}'.isEmpty ? tw('Бәріне', 'Всем') : '${t['who']}',
@@ -186,14 +220,14 @@ class _TeamScreenState extends State<TeamScreen> {
                         if (t['rep'] == 'w') tw('апта сайын', 'каждую неделю'),
                         if ('${t['till']}'.isNotEmpty) tw('${t['till']}-ге дейін', 'до ${t['till']}'),
                       ].join(' · '),
-                      style: const TextStyle(fontSize: 13, color: Colors.black54)),
+                      style: const TextStyle(fontSize: 13, color: kMuted)),
                   if (t['done'] == true)
                     Text('${t['done_by']}, ${hm((t['done_at'] as num).toInt())}${'${t['done_note']}'.isEmpty ? '' : ' · ${t['done_note']}'}', style: const TextStyle(fontSize: 13, color: kGreen))
                   else if (t['late'] == true)
-                    Text(tw('Мерзімі өтті', 'Срок прошёл'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _stClr['miss'])),
+                    Text(tw('Мерзімі өтті', 'Срок прошёл'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _stClr['miss'])),
                 ]),
               ),
-              IconButton(onPressed: () => _del(t), icon: const Icon(Icons.close, size: 20, color: Colors.black45), tooltip: tw('Алып тастау', 'Убрать')),
+              IconButton(onPressed: () => _del(t), icon: const Ico(Far.times, size: 20, color: kMuted), tooltip: tw('Алып тастау', 'Убрать')),
             ]),
           ),
         ),
@@ -266,7 +300,7 @@ class _TaskFormState extends State<_TaskForm> {
         Expanded(
           child: OutlinedButton.icon(
             style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
-            icon: const Icon(Icons.calendar_month_outlined, size: 20),
+            icon: const Ico(Far.calendarAlt, size: 20),
             label: Text(dmy(_day)),
             onPressed: () async {
               final min = DateTime.parse('${widget.d['day']}');
@@ -279,7 +313,7 @@ class _TaskFormState extends State<_TaskForm> {
         Expanded(
           child: OutlinedButton.icon(
             style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
-            icon: const Icon(Icons.schedule, size: 20),
+            icon: const Ico(Far.clock, size: 20),
             label: Text(_till.isEmpty ? tw('Уақытсыз', 'Без времени') : tw('$_till-ге дейін', 'до $_till')),
             onPressed: () async {
               final t = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 18, minute: 0), builder: (c, w) => MediaQuery(data: MediaQuery.of(c).copyWith(alwaysUse24HourFormat: true), child: w!));
@@ -288,7 +322,7 @@ class _TaskFormState extends State<_TaskForm> {
           ),
         ),
       ]),
-      if (_err != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_err!, style: const TextStyle(color: Color(0xFFC93A3A)))),
+      if (_err != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_err!, style: const TextStyle(color: kRed))),
       const SizedBox(height: 16),
       FilledButton(onPressed: _busy || _who == null || _title.text.trim().isEmpty ? null : _save, child: Text(tw('Беру', 'Дать'))),
     ]);
