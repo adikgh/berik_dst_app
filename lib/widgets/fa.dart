@@ -61,6 +61,7 @@ abstract final class Fal {
 /// Орташа: беттердегі батырмалар
 abstract final class Far {
   static const angleDoubleRight = IconData(0xf101, fontFamily: 'FaRegular');
+  static const angleDoubleUp = IconData(0xf102, fontFamily: 'FaRegular');
   static const backpack = IconData(0xf5d4, fontFamily: 'FaRegular');
   static const bell = IconData(0xf0f3, fontFamily: 'FaRegular');
   static const building = IconData(0xf1ad, fontFamily: 'FaRegular');

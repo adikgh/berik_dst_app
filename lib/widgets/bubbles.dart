@@ -15,9 +15,12 @@ class Bubbles extends StatefulWidget {
   /// Шардың биіктігі, экран үлесімен
   final double at;
 
-  /// Іс жүріп жатқанда көпіршіктер жылдамдайды
-  final bool fast;
-  const Bubbles({super.key, required this.text, this.at = .54, this.fast = false});
+  /// 0..1: саусақ қаншалықты тартты. Соған қарай бұлдыр көпіршіктер көріне бастайды
+  final Animation<double> pull;
+
+  /// 0..1: ашылу. Үлкен шар бүкіл экраннан ортаға жиналады, соның артынан бәрі айқындалады
+  final Animation<double> open;
+  const Bubbles({super.key, required this.text, required this.pull, required this.open, this.at = .5});
 
   @override
   State<Bubbles> createState() => BubblesState();
@@ -27,9 +30,6 @@ class BubblesState extends State<Bubbles> with SingleTickerProviderStateMixin {
   static const _count = 28;
   static const ballR = 50.0;
 
-  /// Ашылғандағы көрініс: үлкен шар бүкіл экраннан ортаға жиналады, соның артынан бәрі айқындалады
-  static const intro = 1.5;
-
   static ui.Image? _sharp, _soft;
   final _rnd = Random();
   final _frame = ValueNotifier(0);
@@ -38,7 +38,6 @@ class BubblesState extends State<Bubbles> with SingleTickerProviderStateMixin {
   late final Ticker _ticker = createTicker(_step);
   Duration _last = Duration.zero;
   double _time = 0;
-  double _speed = 1;
   Size _size = Size.zero;
 
   @override
@@ -56,7 +55,6 @@ class BubblesState extends State<Bubbles> with SingleTickerProviderStateMixin {
     // Телефонда қозғалыс өшірулі болса, көпіршіктер орнында тұрады
     final still = MediaQuery.disableAnimationsOf(context);
     if (still) {
-      _time = 9;
       _ticker.stop();
     } else if (!_ticker.isActive) {
       _last = Duration.zero;
@@ -78,10 +76,9 @@ class BubblesState extends State<Bubbles> with SingleTickerProviderStateMixin {
     _last = now;
     if (_sharp == null || _size.isEmpty) return;
     _time += dt;
-    _speed += ((widget.fast ? 3.2 : 1) - _speed) * min(1, dt * 3);
     final drag = exp(-2.0 * dt);
     for (final b in _all) {
-      b.p += dt / b.life * _speed;
+      b.p += dt / b.life;
       b.off += b.vel * dt;
       b.vel *= drag;
       if (b.p >= 1) b.reset(_rnd, _rnd.nextInt(1000));
@@ -92,12 +89,12 @@ class BubblesState extends State<Bubbles> with SingleTickerProviderStateMixin {
       d.vel *= drag;
     }
     _drops.removeWhere((d) => d.age > d.life);
-    _frame.value++;
+    if (widget.pull.value > 0) _frame.value++;
   }
 
   /// Саусақ жүрген жерден көпіршіктер қашады, артында ұсақтары қалады
   void push(Offset at, Offset delta) {
-    if (_time < intro * .6) return;
+    if (widget.open.value < .7) return;
     for (final b in _all) {
       final v = b.pos(_mid, _size) - at;
       final d = max(v.distance, 1.0), reach = 70 + b.radius;
@@ -241,17 +238,19 @@ class _Drop {
 class _Paint extends CustomPainter {
   final BubblesState s;
   final String text;
-  _Paint(this.s, this.text) : super(repaint: s._frame);
+  _Paint(this.s, this.text) : super(repaint: Listenable.merge([s._frame, s.widget.pull, s.widget.open]));
 
   @override
   void paint(Canvas canvas, Size size) {
     final sharp = BubblesState._sharp, soft = BubblesState._soft;
-    if (sharp == null || soft == null) return;
+    final fade = Curves.easeOut.transform(s.widget.pull.value.clamp(0, 1));
+    if (sharp == null || soft == null || fade == 0) return;
     canvas.clipRect(Offset.zero & size);
     final mid = s._mid;
-    final k = Curves.easeInOutCubic.transform((s._time / BubblesState.intro).clamp(0, 1));
-    final ring = size.longestSide * .72 * (1 - k) + BubblesState.ballR * k;
-    final fade = (s._time / .35).clamp(0.0, 1.0);
+    final k = Curves.easeInOutCubic.transform(s.widget.open.value);
+    final ring = size.longestSide * .74 * (1 - k) + BubblesState.ballR * k;
+    // Тартып жатқанда бұлдырлығы азая береді
+    final haze = 1 - .35 * s.widget.pull.value.clamp(0.0, 1.0);
 
     void draw(ui.Image img, int cell, Offset o, double r, double a) {
       if (a <= .01) return;
@@ -262,14 +261,12 @@ class _Paint extends CustomPainter {
 
     for (final b in List.of(s._all)..sort((a, c) => a.radius.compareTo(c.radius))) {
       final o = b.pos(mid, size), r = b.radius;
-      final a = fade * (b.p / .07).clamp(0.0, 1.0) * ((1 - b.p) / .12).clamp(0.0, 1.0) *
-          // Астыңғы батырмалардың тұсында көмескіленеді
-          (1 - .8 * ((o.dy - size.height + 200) / 90).clamp(0.0, 1.0));
+      final a = fade * (b.p / .07).clamp(0.0, 1.0) * ((1 - b.p) / .12).clamp(0.0, 1.0);
       // Шардың ішінде қалғаны әлі бұлдыр, тым жақындағаны да бұлдырайды
       var blur = b.big > 60 ? ((b.p - .72) / .16).clamp(0.0, 1.0) : 0.0;
       if (k < 1) blur = max(blur, ((ring - (o - mid).distance) / 40).clamp(0.0, 1.0));
       if (blur < 1) draw(sharp, b.cell, o, r, a * (blur > 0 ? 1 - blur * blur : 1));
-      if (blur > 0) draw(soft, b.cell, o, r * (1 + blur * .06), a * (.35 + .65 * blur) * (blur < .02 ? 0 : 1));
+      if (blur > 0) draw(soft, b.cell, o, r * (1 + blur * .55 * haze), a * (.35 + .65 * blur) * (blur < .02 ? 0 : 1) * (1 - .2 * blur));
     }
     final dot = Paint()..style = PaintingStyle.stroke..strokeWidth = 1;
     for (final d in s._drops) {
@@ -278,11 +275,13 @@ class _Paint extends CustomPainter {
     }
 
     // Ортадағы шар
+    if (k > 0) {
     canvas.drawCircle(mid, ring, Paint()..shader = ui.Gradient.radial(mid, ring, [Color.fromRGBO(40, 8, 24, .34 * k), Color.fromRGBO(70, 14, 30, .42 * k), Color.fromRGBO(255, 214, 196, .10 + .22 * k)], const [0, .72, 1]));
-    BubblesState.rim(canvas, mid, ring, 5 - 3 * k, s._time * .5, (1 - k * .35) * fade);
-    if (k > .55) {
+    BubblesState.rim(canvas, mid, ring, 5 - 3 * k, s._time * .5, (1 - k * .35) * (k * 6).clamp(0.0, 1.0));
+    }
+    {
       final t = TextPainter(
-        text: TextSpan(text: text, style: TextStyle(fontFamily: 'Nunito', fontSize: 27, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha: (k - .55) / .45), fontFeatures: const [ui.FontFeature.tabularFigures()])),
+        text: TextSpan(text: text, style: TextStyle(fontFamily: 'StartSans', fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -.4, color: Colors.white.withValues(alpha: fade), fontFeatures: const [ui.FontFeature.tabularFigures()])),
         textDirection: TextDirection.ltr,
       )..layout();
       t.paint(canvas, mid - Offset(t.width / 2, t.height / 2));
