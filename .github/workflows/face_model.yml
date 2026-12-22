@@ -1,0 +1,49 @@
+# Бет тану моделін (SFace) CoreML-ге айналдырып, iOS-тағы FaceEngine.swift-ті LFW суреттерімен тексереді.
+# Модель репода жоқ болса ғана жасалып, сол branch-ке commit болады.
+name: face-model
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['tools/face_model/**', 'ios/Runner/FaceEngine.swift', '.github/workflows/face_model.yml']
+  workflow_dispatch:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Модельді айналдыру
+        run: |
+          if [ ! -d ios/Runner/SFace.mlpackage ]; then
+            pip install -q coremltools==8.3.0 "torch==2.2.2" torchvision==0.17.2 "numpy<2" onnx==1.16.2 onnxruntime==1.19.2 onnx2torch==1.5.15
+            curl -fsSL -o sface.onnx https://github.com/opencv/opencv_zoo/raw/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx
+            ls -l sface.onnx; shasum -a 256 sface.onnx
+            python tools/face_model/convert.py sface.onnx ios/Runner/SFace.mlpackage
+          fi
+          du -sh ios/Runner/SFace.mlpackage
+      - name: Нақты суреттермен тексеру
+        run: |
+          curl -fsSL -o lfw.tgz https://ndownloader.figshare.com/files/5976018
+          curl -fsSL -o pairs.txt https://ndownloader.figshare.com/files/5976006
+          mkdir lfw_all && tar xzf lfw.tgz -C lfw_all
+          xcrun coremlc compile ios/Runner/SFace.mlpackage .
+          swiftc -O -o facetest ios/Runner/FaceEngine.swift tools/face_model/main.swift
+          ./facetest SFace.mlmodelc lfw_all/lfw pairs.txt 1000
+      - name: Модельді репоға қосу
+        run: |
+          git add ios/Runner/SFace.mlpackage
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "SFace бет тану моделі (CoreML, OpenCV Zoo, Apache-2.0)"
+          git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" || true
