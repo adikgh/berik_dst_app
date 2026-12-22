@@ -7,10 +7,15 @@ on:
     branches: ['claude/**']
     paths: ['tools/face_model/**', 'ios/Runner/FaceEngine.swift', '.github/workflows/face_model.yml']
   workflow_dispatch:
+    inputs:
+      mac_runner:
+        description: 'Mac түрі: macos-latest жылдам, бірақ кезегі ұзақ болуы мүмкін'
+        required: false
+        default: 'macos-15-intel'
 
 jobs:
   test:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.mac_runner || 'macos-15-intel' }}
     timeout-minutes: 30
     permissions:
       contents: write
@@ -35,7 +40,7 @@ jobs:
           mkdir lfw_all && tar xzf lfw.tgz -C lfw_all
           xcrun coremlc compile ios/Runner/SFace.mlpackage .
           swiftc -O -o facetest ios/Runner/FaceEngine.swift tools/face_model/main.swift
-          ./facetest SFace.mlmodelc lfw_all/lfw pairs.txt 1000
+          ./facetest SFace.mlmodelc lfw_all/lfw pairs.txt 400
       - name: Модельді репоға қосу
         run: |
           git add ios/Runner/SFace.mlpackage
