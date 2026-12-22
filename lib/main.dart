@@ -67,7 +67,21 @@ class DstApp extends StatelessWidget {
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),
+      // Бос жерді басса не тізімді сырғытса, пернетақта жабылады (iPhone-ның сан пернетақтасында жабатын батырма жоқ)
+      scrollBehavior: const _Scroll(),
+      builder: (context, child) => GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        excludeFromSemantics: true,
+        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+        child: child,
+      ),
       home: Api.i.token == null ? const LoginScreen() : const HomeScreen(),
     );
   }
+}
+
+class _Scroll extends MaterialScrollBehavior {
+  const _Scroll();
+  @override
+  ScrollViewKeyboardDismissBehavior getKeyboardDismissBehavior(BuildContext context) => ScrollViewKeyboardDismissBehavior.onDrag;
 }

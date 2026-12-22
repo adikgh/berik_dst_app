@@ -15,9 +15,18 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _phone = TextEditingController();
   final _pass = TextEditingController();
+  final _passF = FocusNode();
   bool _hide = true;
   bool _busy = false;
   String? _err;
+
+  @override
+  void dispose() {
+    _phone.dispose();
+    _pass.dispose();
+    _passF.dispose();
+    super.dispose();
+  }
 
   Future<void> _login() async {
     final ph = phone10(_phone.text);
@@ -68,11 +77,19 @@ class _LoginScreenState extends State<LoginScreen> {
                     controller: _phone,
                     keyboardType: TextInputType.phone,
                     inputFormatters: [PhoneMask()],
+                    // iPhone-ның сан пернетақтасында «Келесі» жоқ: нөмір толғанда құпиясөзге өзі өтеді
+                    onChanged: (v) {
+                      if (phone10(v).length == 10 && _pass.text.isEmpty) _passF.requestFocus();
+                    },
                     decoration: const InputDecoration(prefixIcon: Icon(Icons.phone_iphone), hintText: '8 (700) 000-00-00'),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: _pass,
+                    focusNode: _passF,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    textInputAction: TextInputAction.go,
                     obscureText: _hide,
                     onSubmitted: (_) => _login(),
                     decoration: InputDecoration(

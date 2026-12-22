@@ -42,6 +42,7 @@ class _CouriersScreenState extends State<CouriersScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(c == null ? tw('Курьер қосу', 'Добавить курьера') : tw('Курьерді өзгерту', 'Изменить курьера')),
+        scrollable: true,
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(controller: n, decoration: InputDecoration(labelText: tw('Аты', 'Имя'))),
           const SizedBox(height: 10),

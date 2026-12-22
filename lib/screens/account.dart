@@ -35,7 +35,8 @@ class _AccountScreenState extends State<AccountScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tw('Құпиясөзді өзгерту', 'Сменить пароль')),
-        content: TextField(controller: c, decoration: InputDecoration(hintText: tw('Жаңа құпиясөз', 'Новый пароль'))),
+        scrollable: true,
+        content: TextField(controller: c, autofocus: true, autocorrect: false, enableSuggestions: false, decoration: InputDecoration(hintText: tw('Жаңа құпиясөз', 'Новый пароль'))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tw('Болдырмау', 'Отмена'))),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tw('Сақтау', 'Сохранить'))),
