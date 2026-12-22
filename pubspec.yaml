@@ -1,7 +1,7 @@
 name: berik_dst
 description: 'Berik POS: жұмысшылар программасы'
 publish_to: 'none'
-version: 1.3.2+9
+version: 1.3.3+10
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -23,6 +23,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/img/bubbles.webp
     - assets/
   fonts:
     # Вебтегі қаріп. Ол жақта 400, 500, 600 ғана бар, одан қалыңы жоқ: 700 бен 800 де SemiBold болып көрінеді
@@ -33,6 +34,9 @@ flutter:
           weight: 500
         - asset: assets/fonts/Nunito_600SemiBold.ttf
           weight: 600
+    # «Жұмысты бастау» бетіндегі сәлемдесу (OFL)
+    - family: BerikSerif
+      fonts: [{asset: assets/fonts/BerikSerif_500MediumItalic.ttf, style: italic, weight: 500}]
     # tools/fonts.sh жүктейді
     - family: FaLight
       fonts: [{asset: assets/fa/fa-light-300.ttf}]
