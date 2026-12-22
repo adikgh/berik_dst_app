@@ -7,7 +7,7 @@ import '../t.dart';
 import '../widgets/glass_bar.dart';
 import '../widgets/order_card.dart';
 import '../widgets/ui.dart';
-import 'work.dart';
+import '../widgets/fa.dart';
 
 /// Директордың басты беті: сатылым, пайда, төлем түрлері (админдегі Статистиканың қысқасы)
 class StatScreen extends StatefulWidget {
@@ -109,7 +109,7 @@ class _StatScreenState extends State<StatScreen> {
   Widget build(BuildContext context) {
     final d = _d;
     return Scaffold(
-      appBar: AppBar(title: Text(tw('Статистика', 'Статистика'), style: const TextStyle(fontWeight: FontWeight.w800)), actions: const [ShiftChip()]),
+      appBar: AppBar(title: Text(tw('Статистика', 'Статистика'))),
       body: d == null
           ? Center(child: _err == null ? const CircularProgressIndicator() : RetryBox(_err!, _load))
           : RefreshIndicator(
@@ -122,12 +122,12 @@ class _StatScreenState extends State<StatScreen> {
                 }),
                 const SizedBox(height: 6),
                 Row(children: [
-                  IconButton(onPressed: () => _go(-1), icon: const Icon(Icons.chevron_left), tooltip: tw('Алдыңғы', 'Назад')),
-                  Expanded(child: TextButton(onPressed: _pick, child: Text(_title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF1C1F1D))))),
-                  IconButton(onPressed: d['cur'] == true ? null : () => _go(1), icon: const Icon(Icons.chevron_right), tooltip: tw('Келесі', 'Вперёд')),
+                  IconButton(onPressed: () => _go(-1), icon: const Ico(Far.chevronLeft), tooltip: tw('Алдыңғы', 'Назад')),
+                  Expanded(child: TextButton(onPressed: _pick, child: Text(_title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xFF1C1F1D))))),
+                  IconButton(onPressed: d['cur'] == true ? null : () => _go(1), icon: const Ico(Far.chevronRight), tooltip: tw('Келесі', 'Вперёд')),
                 ]),
                 const SizedBox(height: 6),
-                if (_err != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(errText(_err!), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFC93A3A)))),
+                if (_err != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(errText(_err!), textAlign: TextAlign.center, style: const TextStyle(color: kRed))),
                 AnimatedOpacity(
                   opacity: _busy ? .5 : 1,
                   duration: const Duration(milliseconds: 150),
@@ -143,61 +143,61 @@ class _StatScreenState extends State<StatScreen> {
     final prev = (d['prev'] as Map)['sum'] as num;
     final net = d['net'] as Map<String, dynamic>?;
     final pct = prev > 0 ? ((sum - prev) / prev * 100).round() : null;
+    Widget two(Widget a, Widget b) => Padding(padding: const EdgeInsets.only(top: 10), child: Row(children: [Expanded(child: a), const SizedBox(width: 10), Expanded(child: b)]));
     return [
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(tw('Сатылым', 'Продажи'), style: const TextStyle(color: Colors.black54)),
-            const SizedBox(height: 2),
-            FittedBox(child: Text(money(sum), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, height: 1.15))),
-            if (pct != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(tw('${pct > 0 ? '+' : ''}$pct%, алдыңғысы ${money(prev)}', '${pct > 0 ? '+' : ''}$pct%, раньше ${money(prev)}'),
-                    style: TextStyle(fontWeight: FontWeight.w600, color: pct < 0 ? const Color(0xFFC93A3A) : const Color(0xFF08794B))),
-              ),
-            const SizedBox(height: 16),
-            Row(children: [_kpi('${d['n']}', tw('тапсырыс', 'заказов')), _kpi(money(d['avg'] as num), tw('орташа чек', 'средний чек')), _kpi('${d['off']}', tw('бас тарту', 'отказов'))]),
-          ]),
-        ),
-      ),
-      if (net != null) ...[
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(children: [
-              _line(tw('Айналым', 'Оборот'), money(net['sales'] as num)),
-              _line(tw('Шығын', 'Расходы'), money(net['cost'] as num)),
-              const Divider(height: 18, color: Color(0xFFEDEFEC)),
-              _line(tw('Таза пайда', 'Чистая прибыль'), money(net['net'] as num), bold: true, color: (net['net'] as num) < 0 ? const Color(0xFFC93A3A) : const Color(0xFF08794B)),
-              if (net['filled'] != true)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(tw('ОПиУ-да шығын толық жазылмаған', 'Расходы в ОПиУ заполнены не полностью'), style: const TextStyle(fontSize: 13, color: Colors.black54)),
-                ),
+      // «Жалпы сумма» вебтегідей жасыл карта
+      Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(color: kGreen, borderRadius: BorderRadius.circular(16)),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tw('Жалпы сумма', 'Общая сумма'), style: const TextStyle(fontSize: 15, color: Color(0xE6FFFFFF))),
+              FittedBox(child: Text(money(sum), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, height: 1.2, color: Colors.white))),
+              if (pct != null)
+                Text(tw('${pct > 0 ? '+' : ''}$pct%, алдыңғысы ${money(prev)}', '${pct > 0 ? '+' : ''}$pct%, раньше ${money(prev)}'), style: const TextStyle(fontSize: 14, color: Colors.white)),
             ]),
           ),
-        ),
+          const Ico(Fal.wallet, size: 26, color: Color(0xCCFFFFFF)),
+        ]),
+      ),
+      two(_kpi(Fal.receipt, tw('Тапсырыс', 'Заказы'), '${d['n']}'), _kpi(Fal.shoppingBasket, tw('Орташа чек', 'Средний чек'), money(d['avg'] as num))),
+      if (net == null)
+        two(_kpi(Fal.ban, tw('Бас тарту', 'Отказы'), '${d['off']}'), const SizedBox.shrink())
+      else ...[
+        two(_kpi(Fal.ban, tw('Бас тарту', 'Отказы'), '${d['off']}'), _kpi(Fal.syncAlt, tw('Айналым', 'Оборот'), money(net['sales'] as num))),
+        two(_kpi(Fal.coins, tw('Шығын', 'Расходы'), money(net['cost'] as num)),
+            _kpi(Fal.chartLine, tw('Таза пайда', 'Чистая прибыль'), money(net['net'] as num), color: (net['net'] as num) < 0 ? kRed : kGreenInk)),
+        if (net['filled'] != true)
+          Padding(
+            padding: const EdgeInsets.only(top: 8, left: 4),
+            child: Text(tw('ОПиУ-да шығын толық жазылмаған', 'Расходы в ОПиУ заполнены не полностью'), style: const TextStyle(fontSize: 13, color: kMuted)),
+          ),
       ],
       _list(tw('Тапсырыс түрлері', 'Типы заказов'), [for (final t in d['types'] as List) ('${t['name']} · ${t['n']}', t['s'] as num)]),
       _list(tw('Төлем', 'Оплата'), [for (final p in d['pays'] as List) ('${p['name']}', p['s'] as num)]),
     ];
   }
 
-  Widget _kpi(String v, String k) => Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          FittedBox(child: Text(v, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
-          Text(k, style: const TextStyle(fontSize: 12, color: Colors.black54)),
-        ]),
+  Widget _kpi(IconData i, String k, String v, {Color? color}) => Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text(k, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, color: kMuted))),
+              Ico(i, size: 16, color: kGreenH),
+            ]),
+            const SizedBox(height: 4),
+            FittedBox(child: Text(v, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: color))),
+          ]),
+        ),
       );
 
-  Widget _line(String k, String v, {bool bold = false, Color? color}) => Padding(
+  Widget _line(String k, String v) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(children: [
-          Expanded(child: Text(k, style: TextStyle(fontSize: 15, fontWeight: bold ? FontWeight.w700 : FontWeight.w400))),
-          Text(v, style: TextStyle(fontSize: bold ? 20 : 15, fontWeight: bold ? FontWeight.w800 : FontWeight.w600, color: color)),
+          Expanded(child: Text(k, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w400))),
+          Text(v, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
         ]),
       );
 
@@ -210,13 +210,13 @@ class _StatScreenState extends State<StatScreen> {
         child: Padding(
           padding: const EdgeInsets.all(18),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
             for (final x in l) ...[
               _line(x.$1, money(x.$2)),
               ClipRRect(
                 borderRadius: BorderRadius.circular(3),
-                child: LinearProgressIndicator(value: (x.$2 / max).clamp(0, 1).toDouble(), minHeight: 5, color: kGreen, backgroundColor: const Color(0xFFEDEFEC)),
+                child: LinearProgressIndicator(value: (x.$2 / max).clamp(0, 1).toDouble(), minHeight: 5, color: kGreen, backgroundColor: kLine),
               ),
               const SizedBox(height: 6),
             ],

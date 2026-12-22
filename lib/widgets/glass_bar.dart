@@ -6,16 +6,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../main.dart';
+import 'fa.dart';
+import 'ui.dart';
 
 class BarItem {
   final String label;
   final IconData icon;
-  final IconData active;
-
-  /// iOS-тың өз белгішесі (SF Symbols)
-  final String symbol;
   final int badge;
-  const BarItem(this.label, this.icon, this.active, this.symbol, [this.badge = 0]);
+  const BarItem(this.label, this.icon, [this.badge = 0]);
 }
 
 /// Төменгі шыны мәзір. iOS 26-да жүйенің өз мәзірі (Liquid Glass, ios/Runner/GlassBar.swift),
@@ -36,19 +34,25 @@ class GlassBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottom = MediaQuery.viewPaddingOf(context).bottom;
     if (native) return SizedBox(height: 50 + bottom, child: _NativeBar(items: items, index: index, onTap: onTap, mini: mini));
-    return AnimatedScale(
-      scale: mini ? .8 : 1,
-      duration: const Duration(milliseconds: 320),
-      curve: Curves.easeOutCubic,
-      alignment: Alignment.bottomCenter,
-      child: _bar(bottom),
+    // Вебтегідей (berik_mobile.css): кішірейгенде енсіз, жазуы жоқ, тек белгілері қалады
+    return Padding(
+      padding: EdgeInsets.fromLTRB(14, 0, 14, bottom > 0 ? bottom - 6 : 12),
+      child: LayoutBuilder(builder: (_, box) => Align(
+        alignment: Alignment.bottomCenter,
+        heightFactor: 1,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutCubic,
+          width: (box.maxWidth > 460 ? 460 : box.maxWidth) * (mini ? .68 : 1),
+          height: mini ? 46 : 64,
+          child: _bar(),
+        ),
+      )),
     );
   }
 
-  Widget _bar(double bottom) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, bottom > 0 ? bottom - 6 : 12),
-      child: DecoratedBox(
+  Widget _bar() {
+    return DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(32),
           boxShadow: const [BoxShadow(color: Color(0x24000000), blurRadius: 28, offset: Offset(0, 8))],
@@ -58,7 +62,6 @@ class GlassBar extends StatelessWidget {
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
             child: Container(
-              height: 64,
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(32),
@@ -85,14 +88,13 @@ class GlassBar extends StatelessWidget {
             ),
           ),
         ),
-      ),
     );
   }
 
   Widget _item(int i) {
     final t = items[i];
     final on = i == index;
-    final c = on ? const Color(0xFF08794B) : const Color(0xFF1C1F1D);
+    final c = on ? kGreenInk : kInk;
     return Semantics(
       button: true,
       selected: on,
@@ -103,14 +105,15 @@ class GlassBar extends StatelessWidget {
           onTap(i);
         },
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Badge(isLabelVisible: t.badge > 0, label: Text('${t.badge}'), child: Icon(on ? t.active : t.icon, size: 25, color: c)),
-          const SizedBox(height: 2),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(t.label, maxLines: 1, style: TextStyle(fontSize: 11, height: 1.2, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: c)),
-            ),
+          Badge(isLabelVisible: t.badge > 0, backgroundColor: const Color(0xFFE74C3C), offset: const Offset(10, -5), label: Text('${t.badge}'), child: Ico(t.icon, size: 21, color: c)),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 260),
+            child: mini
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.fromLTRB(3, 5, 3, 0),
+                    child: FittedBox(fit: BoxFit.scaleDown, child: Text(t.label, maxLines: 1, style: TextStyle(fontSize: 11, height: 1.27, fontWeight: on ? FontWeight.w600 : FontWeight.w500, color: c))),
+                  ),
           ),
         ]),
       ),
@@ -134,7 +137,7 @@ class _NativeBarState extends State<_NativeBar> {
 
   Map<String, dynamic> get _data => {
         'items': [
-          for (final t in widget.items) {'title': t.label, 'symbol': t.symbol, 'badge': t.badge}
+          for (final t in widget.items) {'title': t.label, 'icon': t.icon.codePoint, 'badge': t.badge}
         ],
         'index': widget.index,
         'tint': kGreen.toARGB32(),

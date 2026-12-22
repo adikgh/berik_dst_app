@@ -5,9 +5,10 @@ import '../native.dart';
 import '../notify.dart';
 import '../shift.dart';
 import '../t.dart';
+import '../widgets/fa.dart';
 import '../widgets/glass_bar.dart';
 import '../widgets/ui.dart';
-import 'account.dart';
+import 'more.dart';
 import 'all_orders.dart';
 import 'courier.dart';
 import 'kitchen.dart';
@@ -27,23 +28,26 @@ class Section {
 }
 
 final sections = <Section>[
-  Section('delivery', Icons.directions_car_outlined, () => tw('Жеткізу', 'Доставка'), [
+  Section('delivery', Fal.car, () => tw('Жеткізу', 'Доставка'), [
     ('new', () => tw('Жаңа', 'Новые')),
     ('road', () => tw('Жолда', 'В пути')),
     ('history', () => tw('Аяқталған', 'Завершённые')),
   ]),
-  Section('yourself', Icons.directions_walk, () => tw('Өзімен', 'Собой'), [
+  Section('yourself', Fal.walking, () => tw('Өзімен', 'Собой'), [
     ('myself', () => tw('Жаңа', 'Новые')),
     ('myself_yes', () => tw('Тапсырылған', 'Выданные')),
   ]),
-  Section('service', Icons.backpack_outlined, () => tw('Сервис', 'Сервис'), [
+  Section('coffee', Fal.utensils, () => tw('Кафе', 'Кафе'), [
+    ('coffee', () => tw('Кафе', 'Кафе')),
+  ]),
+  Section('service', Fal.backpack, () => tw('Сервис', 'Сервис'), [
     ('service', () => tw('Жаңа', 'Новые')),
     ('service_yes', () => tw('Берілген', 'Выданные')),
   ]),
-  Section('coffee', Icons.restaurant_outlined, () => tw('Кафе', 'Кафе'), [
-    ('coffee', () => tw('Кафе', 'Кафе')),
-  ]),
 ];
+
+/// Мәзір батырмасы мен оның беті
+typedef Entry = (BarItem, Widget Function());
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -52,11 +56,14 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   Map<String, dynamic>? _me;
   Object? _err;
   int _idx = 0;
   final _mini = ValueNotifier(false);
+
+  /// «Тағы» терезесі: 0 жабық, 1 ашық
+  late final _more = AnimationController(vsync: this, duration: const Duration(milliseconds: 280));
 
   @override
   void initState() {
@@ -74,6 +81,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     Shift.i.removeListener(_onPoll);
     Shift.i.stop();
     _mini.dispose();
+    _more.dispose();
     super.dispose();
   }
 
@@ -101,26 +109,47 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// Директордан бет те, локация да сұралмайды
   bool get _att => _me?['att'] != false;
 
-  (BarItem, Widget Function()) _sec(String s) {
+  Entry _sec(String s) {
     final c = Notifier.i.counts;
     final key = ValueKey('$s-${Api.i.lang}');
     switch (s) {
       case 'stat':
-        return (BarItem(tw('Статистика', 'Статистика'), Icons.bar_chart_outlined, Icons.bar_chart, 'chart.bar.fill'), () => StatScreen(key: key));
+        return (BarItem(tw('Аналитика', 'Аналитика'), Fal.chartPie), () => StatScreen(key: key));
       case 'team':
-        return (BarItem(tw('Команда', 'Команда'), Icons.groups_outlined, Icons.groups, 'person.2.fill'), () => TeamScreen(key: key));
+        return (BarItem(tw('Команда', 'Команда'), Fal.users), () => TeamScreen(key: key));
       case 'tasks':
-        return (BarItem(tw('Тапсырма', 'Задачи'), Icons.checklist_outlined, Icons.checklist, 'checklist', Shift.i.tasksLeft), () => TasksScreen(key: key));
+        return (BarItem(tw('Тапсырма', 'Задачи'), Fal.tasks, Shift.i.tasksLeft), () => TasksScreen(key: key));
       case 'orders':
-        return (BarItem(tw('Тапсырыстар', 'Заказы'), Icons.receipt_long_outlined, Icons.receipt_long, 'list.bullet.rectangle.fill', c['orders'] ?? 0), () => AllOrdersScreen(key: key));
+        return (BarItem(tw('Тапсырыстар', 'Заказы'), Fal.receipt, c['orders'] ?? 0), () => AllOrdersScreen(key: key));
       case 'kitchen':
-        return (BarItem(tw('Кухня', 'Кухня'), Icons.soup_kitchen_outlined, Icons.soup_kitchen, 'flame.fill', c['kitchen'] ?? 0), () => KitchenScreen(key: key));
+        return (BarItem(tw('Кухня', 'Кухня'), Fal.fire, c['kitchen'] ?? 0), () => KitchenScreen(key: key));
+      case 'queue':
+        return (BarItem(tw('Кезекте', 'В очереди'), Fal.fire, c['kitchen'] ?? 0), () => KitchenScreen(key: key, only: 'queue'));
+      case 'ready':
+        return (BarItem(tw('Дайын', 'Готово'), Fal.checkCircle), () => KitchenScreen(key: key, only: 'ready'));
       case 'courier':
-        return (BarItem(tw('Жеткізу', 'Доставка'), Icons.two_wheeler_outlined, Icons.two_wheeler, 'bicycle', c['courier'] ?? 0), () => CourierScreen(key: key));
-      default:
+        return (BarItem(tw('Жаңа', 'Новые'), Fal.listOl, c['courier'] ?? 0), () => CourierScreen(key: key));
+      case 'courier_done':
+        return (BarItem(tw('Тапсырылған', 'Доставлены'), Fal.clipboardListCheck), () => CourierScreen(key: key, history: true));
+      case 'dist':
         final n = ['new', 'myself', 'service', 'coffee'].fold(0, (a, k) => a + (c[k] ?? 0));
-        return (BarItem(tw('Раздача', 'Раздача'), Icons.shopping_bag_outlined, Icons.shopping_bag, 'bag.fill', n), () => RazdachaScreen(key: key, types: _types));
+        return (BarItem(tw('Раздача', 'Раздача'), Fal.conciergeBell, n), () => RazdachaScreen(key: key, types: _types));
+      default: // Раздача адамында әр тапсырыс түрі бөлек тұрады
+        final t = sections.firstWhere((x) => x.key == s);
+        return (BarItem(t.title(), t.icon, c[_sortOf[s]] ?? 0), () => OrdersSection(key: key, section: t));
     }
+  }
+
+  /// Бір ғана бөлімі бар адамға соның ішкі беттері тікелей мәзірге шығады, вебтегідей:
+  /// Раздача: Жеткізу, Өзімен, Кафе; Кухня: Кезекте, Дайын; Курьер: Жаңа, Тапсырылған
+  List<String> _split(List<String> l) {
+    if (l.length != 1) return l;
+    return switch (l.first) {
+      'dist' => [for (final s in sections) if (_types.contains(s.key)) s.key],
+      'kitchen' => ['queue', 'ready'],
+      'courier' => ['courier', 'courier_done'],
+      _ => l,
+    };
   }
 
   void _onPoll() {
@@ -176,36 +205,49 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     // Мәзірде ең көбі 4 батырма: алғашқы 3 бөлім осында, қалғаны «Тағы» ішінде. Реті лауазымға қарай серверден келеді.
     // Тапсырма «Тағы» ішінде тұрады, тек басқа бөлімі жоқ адамда ғана мәзірге шығады
-    final keys = _secs.where((s) => s != 'tasks').toList();
+    final keys = _split(_secs.where((s) => s != 'tasks').toList());
     final task = _secs.contains('tasks') ? _sec('tasks') : null;
     final secs = keys.isEmpty && task != null ? [task] : [for (final s in keys) _sec(s)];
-    final more = secs.skip(3).toList();
-    final inMore = keys.isEmpty ? null : task;
-    final tabs = <(BarItem, Widget)>[
-      for (final s in secs.take(3)) (s.$1, s.$2()),
-      (
-        BarItem(tw('Тағы', 'Ещё'), Icons.more_horiz, Icons.more_horiz, 'ellipsis', more.fold(inMore?.$1.badge ?? 0, (a, s) => a + s.$1.badge)),
-        AccountScreen(me: _me!, onLang: _load, dist: _types.isNotEmpty, att: _att, more: more, task: inMore),
-      ),
-    ];
+    final tabs = secs.take(3).toList();
+    final more = [...secs.skip(3), if (keys.isNotEmpty && task != null) task];
     if (_idx >= tabs.length) _idx = 0;
-    return Scaffold(
-      extendBody: true,
-      body: NotificationListener<ScrollNotification>(
+    final items = [for (final t in tabs) t.$1, BarItem(tw('Тағы', 'Ещё'), Fal.bars, more.fold(0, (a, s) => a + s.$1.badge))];
+    return AnimatedBuilder(
+      animation: _more,
+      builder: (_, pages) {
+        final open = _more.value > 0 && _more.status != AnimationStatus.reverse;
+        return PopScope(
+          canPop: _more.value == 0,
+          onPopInvokedWithResult: (_, __) => _more.reverse(),
+          child: Scaffold(
+            extendBody: true,
+            body: Stack(children: [
+              pages!,
+              if (_more.value > 0) MoreSheet(_more, me: _me!, more: more, dist: _types.isNotEmpty && _secs.contains('dist'), att: _att, onLang: _load),
+            ]),
+            bottomNavigationBar: ValueListenableBuilder<bool>(
+              valueListenable: _mini,
+              builder: (_, mini, __) => GlassBar(
+                items: items,
+                index: open ? tabs.length : _idx,
+                mini: mini,
+                onTap: (i) {
+                  _mini.value = false;
+                  if (i == tabs.length) {
+                    open ? _more.reverse() : _more.forward();
+                    return;
+                  }
+                  _more.reverse();
+                  setState(() => _idx = i);
+                },
+              ),
+            ),
+          ),
+        );
+      },
+      child: NotificationListener<ScrollNotification>(
         onNotification: _onScroll,
-        child: IndexedStack(index: _idx, children: [for (final t in tabs) t.$2]),
-      ),
-      bottomNavigationBar: ValueListenableBuilder<bool>(
-        valueListenable: _mini,
-        builder: (_, mini, __) => GlassBar(
-          items: [for (final t in tabs) t.$1],
-          index: _idx,
-          mini: mini,
-          onTap: (i) {
-            _mini.value = false;
-            setState(() => _idx = i);
-          },
-        ),
+        child: IndexedStack(index: _idx, children: [for (final t in tabs) t.$2()]),
       ),
     );
   }
@@ -232,7 +274,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 }
 
-/// Раздача бөлімі: жоғарыда тапсырыс түрін ауыстырғыш
+/// Тапсырыс түрі → серверден келетін санауыш
+const _sortOf = {'delivery': 'new', 'yourself': 'myself', 'service': 'service', 'coffee': 'coffee'};
+
+/// Раздача бөлімі (Директор, Админ, Менеджер): бір бетте барлық тапсырыс түрі
 class RazdachaScreen extends StatefulWidget {
   final List<String> types;
   const RazdachaScreen({super.key, required this.types});
@@ -242,19 +287,31 @@ class RazdachaScreen extends StatefulWidget {
 }
 
 class _RazdachaScreenState extends State<RazdachaScreen> {
-  static const _sortOf = {'delivery': 'new', 'yourself': 'myself', 'service': 'service', 'coffee': 'coffee'};
   int _idx = 0;
-
-  Widget _switch(List<Section> secs) {
-    if (secs.length == 1) return Text(secs.first.title(), style: const TextStyle(fontWeight: FontWeight.w800));
-    final cnt = Notifier.i.counts;
-    return SubMenu([for (final s in secs) (s.title(), cnt[_sortOf[s.key]] ?? 0)], _idx, (i) => setState(() => _idx = i));
-  }
+  final _seen = {0};
 
   @override
   Widget build(BuildContext context) {
     final secs = sections.where((s) => widget.types.contains(s.key)).toList();
     if (_idx >= secs.length) _idx = 0;
-    return IndexedStack(index: _idx, children: [for (final s in secs) OrdersSection(key: ValueKey(s.key), section: s, title: _switch(secs))]);
+    final cnt = Notifier.i.counts;
+    return Scaffold(
+      appBar: AppBar(title: Text(tw('Раздача', 'Раздача'))),
+      body: Column(children: [
+        if (secs.length > 1)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            child: SubMenu([for (final s in secs) (s.title(), cnt[_sortOf[s.key]] ?? 0)], _idx, (i) => setState(() {
+                  _idx = i;
+                  _seen.add(i);
+                })),
+          ),
+        Expanded(
+          child: IndexedStack(index: _idx, children: [
+            for (var i = 0; i < secs.length; i++) _seen.contains(i) ? OrdersSection(key: ValueKey(secs[i].key), section: secs[i], bar: false) : const SizedBox.shrink(),
+          ]),
+        ),
+      ]),
+    );
   }
 }

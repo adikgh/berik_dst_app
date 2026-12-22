@@ -180,11 +180,12 @@
 			$people = att::people($company);
 			foreach ($people as $uid => $p) {
 				if (!$see($p['pos'])) continue;
-				$x = ['id' => $uid, 'name' => $p['name'], 'role' => w_role(@$rs[$p['pos']]['name'], $p['sys']), 'st' => 'none', 'in' => 0, 'out' => 0, 'min' => 0, 'late' => 0, 'away' => 0, 'away_n' => 0, 'why' => []];
+				$x = ['id' => $uid, 'name' => $p['name'], 'role' => w_role(@$rs[$p['pos']]['name'], $p['sys']), 'st' => 'none', 'in' => 0, 'out' => 0, 'min' => 0, 'late' => 0, 'away' => 0, 'away_n' => 0, 'why' => [], 'outs' => []];
 				foreach ($rows[$uid] ?? [] as $i => $r) {
 					$w = att::away($r, $evs[(int)$r['id']] ?? []);
 					if (!$i) { $x['in'] = strtotime($r['in_dt']); $x['late'] = att::late($company, $r); }
 					$x['out'] = $r['out_dt'] ? strtotime($r['out_dt']) : 0; $x['min'] += att::mins($r); $x['away'] += $w['min']; $x['away_n'] += $w['n'];
+					foreach ($w['outs'] as $o) $x['outs'][] = ['from' => $o['from'], 'to' => $o['to']];
 					foreach ($w['why'] as $k => $v) $x['why'][$k] = ($x['why'][$k] ?? 0) + $v[0];
 					$x['st'] = $r['out_dt'] ? 'out' : (att::miss($r) ? 'miss' : ($w['now'] ? 'away' : 'on'));
 				}
@@ -203,5 +204,5 @@
 					'late' => att::task_late($t, $day), 'done' => (bool)$t['d_uid'], 'done_by' => $t['d_uid'] ? user_name($t['d_uid']) : '', 'done_at' => $t['d_dt'] ? strtotime($t['d_dt']) : 0, 'done_note' => (string)$t['d_note']];
 			}
 			$gr = []; foreach (zpay::w_pos_on($company) as $k => $r) if ($see($k)) $gr[] = ['k' => $k, 'name' => w_role($r[0], 0)];
-			out(['ok' => true, 'day' => $day, 'cnt' => $n, 'people' => $l, 'tasks' => $ts, 'groups' => $gr, 'all' => $can === true]);
+			out(['ok' => true, 'now' => time(), 'day' => $day, 'cnt' => $n, 'people' => $l, 'tasks' => $ts, 'groups' => $gr, 'all' => $can === true]);
 	}

@@ -13,7 +13,9 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>«Келдім» басқанда жұмыс орнында екеніңізді тексеру үшін.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Смена кезінде жұмыс аймағынан шыққан және қайта кірген уақытты белгілеу үшін. Сменадан тыс уақытта ештеңе жазылмайды.</string>
+	<string>Смена кезінде жұмыс орнынан шыққан және қайтқан уақытыңыз жазылады, оны жұмыс беруші көреді. Қайда жүргеніңіз жазылмайды, сменадан тыс уақытта бақылау жоқ.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Смена кезінде орныңыздан тұрып шыққаныңызды дәл әрі батареяны үнемдеп байқау үшін. Шыққан, қайтқан уақытыңызды жұмыс беруші көреді, қадамыңыз бен жүрген жеріңіз жазылмайды.</string>
 	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
 	<dict>
 		<key>checkin</key>

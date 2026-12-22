@@ -89,9 +89,7 @@ class Shift extends ChangeNotifier {
       final p = await Native.config(
           places: watch || !on ? places : const [],
           shift: watch && on,
-          quiet: queue,
           near: track && on,
-          away: shift?['away_now'] == true,
           server: Api.i.server,
           token: Api.i.token!,
           lang: Api.i.lang);

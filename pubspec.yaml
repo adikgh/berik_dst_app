@@ -1,7 +1,7 @@
 name: berik_dst
 description: 'Berik POS: жұмысшылар программасы'
 publish_to: 'none'
-version: 1.3.0+7
+version: 1.3.1+8
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -24,6 +24,20 @@ flutter:
   uses-material-design: true
   assets:
     - assets/
+  fonts:
+    # Вебтегі қаріп. Ол жақта 400, 500, 600 ғана бар, одан қалыңы жоқ: 700 бен 800 де SemiBold болып көрінеді
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito_400Regular.ttf
+        - asset: assets/fonts/Nunito_500Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Nunito_600SemiBold.ttf
+          weight: 600
+    # tools/fonts.sh жүктейді
+    - family: FaLight
+      fonts: [{asset: assets/fa/fa-light-300.ttf}]
+    - family: FaRegular
+      fonts: [{asset: assets/fa/fa-regular-400.ttf}]
 
 flutter_launcher_icons:
   android: true

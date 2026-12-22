@@ -7,6 +7,7 @@ import 'screens/home.dart';
 import 'screens/login.dart';
 import 'shift.dart';
 import 'widgets/glass_bar.dart';
+import 'widgets/ui.dart';
 
 const kGreen = Color(0xFF0EA768);
 
@@ -43,8 +44,8 @@ class DstApp extends StatelessWidget {
       surfaceContainerLow: Colors.white,
       surfaceContainer: Colors.white,
       surfaceContainerHigh: Colors.white,
-      surfaceContainerHighest: const Color(0xFFF1F1EF),
-      secondaryContainer: const Color(0xFFE3F4EC),
+      surfaceContainerHighest: kPill,
+      secondaryContainer: kGreenBg,
     );
     return MaterialApp(
       title: 'Berik POS',
@@ -53,23 +54,39 @@ class DstApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: scheme,
         useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF4F6F8),
+        fontFamily: 'Nunito',
+        iconTheme: const IconThemeData(size: 20, color: kInk),
+        scaffoldBackgroundColor: kBg,
         appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.white,
-          surfaceTintColor: Colors.white,
+          backgroundColor: kBg,
+          surfaceTintColor: kBg,
+          scrolledUnderElevation: 0,
           elevation: 0,
           centerTitle: false,
+          toolbarHeight: 60,
+          titleTextStyle: TextStyle(fontFamily: 'Nunito', fontSize: 26, fontWeight: FontWeight.w600, color: kInk),
         ),
         cardTheme: CardThemeData(
           color: Colors.white,
           surfaceTintColor: Colors.white,
           elevation: 0,
           margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kLine)),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(0, 48),
+            backgroundColor: Colors.white,
+            foregroundColor: kInk,
+            side: const BorderSide(color: kLine),
+            textStyle: const TextStyle(fontFamily: 'Nunito', fontSize: 15, fontWeight: FontWeight.w600),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
         ),
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
             minimumSize: const Size(0, 48),
+            textStyle: const TextStyle(fontFamily: 'Nunito', fontSize: 15, fontWeight: FontWeight.w600),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
         ),
@@ -78,6 +95,7 @@ class DstApp extends StatelessWidget {
           filled: true,
           fillColor: Colors.white,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kLine)),
         ),
       ),
       // Бос жерді басса не тізімді сырғытса, пернетақта жабылады (iPhone-ның сан пернетақтасында жабатын батырма жоқ)

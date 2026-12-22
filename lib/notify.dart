@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
 import 't.dart';
@@ -22,10 +23,18 @@ class Notifier {
   final _listeners = <void Function()>[];
   bool _busy = false;
 
+  /// Жаңа тапсырыс дыбысы өшірулі ме (Кухня бетіндегі батырма)
+  bool mute = false;
+  Future<void> setMute(bool v) async {
+    mute = v;
+    await (await SharedPreferences.getInstance()).setBool('mute', v);
+  }
+
   void addListener(void Function() f) => _listeners.add(f);
   void removeListener(void Function() f) => _listeners.remove(f);
 
   Future<void> init() async {
+    mute = (await SharedPreferences.getInstance()).getBool('mute') ?? false;
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     const ios = DarwinInitializationSettings(
       requestAlertPermission: true,
@@ -76,20 +85,20 @@ class Notifier {
   }
 
   Future<void> _show() async {
-    const android = AndroidNotificationDetails(
-      'new_orders',
+    final android = AndroidNotificationDetails(
+      mute ? 'new_orders_mute' : 'new_orders',
       'Жаңа тапсырыстар',
       channelDescription: 'Жаңа тапсырыс түскенде',
       importance: Importance.max,
       priority: Priority.high,
-      playSound: true,
+      playSound: !mute,
     );
-    const ios = DarwinNotificationDetails(presentAlert: true, presentSound: true, presentBanner: true);
+    final ios = DarwinNotificationDetails(presentAlert: true, presentSound: !mute, presentBanner: true);
     await _plugin.show(
       1,
       tw('Жаңа тапсырыс', 'Новый заказ'),
       tw('Программаны ашып қараңыз', 'Откройте программу'),
-      const NotificationDetails(android: android, iOS: ios),
+      NotificationDetails(android: android, iOS: ios),
     );
   }
 }

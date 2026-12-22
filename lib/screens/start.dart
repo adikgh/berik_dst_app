@@ -8,6 +8,7 @@ import '../shift.dart';
 import '../shift_actions.dart';
 import '../t.dart';
 import '../widgets/ui.dart';
+import '../widgets/fa.dart';
 
 const _wdKz = ['Дүйсенбі', 'Сейсенбі', 'Сәрсенбі', 'Бейсенбі', 'Жұма', 'Сенбі', 'Жексенбі'];
 const _wdRu = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
@@ -63,9 +64,9 @@ class _StartScreenState extends State<StartScreen> with ShiftActions {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('${d['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                        Text('${d['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
                         Text(['${d['role']}', '${(widget.me['company'] as Map)['name']}'].where((x) => x.isNotEmpty).join(' · '),
-                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF6B726D))),
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted)),
                       ]),
                     ),
                   ]),
@@ -73,12 +74,12 @@ class _StartScreenState extends State<StartScreen> with ShiftActions {
                     padding: const EdgeInsets.symmetric(vertical: 32),
                     child: Column(children: [
                       Text('${n.hour.toString().padLeft(2, '0')}:${n.minute.toString().padLeft(2, '0')}',
-                          style: const TextStyle(fontSize: 84, fontWeight: FontWeight.w800, height: 1, letterSpacing: -2, color: kInk, fontFeatures: [FontFeature.tabularFigures()])),
+                          style: const TextStyle(fontSize: 84, fontWeight: FontWeight.w600, height: 1, letterSpacing: -2, color: kInk, fontFeatures: [FontFeature.tabularFigures()])),
                       const SizedBox(height: 10),
-                      Text('${(ru ? _wdRu : _wdKz)[n.weekday - 1]}, ${n.day} ${(ru ? _mRu : _mKz)[n.month - 1]}', style: const TextStyle(fontSize: 17, color: Color(0xFF6B726D))),
+                      Text('${(ru ? _wdRu : _wdKz)[n.weekday - 1]}, ${n.day} ${(ru ? _mRu : _mKz)[n.month - 1]}', style: const TextStyle(fontSize: 17, color: kMuted)),
                       const SizedBox(height: 28),
-                      if (names.isNotEmpty) _line(Icons.place_outlined, names),
-                      if (start.isNotEmpty) _line(Icons.schedule, tw('Смена $start-де басталады', 'Смена с $start')),
+                      if (names.isNotEmpty) _line(Far.mapMarkerAlt, names),
+                      if (start.isNotEmpty) _line(Far.clock, tw('Смена $start-де басталады', 'Смена с $start')),
                     ]),
                   ),
                   Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -92,15 +93,15 @@ class _StartScreenState extends State<StartScreen> with ShiftActions {
                       FilledButton.icon(
                         style: FilledButton.styleFrom(minimumSize: const Size(0, 64), shape: const StadiumBorder()),
                         onPressed: step == null ? enroll : null,
-                        icon: step == null ? const Icon(Icons.face) : const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5)),
-                        label: Text(step ?? tw('Бетімді тіркеу', 'Зарегистрировать лицо'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                        icon: step == null ? const Ico(Far.smile) : const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5)),
+                        label: Text(step ?? tw('Бетімді тіркеу', 'Зарегистрировать лицо'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                       )
                     else
-                      SwipeButton(text: tw('Жұмысты бастау', 'Начать работу'), icon: Icons.login, step: step, onDone: Native.supported && names.isNotEmpty ? () => mark(true) : null),
+                      SwipeButton(text: tw('Жұмысты бастау', 'Начать работу'), icon: Far.signIn, step: step, onDone: Native.supported && names.isNotEmpty ? () => mark(true) : null),
                     const SizedBox(height: 10),
                     Center(
                       child: TextButton(
-                        style: TextButton.styleFrom(foregroundColor: const Color(0xFF6B726D), minimumSize: const Size(120, 44)),
+                        style: TextButton.styleFrom(foregroundColor: kMuted, minimumSize: const Size(120, 44)),
                         onPressed: step == null ? Shift.i.skip : null,
                         child: Text(tw('Өткізіп жіберу', 'Пропустить'), style: const TextStyle(fontSize: 14)),
                       ),
@@ -118,7 +119,7 @@ class _StartScreenState extends State<StartScreen> with ShiftActions {
   Widget _line(IconData i, String s) => Padding(
         padding: const EdgeInsets.only(top: 6),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(i, size: 18, color: const Color(0xFF6B726D)),
+          Ico(i, size: 18, color: kMuted),
           const SizedBox(width: 6),
           Flexible(child: Text(s, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15))),
         ]),

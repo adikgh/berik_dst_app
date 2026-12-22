@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../t.dart';
 import '../widgets/order_card.dart';
+import '../widgets/ui.dart';
 
 /// «Толығырақ»: тапсырыс карточкасы, толық мәлімет, статус тарихы және өзгерістер
 class OrderDetailScreen extends StatefulWidget {
@@ -16,7 +17,6 @@ class OrderDetailScreen extends StatefulWidget {
 class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Map<String, dynamic>? _o;
   Object? _err;
-  int _tab = 0;
 
   @override
   void initState() {
@@ -47,7 +47,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 const SizedBox(height: 12),
                 _box(tw('Толық мәлімет', 'Полная информация'), _info(o)),
                 const SizedBox(height: 12),
-                _box(tw('Тарих', 'История'), _history(o)),
+                _box(tw('Тарих', 'История'), OrderHistory(o)),
               ]),
             ),
     );
@@ -57,7 +57,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(h, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            Text(h.toUpperCase(), style: const TextStyle(fontSize: 13, letterSpacing: .4, fontWeight: FontWeight.w600, color: kMuted)),
             const SizedBox(height: 10),
             child,
           ]),
@@ -82,47 +82,64 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SizedBox(width: 120, child: Text('${r.$1}:', style: const TextStyle(color: Colors.black54))),
+              SizedBox(width: 120, child: Text('${r.$1}:', style: const TextStyle(color: kMuted))),
               Expanded(child: Text(r.$2, style: const TextStyle(fontWeight: FontWeight.w600))),
             ]),
           ),
       if (ph.length == 10) ...[
         const SizedBox(height: 10),
-        Row(children: [
-          Expanded(
-            child: FilledButton.icon(
-              onPressed: () => openUrl('tel:8$ph'),
-              icon: const Icon(Icons.call),
-              label: Text(tw('Қоңырау', 'Звонок')),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF25D366)),
-              onPressed: () => openUrl('https://wa.me/7$ph'),
-              icon: const Icon(Icons.chat),
-              label: const Text('WhatsApp'),
-            ),
-          ),
-        ]),
+        CallRow(ph),
       ],
     ]);
   }
 
-  Widget _history(Map<String, dynamic> o) {
+  String _dt(String s) => s.isEmpty ? '' : '${_hm(s)} ${_d(s)}';
+}
+
+DateTime? _p(String s) => DateTime.tryParse(s.replaceFirst(' ', 'T'));
+String _two(int n) => n.toString().padLeft(2, '0');
+String _hm(String s) {
+  final d = _p(s);
+  return d == null ? s : '${_two(d.hour)}:${_two(d.minute)}';
+}
+
+String _d(String s) {
+  final d = _p(s);
+  return d == null ? '' : '${_two(d.day)}.${_two(d.month)}.${d.year}';
+}
+
+/// Тізімдегі сағат белгішесі: статус тарихы астынан ашылады
+Future<void> showHistory(BuildContext context, int id, String number) => showSheet<void>(
+      context,
+      (_) => SheetBox(title: '${tw('Тарих', 'История')} $number', children: [
+        FutureBuilder<Map<String, dynamic>>(
+          future: Api.i.get('order', {'id': '$id'}),
+          builder: (_, s) => s.hasData
+              ? OrderHistory(s.data!['order'] as Map<String, dynamic>)
+              : SizedBox(height: 160, child: Center(child: s.hasError ? Text(errText(s.error!)) : const CircularProgressIndicator())),
+        ),
+      ]),
+    );
+
+/// Статус тарихы мен өзгерістер
+class OrderHistory extends StatefulWidget {
+  final Map<String, dynamic> o;
+  const OrderHistory(this.o, {super.key});
+
+  @override
+  State<OrderHistory> createState() => _OrderHistoryState();
+}
+
+class _OrderHistoryState extends State<OrderHistory> {
+  int _tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final o = widget.o;
     final rows = List<Map<String, dynamic>>.from(o['history'] as List? ?? []);
     final ch = List<Map<String, dynamic>>.from(o['changes'] as List? ?? []);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SegmentedButton<int>(
-        showSelectedIcon: false,
-        segments: [
-          ButtonSegment(value: 0, label: Text(tw('Статус', 'Статус'))),
-          ButtonSegment(value: 1, label: Text('${tw('Өзгерістер', 'Изменения')}${ch.isEmpty ? '' : ' (${ch.length})'}')),
-        ],
-        selected: {_tab},
-        onSelectionChanged: (s) => setState(() => _tab = s.first),
-      ),
+      SubMenu([(tw('Статус', 'Статус'), 0), (tw('Өзгерістер', 'Изменения'), ch.length)], _tab, (i) => setState(() => _tab = i), gray: true),
       const SizedBox(height: 12),
       if (_tab == 0) ...[
         for (var i = 0; i < rows.length; i++) _stRow(rows[i], i == rows.length - 1),
@@ -132,7 +149,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       ] else if (ch.isEmpty)
         Padding(
           padding: const EdgeInsets.all(12),
-          child: Text(tw('Әзірге өзгеріс жоқ', 'Изменений пока нет'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.black45)),
+          child: Text(tw('Әзірге өзгеріс жоқ', 'Изменений пока нет'), textAlign: TextAlign.center, style: const TextStyle(color: kMuted)),
         )
       else
         for (final c in ch) _chRow(c),
@@ -170,15 +187,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               Expanded(
                 child: Text('${r['name']}',
                     style: TextStyle(
-                      fontWeight: cur ? FontWeight.w800 : FontWeight.w500,
-                      color: on ? Colors.black87 : Colors.black38,
+                      fontWeight: cur ? FontWeight.w600 : FontWeight.w500,
+                      color: on ? kInk : kMuted,
                       decoration: skip ? TextDecoration.lineThrough : null,
                     )),
               ),
               if ('${r['dt']}'.isNotEmpty)
                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Text(_hm('${r['dt']}'), style: const TextStyle(fontWeight: FontWeight.w800)),
-                  Text(_d('${r['dt']}'), style: const TextStyle(fontSize: 11, color: Colors.black45)),
+                  Text(_hm('${r['dt']}'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                  Text(_d('${r['dt']}'), style: const TextStyle(fontSize: 11, color: kMuted)),
                 ]),
             ]),
           ),
@@ -195,8 +212,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       decoration: BoxDecoration(color: const Color(0xFFF4F6F8), borderRadius: BorderRadius.circular(10)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: Text('${c['field']}', style: const TextStyle(fontWeight: FontWeight.w800))),
-          Text('${c['meta']}', style: const TextStyle(fontSize: 11, color: Colors.black45)),
+          Expanded(child: Text('${c['field']}', style: const TextStyle(fontWeight: FontWeight.w600))),
+          Text('${c['meta']}', style: const TextStyle(fontSize: 11, color: kMuted)),
         ]),
         const SizedBox(height: 4),
         Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -204,8 +221,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             Text('${parts[i]['t']}',
                 style: TextStyle(
                   decoration: parts[i]['k'] == 'old' ? TextDecoration.lineThrough : null,
-                  color: parts[i]['k'] == 'old' ? Colors.black45 : Colors.black87,
-                  fontWeight: parts[i]['k'] == 'new' ? FontWeight.w800 : FontWeight.w500,
+                  color: parts[i]['k'] == 'old' ? kMuted : kInk,
+                  fontWeight: parts[i]['k'] == 'new' ? FontWeight.w600 : FontWeight.w500,
                 )),
           ],
         ]),
@@ -216,22 +233,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Widget _kv(String k, String v) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(children: [
-          Expanded(child: Text(k, style: const TextStyle(color: Colors.black54))),
-          Text(v, style: const TextStyle(fontWeight: FontWeight.w700)),
+          Expanded(child: Text(k, style: const TextStyle(color: kMuted))),
+          Text(v, style: const TextStyle(fontWeight: FontWeight.w600)),
         ]),
       );
-
-  DateTime? _p(String s) => DateTime.tryParse(s.replaceFirst(' ', 'T'));
-  String _two(int n) => n.toString().padLeft(2, '0');
-  String _hm(String s) {
-    final d = _p(s);
-    return d == null ? s : '${_two(d.hour)}:${_two(d.minute)}';
-  }
-
-  String _d(String s) {
-    final d = _p(s);
-    return d == null ? '' : '${_two(d.day)}.${_two(d.month)}.${d.year}';
-  }
 
   String _dt(String s) => s.isEmpty ? '' : '${_hm(s)} ${_d(s)}';
 }

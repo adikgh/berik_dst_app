@@ -21,7 +21,6 @@ import UserNotifications
     guard response.notification.request.identifier.hasPrefix("att_") else {
       return super.userNotificationCenter(center, didReceive: response, withCompletionHandler: done)
     }
-    GeoMon.shared.answered(response.actionIdentifier, sent: response.notification.date)
     done()
   }
 

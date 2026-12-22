@@ -6,8 +6,8 @@ import '../t.dart';
 import '../widgets/glass_bar.dart';
 import '../widgets/order_card.dart';
 import '../widgets/ui.dart';
-import 'work.dart';
 import 'order_detail.dart';
+import '../widgets/fa.dart';
 
 /// Тапсырыстар: бүгінгі бәрі, іздеу мен сүзгі. Тек қарау.
 class AllOrdersScreen extends StatefulWidget {
@@ -66,7 +66,7 @@ class _AllOrdersScreenState extends State<AllOrdersScreen> {
         ? _f == 2 || (o['closed'] == true) == (_f == 1)
         : '${o['number']}'.toLowerCase().contains(q) || (dq.isNotEmpty && '${o['phone']}'.contains(dq)) || '${o['address']}'.toLowerCase().contains(q)).toList();
     return Scaffold(
-      appBar: AppBar(title: Text(tw('Тапсырыстар', 'Заказы'), style: const TextStyle(fontWeight: FontWeight.w800)), actions: const [ShiftChip()]),
+      appBar: AppBar(title: Text(tw('Тапсырыстар', 'Заказы'))),
       body: _list == null
           ? Center(child: _err == null ? const CircularProgressIndicator() : RetryBox(_err!, _load))
           : Column(children: [
@@ -74,7 +74,7 @@ class _AllOrdersScreenState extends State<AllOrdersScreen> {
                 padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                 child: TextField(
                   onChanged: (v) => setState(() => _q = v),
-                  decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: tw('Нөмірі, телефон не мекенжай', 'Номер, телефон или адрес'), isDense: true),
+                  decoration: InputDecoration(prefixIcon: const Ico(Far.search, size: 17, color: kMuted), hintText: tw('Нөмірі, телефон не мекенжай', 'Номер, телефон или адрес'), isDense: true),
                 ),
               ),
               if (q.isEmpty)
@@ -90,7 +90,7 @@ class _AllOrdersScreenState extends State<AllOrdersScreen> {
                 child: RefreshIndicator(
                   onRefresh: _load,
                   child: l.isEmpty
-                      ? EmptyBox(Icons.receipt_long_outlined, q.isEmpty ? tw('Тапсырыс жоқ', 'Заказов нет') : tw('Табылмады', 'Не найдено'))
+                      ? ListView(padding: listPad(context), children: [EmptyBox(Fal.receipt, q.isEmpty ? tw('Тапсырыс жоқ', 'Заказов нет') : tw('Табылмады', 'Не найдено'))])
                       : ListView.separated(
                           padding: listPad(context),
                           itemCount: l.length,
@@ -115,19 +115,19 @@ class _AllOrdersScreenState extends State<AllOrdersScreen> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                  Text('${o['number']}', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+                  Text('${o['number']}', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
                   Tag('${o['status_name']}', hexColor(o['status_color'])),
-                  if ('${o['preorder']}'.isNotEmpty) Tag('${o['preorder']}', const Color(0xFF9A5B00)),
+                  if ('${o['preorder']}'.isNotEmpty) Tag('${o['preorder']}', kAmber),
                 ]),
                 const SizedBox(height: 4),
-                Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.black54)),
+                Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted)),
               ]),
             ),
             const SizedBox(width: 10),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text('${o['time']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text('${o['time']}', style: const TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),
-              Text(money(o['total'] as num), style: const TextStyle(fontWeight: FontWeight.w800)),
+              Text(money(o['total'] as num), style: const TextStyle(fontWeight: FontWeight.w600)),
             ]),
           ]),
         ),

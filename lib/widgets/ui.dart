@@ -5,45 +5,60 @@ import '../api.dart';
 import '../main.dart';
 import '../t.dart';
 import 'order_card.dart';
+import 'fa.dart';
 
+/// Түстер веб-админканікі: assets/css/berik_admin.css (--bp-*)
+const kBg = Color(0xFFF6F7F5);
+const kLine = Color(0xFFE6E8E4);
+const kPill = Color(0xFFF1F3F0);
 const kInk = Color(0xFF1C1F1D);
-const kRed = Color(0xFFC93A3A);
+const kText2 = Color(0xFF545A56);
+const kMuted = Color(0xFF767C78);
+const kGreenH = Color(0xFF0C8F59);
+const kGreenInk = Color(0xFF08794B);
+const kGreenBg = Color(0xFFE3F5EC);
+const kRed = Color(0xFFDC2626);
+const kRedBg = Color(0xFFFDECED);
 const kAmber = Color(0xFF9A5B00);
+const kBlue = Color(0xFF1F75A8);
 
-/// Беттің ішкі мәзірі: астыңғы шыны мәзірдің кіші інісі. Барлық бетте осы біреуі.
-/// [pos] берілсе, таңдау саусақпен бірге сырғиды (TabBarView).
+/// Беттің ішкі мәзірі, вебтегідей екі түрі бар: тапсырыс беттерінде сұр жолақ пен ақ белгі (dist.css .bp_tabs),
+/// қалғанында ақ жолақ пен ашық жасыл белгі (Статистикадағы Күн | Апта | Ай | Жыл).
 class SubMenu extends StatelessWidget {
   final List<(String, int)> items;
   final int index;
   final ValueChanged<int> onTap;
-  final double? pos;
-
-  /// Екінші деңгей: бір бетте екі мәзір қабаттасса, төменгісі жеңіл көрінеді
-  final bool light;
-  const SubMenu(this.items, this.index, this.onTap, {super.key, this.pos, this.light = false});
+  final bool gray;
+  const SubMenu(this.items, this.index, this.onTap, {super.key, this.gray = false});
 
   @override
   Widget build(BuildContext context) {
     final n = items.length;
-    final at = Alignment(n < 2 ? 0 : (pos ?? index) / (n - 1) * 2 - 1, 0);
-    final r = BorderRadius.circular(22);
-    final pill = FractionallySizedBox(
-      widthFactor: 1 / n,
-      heightFactor: 1,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: light ? const Color(0xFFE3F4EC) : Colors.white,
-          borderRadius: r,
-          boxShadow: light ? null : const [BoxShadow(color: Color(0x1F000000), blurRadius: 8, offset: Offset(0, 2))],
-        ),
-      ),
-    );
     return Container(
-      height: light ? 40 : 44,
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: light ? Colors.transparent : const Color(0xFFE9ECE9), borderRadius: r),
+      height: 48,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: gray ? const Color(0xFFF2F5F8) : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: gray ? null : Border.all(color: kLine),
+      ),
       child: Stack(children: [
-        pos != null ? Align(alignment: at, child: pill) : AnimatedAlign(duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic, alignment: at, child: pill),
+        AnimatedAlign(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment(n < 2 ? 0 : index / (n - 1) * 2 - 1, 0),
+          child: FractionallySizedBox(
+            widthFactor: 1 / n,
+            heightFactor: 1,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: gray ? Colors.white : kGreenBg,
+                borderRadius: BorderRadius.circular(9),
+                boxShadow: gray ? const [BoxShadow(color: Color(0x14000000), blurRadius: 3, offset: Offset(0, 1))] : null,
+              ),
+            ),
+          ),
+        ),
         Row(children: [for (var i = 0; i < n; i++) Expanded(child: _item(i))]),
       ]),
     );
@@ -67,13 +82,13 @@ class SubMenu extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(text, maxLines: 1, style: TextStyle(fontSize: 14, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: on ? const Color(0xFF08794B) : const Color(0xFF545A56))),
+                Text(text, maxLines: 1, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: on ? kGreenH : kText2)),
                 if (cnt > 0)
                   Container(
                     margin: const EdgeInsets.only(left: 5),
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                     decoration: BoxDecoration(color: on ? kGreen : const Color(0xFFCDD3CE), borderRadius: BorderRadius.circular(10)),
-                    child: Text('$cnt', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: on ? Colors.white : kInk)),
+                    child: Text('$cnt', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: on ? Colors.white : kInk)),
                   ),
               ]),
             ),
@@ -84,26 +99,61 @@ class SubMenu extends StatelessWidget {
   }
 }
 
-/// SubMenu DefaultTabController-мен: бетті сырғытса, мәзір де бірге жылжиды
-class SubTabs extends StatelessWidget implements PreferredSizeWidget {
-  final List<(String, int)> items;
-  final bool light;
-  const SubTabs(this.items, {super.key, this.light = false});
+/// Тапсырыс беттерінің басы, вебтегідей: ақ жолақ, «Тапсырыс саны», астында табтары. Тізіммен бірге жоғары кетеді
+class HeadPanel extends StatelessWidget {
+  final int count;
+  final Widget? tabs;
+
+  /// Санның қасындағы батырма (Кухнядағы дыбыс)
+  final Widget? side;
+  final List<Widget> below;
+  const HeadPanel({super.key, required this.count, this.tabs, this.side, this.below = const []});
 
   @override
-  Size get preferredSize => Size.fromHeight(light ? 48 : 56);
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+        decoration: const BoxDecoration(color: Colors.white, border: Border.symmetric(horizontal: BorderSide(color: kLine))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+              decoration: BoxDecoration(color: kGreenBg, borderRadius: BorderRadius.circular(12)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Text(tw('Тапсырыс саны', 'Кол-во заказов'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: kGreen)),
+                Text('$count', style: const TextStyle(fontSize: 22, height: 1.15, fontWeight: FontWeight.w600, color: kGreen)),
+              ]),
+            ),
+            const Spacer(),
+            if (side != null) side!,
+          ]),
+          if (tabs != null) ...[const SizedBox(height: 14), tabs!],
+          for (final w in below) ...[const SizedBox(height: 12), w],
+        ]),
+      );
+}
+
+/// Шағын төртбұрыш иконка батырма (вебтегі статус тарихы, дыбыс, қоңырау)
+class IconBtn extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  final Color bg;
+  final Color color;
+  final Color? line;
+  final double size;
+  const IconBtn(this.icon, this.label, this.onTap, {super.key, this.bg = kPill, this.color = kInk, this.line, this.size = 44});
 
   @override
-  Widget build(BuildContext context) {
-    final c = DefaultTabController.of(context);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, light ? 8 : 12),
-      child: AnimatedBuilder(
-        animation: c.animation!,
-        builder: (_, __) => SubMenu(items, c.animation!.value.round(), c.animateTo, pos: c.animation!.value, light: light),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: label,
+        child: Material(
+          color: bg,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: line == null ? BorderSide.none : BorderSide(color: line!)),
+          child: InkWell(borderRadius: BorderRadius.circular(12), onTap: onTap, child: SizedBox(width: size, height: size, child: Center(child: Ico(icon, size: 18, color: color)))),
+        ),
+      );
 }
 
 /// Оңға сырғытып орындайтын батырма: абайсызда басылмайды
@@ -183,16 +233,16 @@ class _SwipeButtonState extends State<SwipeButton> with SingleTickerProviderStat
                         ? Row(mainAxisSize: MainAxisSize.min, children: [
                             const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)),
                             const SizedBox(width: 12),
-                            Flexible(child: Text(widget.step!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white))),
+                            Flexible(child: Text(widget.step!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white))),
                           ])
                         : Opacity(
                             opacity: (1 - _c.value * 1.6).clamp(0, 1),
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                Text(widget.text, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white)),
+                                Text(widget.text, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Colors.white)),
                                 const SizedBox(width: 10),
-                                const Icon(Icons.keyboard_double_arrow_right, color: Color(0xB3FFFFFF)),
+                                const Ico(Far.angleDoubleRight, color: Color(0xB3FFFFFF)),
                               ]),
                             ),
                           ),
@@ -207,7 +257,7 @@ class _SwipeButtonState extends State<SwipeButton> with SingleTickerProviderStat
                       height: _h - 12,
                       margin: const EdgeInsets.all(6),
                       decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                      child: Icon(widget.icon, color: base, size: 28),
+                      child: Ico(widget.icon, color: base, size: 28),
                     ),
                   ),
               ]),
@@ -224,42 +274,58 @@ class Avatar extends StatelessWidget {
   final String name;
   final String img;
   final double size;
-  const Avatar(this.name, {super.key, this.img = '', this.size = 56});
+
+  /// Вебтің «Тағы» терезесіндегідей төртбұрыш
+  final bool square;
+  const Avatar(this.name, {super.key, this.img = '', this.size = 56, this.square = false});
 
   @override
   Widget build(BuildContext context) {
     final n = name.trim();
     final src = Api.i.img(img);
     final letter = Center(
-      child: Text(n.isEmpty ? '?' : n.substring(0, 1).toUpperCase(), style: TextStyle(fontSize: size * .42, fontWeight: FontWeight.w800, color: const Color(0xFF08794B))),
+      child: Text(n.isEmpty ? '?' : n.substring(0, 1).toUpperCase(), style: TextStyle(fontSize: size * .42, fontWeight: FontWeight.w600, color: kGreenInk)),
     );
     return Container(
       width: size,
       height: size,
       clipBehavior: Clip.antiAlias,
-      decoration: const BoxDecoration(color: Color(0xFFDDF2E8), shape: BoxShape.circle),
+      decoration: BoxDecoration(color: square ? kPill : kGreenBg, borderRadius: BorderRadius.circular(square ? 12 : size / 2)),
       child: src.isEmpty ? letter : Image.network(src, fit: BoxFit.cover, errorBuilder: (_, __, ___) => letter, frameBuilder: (_, w, f, s) => f == null && !s ? letter : w),
     );
   }
 }
 
 /// Астынан шығатын терезе (барлық терезе осы стильде)
-Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder) =>
-    showModalBottomSheet<T>(context: context, isScrollControlled: true, showDragHandle: true, useSafeArea: true, backgroundColor: Colors.white, builder: builder);
+Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder) => showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => Column(mainAxisSize: MainAxisSize.min, children: [const Grab(), Flexible(child: builder(ctx))]),
+    );
+
+/// Терезенің үстіндегі тұтқа
+class Grab extends StatelessWidget {
+  const Grab({super.key});
+  @override
+  Widget build(BuildContext context) => Container(width: 40, height: 5, margin: const EdgeInsets.fromLTRB(0, 10, 0, 12), decoration: BoxDecoration(color: const Color(0xFFD8DCE3), borderRadius: BorderRadius.circular(5)));
+}
 
 /// Сұрақ терезесі: жоғарғысы негізгі батырма, астындағысы бас тарту
 Future<bool> askSheet(BuildContext context, {required String title, String text = '', required String ok, String? no, bool danger = false}) async =>
     await showSheet<bool>(
       context,
       (ctx) => SheetBox(title: title, children: [
-        if (text.isNotEmpty) ...[Text(text, style: const TextStyle(fontSize: 15, height: 1.4, color: Color(0xFF545A56))), const SizedBox(height: 18)],
+        if (text.isNotEmpty) ...[Text(text, style: const TextStyle(fontSize: 15, height: 1.4, color: kText2)), const SizedBox(height: 18)],
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size(0, 52), backgroundColor: danger ? kRed : null),
           onPressed: () => Navigator.pop(ctx, true),
-          child: Text(ok, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          child: Text(ok, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         ),
         const SizedBox(height: 6),
-        TextButton(style: TextButton.styleFrom(minimumSize: const Size(0, 46), foregroundColor: const Color(0xFF545A56)), onPressed: () => Navigator.pop(ctx, false), child: Text(no ?? tw('Болдырмау', 'Отмена'))),
+        TextButton(style: TextButton.styleFrom(minimumSize: const Size(0, 46), foregroundColor: kText2), onPressed: () => Navigator.pop(ctx, false), child: Text(no ?? tw('Болдырмау', 'Отмена'))),
       ]),
     ) ??
     false;

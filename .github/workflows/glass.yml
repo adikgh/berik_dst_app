@@ -20,6 +20,7 @@ jobs:
           flutter-version: '3.47.8'
           channel: stable
           cache: true
+      - run: bash tools/fonts.sh
       - run: flutter pub get
       - run: flutter build ios --simulator --debug -t tools/glass_demo.dart
       - name: Сурет

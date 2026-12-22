@@ -9,35 +9,36 @@ import '../widgets/glass_bar.dart';
 import '../widgets/order_card.dart';
 import '../widgets/ui.dart';
 import 'home.dart';
-import 'work.dart';
+import '../widgets/fa.dart';
 
-/// Бір бөлім (Жеткізу, Өзімен, ...): жоғарыда ішкі қойындылар
-class OrdersSection extends StatelessWidget {
+/// Бір бөлім (Жеткізу, Өзімен, ...), вебтегідей: тақырып, саны, ішкі табтары
+class OrdersSection extends StatefulWidget {
   final Section section;
 
-  /// Тақырып орнындағы түр ауыстырғыш (Жеткізу | Өзімен | ...)
-  final Widget title;
-  const OrdersSection({super.key, required this.section, required this.title});
+  /// false: жоғарғы жазуды сыртқы бет өзі көрсетеді («Раздача»)
+  final bool bar;
+  const OrdersSection({super.key, required this.section, this.bar = true});
+
+  @override
+  State<OrdersSection> createState() => _OrdersSectionState();
+}
+
+class _OrdersSectionState extends State<OrdersSection> {
+  int _tab = 0;
+  final _seen = {0};
 
   @override
   Widget build(BuildContext context) {
-    final tabs = section.tabs;
-    if (tabs.length == 1) {
-      return Scaffold(
-        appBar: AppBar(title: title, actions: const [ShiftChip(small: true)]),
-        body: OrdersList(sort: tabs.first.$1),
-      );
-    }
-    return DefaultTabController(
-      length: tabs.length,
-      child: Scaffold(
-        appBar: AppBar(
-          title: title,
-          actions: const [ShiftChip(small: true)],
-          bottom: SubTabs([for (final t in tabs) (t.$2(), 0)], light: true),
-        ),
-        body: TabBarView(children: [for (final t in tabs) OrdersList(sort: t.$1)]),
-      ),
+    final tabs = widget.section.tabs;
+    final menu = tabs.length < 2
+        ? null
+        : SubMenu([for (final t in tabs) (t.$2(), 0)], _tab, (i) => setState(() {
+              _tab = i;
+              _seen.add(i);
+            }), gray: true);
+    return Scaffold(
+      appBar: widget.bar ? AppBar(title: Text(widget.section.title())) : null,
+      body: IndexedStack(index: _tab, children: [for (var i = 0; i < tabs.length; i++) _seen.contains(i) ? OrdersList(sort: tabs[i].$1, tabs: menu) : const SizedBox.shrink()]),
     );
   }
 }
@@ -55,13 +56,14 @@ class Couriers {
 
 class OrdersList extends StatefulWidget {
   final String sort;
-  const OrdersList({super.key, required this.sort});
+  final Widget? tabs;
+  const OrdersList({super.key, required this.sort, this.tabs});
 
   @override
   State<OrdersList> createState() => _OrdersListState();
 }
 
-class _OrdersListState extends State<OrdersList> with AutomaticKeepAliveClientMixin {
+class _OrdersListState extends State<OrdersList> {
   List<Map<String, dynamic>>? _orders;
   Object? _err;
   int _staff = 0;
@@ -70,9 +72,6 @@ class _OrdersListState extends State<OrdersList> with AutomaticKeepAliveClientMi
   Timer? _timer;
 
   bool get _hasFilter => widget.sort == 'road' || widget.sort == 'history';
-
-  @override
-  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -122,19 +121,16 @@ class _OrdersListState extends State<OrdersList> with AutomaticKeepAliveClientMi
       context,
       (ctx) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
-          ListTile(
-            leading: const CircleAvatar(child: Icon(Icons.groups_outlined)),
-            title: Text(tw('Барлық курьерлер', 'Все курьеры')),
-            trailing: _staff == 0 ? const Icon(Icons.check) : null,
-            onTap: () => Navigator.pop(ctx, {'id': 0, 'name': ''}),
-          ),
+          SheetRow(icon: Far.userFriends, text: tw('Барлық курьерлер', 'Все курьеры'), on: _staff == 0, check: _staff == 0, onTap: () => Navigator.pop(ctx, {'id': 0, 'name': ''})),
           for (final c in cs)
-            ListTile(
-              leading: Avatar('${c['name']}', img: '${c['img'] ?? ''}', size: 40),
-              title: Text('${c['name']}'),
-              trailing: _staff == c['id'] ? const Icon(Icons.check) : null,
+            SheetRow(
+              lead: Avatar('${c['name']}', img: '${c['img'] ?? ''}', size: 38, square: true),
+              text: '${c['name']}',
+              on: _staff == c['id'],
+              check: _staff == c['id'],
               onTap: () => Navigator.pop(ctx, c),
             ),
+          const SizedBox(height: 12),
         ]),
       ),
     );
@@ -149,59 +145,49 @@ class _OrdersListState extends State<OrdersList> with AutomaticKeepAliveClientMi
 
   @override
   Widget build(BuildContext context) {
-    super.build(context);
-    Widget body;
-    if (_orders == null && _err == null) {
-      body = const Center(child: CircularProgressIndicator());
-    } else if (_orders == null) {
-      body = ListView(children: [
-        const SizedBox(height: 120),
-        Center(child: Text(errText(_err!))),
-        Center(child: TextButton(onPressed: _load, child: Text(tw('Қайталау', 'Повторить')))),
-      ]);
-    } else if (_orders!.isEmpty) {
-      body = ListView(children: [
-        const SizedBox(height: 120),
-        const Icon(Icons.inbox_outlined, size: 56, color: Colors.black26),
-        const SizedBox(height: 8),
-        Center(child: Text(tw('Тапсырыс жоқ', 'Заказов нет'), style: const TextStyle(color: Colors.black45))),
-      ]);
-    } else {
-      body = ListView.separated(
-        padding: listPad(context),
-        itemCount: _orders!.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 12),
-        itemBuilder: (_, i) => OrderCard(order: _orders![i], sort: widget.sort, onChanged: _load),
-      );
-    }
-    return Column(children: [
-      if (_hasFilter)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-          child: Material(
-            color: _staff > 0 ? const Color(0xFFE6F6EF) : Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            child: ListTile(
-              dense: true,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              leading: const Icon(Icons.person_outline),
-              title: Text(tw('Курьер бойынша', 'По курьеру'), style: const TextStyle(fontSize: 12, color: Colors.black54)),
-              subtitle: Text(_staff > 0 ? _staffName : tw('Барлық курьерлер', 'Все курьеры'),
-                  style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.black87)),
-              trailing: const Icon(Icons.expand_more),
-              onTap: _pickFilter,
+    final l = _orders;
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(padding: EdgeInsets.only(bottom: listPad(context).bottom), children: [
+        HeadPanel(count: l?.length ?? 0, tabs: widget.tabs, below: [if (_hasFilter) _filter()]),
+        if (l == null)
+          SizedBox(height: 300, child: Center(child: _err == null ? const CircularProgressIndicator() : RetryBox(_err!, _load)))
+        else if (l.isEmpty)
+          Padding(padding: const EdgeInsets.all(12), child: EmptyBox(Fal.inbox, tw('Тапсырыс жоқ', 'Заказов нет')))
+        else
+          for (final o in l) Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: OrderCard(key: ValueKey(o['id']), order: o, sort: widget.sort, onChanged: _load)),
+      ]),
+    );
+  }
+
+  Widget _filter() {
+    final on = _staff > 0;
+    return Material(
+      color: on ? const Color(0xFFF7FBFE) : Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: on ? const Color(0xFFCFE3F0) : kLine)),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: _pickFilter,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 14, 8),
+          child: Row(children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: on ? kBlue : const Color(0xFFEEF6FB), borderRadius: BorderRadius.circular(11)),
+              child: Center(child: Ico(Far.motorcycle, size: 16, color: on ? Colors.white : kBlue)),
             ),
-          ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(tw('Курьер бойынша', 'По курьеру'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: kMuted)),
+                Text(on ? _staffName : tw('Барлық курьерлер', 'Все курьеры'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+              ]),
+            ),
+            const Ico(Far.chevronDown, size: 13, color: kMuted),
+          ]),
         ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-        child: Row(children: [
-          Text(tw('Тапсырыс', 'Заказы'), style: const TextStyle(color: Colors.black54)),
-          const SizedBox(width: 6),
-          Text('${_orders?.length ?? 0}', style: const TextStyle(fontWeight: FontWeight.w800)),
-        ]),
       ),
-      Expanded(child: RefreshIndicator(onRefresh: _load, child: body)),
-    ]);
+    );
   }
 }
