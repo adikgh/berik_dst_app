@@ -52,7 +52,8 @@ jobs:
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
-          cache: true
+          # Mac-та кэшті сақтау қадамы жарты сағаттап тұрып қалады, жүктеп алу 1-2 минут қана
+          cache: false
       - run: bash tools/fonts.sh
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign --dart-define=API_URL=$API_URL
