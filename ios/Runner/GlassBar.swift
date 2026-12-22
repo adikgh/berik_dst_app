@@ -62,10 +62,23 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
     b.items = list.enumerated().map { i, x in
       UITabBarItem(title: titles[i], image: FaIcon.image((x["icon"] as? NSNumber)?.uint16Value ?? 0), tag: i)
     }
+    fit(b)
     bar = b
     update()
     box.addSubview(b)
     if mini { b.transform = small }
+  }
+
+  /// 5 батырмада ұзын атау (басқа тілде) қиылмасын: сыймаса, барлық жазу бірдей кішірейеді
+  private func fit(_ b: UITabBar) {
+    let slot = (b.bounds.width - 44) / CGFloat(max(titles.count, 1)) - 6
+    let wide = titles.map { ($0 as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: 10, weight: .semibold)]).width }.max() ?? 0
+    guard wide > slot else { return }
+    let font = UIFont.systemFont(ofSize: max(7.5, 10 * slot / wide), weight: .medium)
+    b.items?.forEach { t in
+      t.setTitleTextAttributes([.font: font], for: .normal)
+      t.setTitleTextAttributes([.font: font], for: .selected)
+    }
   }
 
   /// Астыңғы шетіне қарай кішірейген күйі

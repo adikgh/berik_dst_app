@@ -27,7 +27,7 @@ class AccountScreen extends StatefulWidget {
 class _AccountScreenState extends State<AccountScreen> {
   Future<void> _password() async {
     final ok = await showSheet<bool>(context, (_) => const _PasswordSheet());
-    if (ok == true && mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tw('Құпиясөз ауысты', 'Пароль изменён'))));
+    if (ok == true && mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tw('Құпиясөз ауысты', 'Пароль изменён', 'Password changed', 'Parol o‘zgartirildi', 'Сырсөз алмашты'))));
   }
 
   @override
@@ -37,7 +37,7 @@ class _AccountScreenState extends State<AccountScreen> {
     final wa = '${widget.me['whatsapp'] ?? ''}';
     final name = '${u['name']}'.trim();
     return Scaffold(
-      appBar: AppBar(title: Text(tw('Аккаунт', 'Аккаунт'))),
+      appBar: AppBar(title: Text(tw('Аккаунт', 'Аккаунт', 'Account', 'Akkaunt', 'Аккаунт'))),
       body: ListView(padding: EdgeInsets.fromLTRB(16, 12, 16, 24 + MediaQuery.paddingOf(context).bottom), children: [
         _box(Row(children: [
           Avatar(name, img: '${u['img'] ?? ''}', size: 64),
@@ -52,7 +52,7 @@ class _AccountScreenState extends State<AccountScreen> {
           ),
         ])),
         _box(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _h(Far.globe, tw('Тіл', 'Язык')),
+          _h(Far.globe, tw('Тіл', 'Язык', 'Language', 'Til', 'Тил')),
           const SizedBox(height: 12),
           LangRow(() async {
             await widget.onLang();
@@ -62,11 +62,11 @@ class _AccountScreenState extends State<AccountScreen> {
         Card(
           child: Column(children: [
             if (widget.dist) ...[
-              _row(Far.motorcycle, tw('Курьерлер', 'Курьеры'), () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CouriersScreen()))),
+              _row(Far.motorcycle, tw('Курьерлер', 'Курьеры', 'Couriers', 'Kuryerlar', 'Курьерлер'), () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CouriersScreen()))),
               const Divider(height: 1, color: kLine),
             ],
-            _row(Far.key, tw('Құпиясөзді өзгерту', 'Сменить пароль'), _password),
-            if (wa.isNotEmpty) ...[const Divider(height: 1, color: kLine), _row(Far.commentAltLines, tw('Көмек (WhatsApp)', 'Помощь (WhatsApp)'), () => openUrl('https://wa.me/$wa'))],
+            _row(Far.key, tw('Құпиясөзді өзгерту', 'Сменить пароль', 'Change password', 'Parolni o‘zgartirish', 'Сырсөздү өзгөртүү'), _password),
+            if (wa.isNotEmpty) ...[const Divider(height: 1, color: kLine), _row(Far.commentAltLines, tw('Көмек (WhatsApp)', 'Помощь (WhatsApp)', 'Help (WhatsApp)', 'Yordam (WhatsApp)', 'Жардам (WhatsApp)'), () => openUrl('https://wa.me/$wa'))],
           ]),
         ),
         const SizedBox(height: 14),
@@ -81,7 +81,7 @@ class _AccountScreenState extends State<AccountScreen> {
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 const Ico(Far.signOut, size: 17, color: kRed),
                 const SizedBox(width: 10),
-                Text(tw('Шығу', 'Выйти'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: kRed)),
+                Text(tw('Шығу', 'Выйти', 'Log out', 'Chiqish', 'Чыгуу'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: kRed)),
               ]),
             ),
           ),
@@ -113,7 +113,7 @@ class _AccountScreenState extends State<AccountScreen> {
 Future<void> logout(BuildContext context, bool att) async {
   void no(String s) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s)));
   if (att && Shift.i.on) return no(errText(ApiError('on_shift')));
-    final sure = await askSheet(context, title: tw('Аккаунттан шығасыз ба?', 'Выйти из аккаунта?'), ok: tw('Шығу', 'Выйти'), danger: true);
+    final sure = await askSheet(context, title: tw('Аккаунттан шығасыз ба?', 'Выйти из аккаунта?', 'Log out of your account?', 'Akkauntdan chiqasizmi?', 'Аккаунттан чыгасызбы?'), ok: tw('Шығу', 'Выйти', 'Log out', 'Chiqish', 'Чыгуу'), danger: true);
     if (!sure) return;
     // Смена ашық па, серверден қайта сұраймыз: бастық админнен жауып қойған болуы мүмкін
     try {
@@ -158,7 +158,7 @@ class _PasswordSheetState extends State<_PasswordSheet> {
 
   Future<void> _save() async {
     final p = _c.text.trim();
-    if (p.length < _min) return setState(() => _err = tw('Кемінде $_min таңба керек', 'Нужно не менее $_min символов'));
+    if (p.length < _min) return setState(() => _err = tw('Кемінде $_min таңба керек', 'Нужно не менее $_min символов', 'At least $_min characters', 'Kamida $_min ta belgi kerak', 'Кеминде $_min белги керек'));
     setState(() {
       _busy = true;
       _err = null;
@@ -177,7 +177,7 @@ class _PasswordSheetState extends State<_PasswordSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => SheetBox(title: tw('Құпиясөзді өзгерту', 'Сменить пароль'), children: [
+  Widget build(BuildContext context) => SheetBox(title: tw('Құпиясөзді өзгерту', 'Сменить пароль', 'Change password', 'Parolni o‘zgartirish', 'Сырсөздү өзгөртүү'), children: [
         TextField(
           controller: _c,
           autofocus: true,
@@ -189,11 +189,11 @@ class _PasswordSheetState extends State<_PasswordSheet> {
           onSubmitted: (_) => _busy ? null : _save(),
           style: const TextStyle(fontSize: 17),
           decoration: InputDecoration(
-            hintText: tw('Жаңа құпиясөз', 'Новый пароль'),
+            hintText: tw('Жаңа құпиясөз', 'Новый пароль', 'New password', 'Yangi parol', 'Жаңы сырсөз'),
             errorText: _err,
-            helperText: tw('Келесі жолы осымен кіресіз', 'В следующий раз входите с ним'),
+            helperText: tw('Келесі жолы осымен кіресіз', 'В следующий раз входите с ним', 'Use it the next time you log in', 'Keyingi safar shu bilan kirasiz', 'Кийинки жолу ушуну менен киресиз'),
             suffixIcon: IconButton(
-              tooltip: _hide ? tw('Көрсету', 'Показать') : tw('Жасыру', 'Скрыть'),
+              tooltip: _hide ? tw('Көрсету', 'Показать', 'Show', 'Ko‘rsatish', 'Көрсөтүү') : tw('Жасыру', 'Скрыть', 'Hide', 'Yashirish', 'Жашыруу'),
               icon: Ico(_hide ? Far.eye : Far.eyeSlash),
               onPressed: () => setState(() => _hide = !_hide),
             ),
@@ -205,7 +205,7 @@ class _PasswordSheetState extends State<_PasswordSheet> {
           onPressed: _busy ? null : _save,
           child: _busy
               ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-              : Text(tw('Сақтау', 'Сохранить'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              : Text(tw('Сақтау', 'Сохранить', 'Save', 'Saqlash', 'Сактоо'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         ),
       ]);
 }

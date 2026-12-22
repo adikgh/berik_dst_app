@@ -87,8 +87,8 @@ class Notifier {
   Future<void> _show() async {
     final android = AndroidNotificationDetails(
       mute ? 'new_orders_mute' : 'new_orders',
-      'Жаңа тапсырыстар',
-      channelDescription: 'Жаңа тапсырыс түскенде',
+      tw('Жаңа тапсырыстар', 'Новые заказы', 'New orders', 'Yangi buyurtmalar', 'Жаңы буйрутмалар'),
+      channelDescription: tw('Жаңа тапсырыс түскенде', 'Когда приходит новый заказ', 'When a new order comes in', 'Yangi buyurtma tushganda', 'Жаңы буйрутма түшкөндө'),
       importance: Importance.max,
       priority: Priority.high,
       playSound: !mute,
@@ -96,8 +96,8 @@ class Notifier {
     final ios = DarwinNotificationDetails(presentAlert: true, presentSound: !mute, presentBanner: true);
     await _plugin.show(
       1,
-      tw('Жаңа тапсырыс', 'Новый заказ'),
-      tw('Программаны ашып қараңыз', 'Откройте программу'),
+      tw('Жаңа тапсырыс', 'Новый заказ', 'New order', 'Yangi buyurtma', 'Жаңы буйрутма'),
+      tw('Программаны ашып қараңыз', 'Откройте программу', 'Open the app to see it', 'Ilovani ochib ko‘ring', 'Программаны ачып караңыз'),
       NotificationDetails(android: android, iOS: ios),
     );
   }

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../api.dart';
 import '../native.dart';
 import '../shift.dart';
 import '../shift_actions.dart';
@@ -10,10 +9,6 @@ import '../t.dart';
 import '../widgets/ui.dart';
 import '../widgets/fa.dart';
 
-const _wdKz = ['Дүйсенбі', 'Сейсенбі', 'Сәрсенбі', 'Бейсенбі', 'Жұма', 'Сенбі', 'Жексенбі'];
-const _wdRu = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
-const _mKz = ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'];
-const _mRu = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 
 /// Кірген соң бірінші шығатын бет: тек жұмысты бастау. Мәзір жоқ, басталған не өткізілген соң қалған беттер ашылады
 class StartScreen extends StatefulWidget {
@@ -44,11 +39,10 @@ class _StartScreenState extends State<StartScreen> with ShiftActions {
     final d = Shift.i.d!;
     final u = widget.me['user'] as Map<String, dynamic>;
     final n = DateTime.now();
-    final ru = Api.i.lang == 'ru';
     final start = '${d['start']}';
     final face = '${d['face']}';
     final pl = {for (final p in Shift.i.places) '${p['name']}'}.toList();
-    final names = pl.take(2).join(', ') + (pl.length > 2 ? tw(', тағы ${pl.length - 2}', ', ещё ${pl.length - 2}') : '');
+    final names = pl.take(2).join(', ') + (pl.length > 2 ? tw(', тағы ${pl.length - 2}', ', ещё ${pl.length - 2}', ', ${pl.length - 2} more', ', yana ${pl.length - 2}', ', дагы ${pl.length - 2}') : '');
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -65,7 +59,7 @@ class _StartScreenState extends State<StartScreen> with ShiftActions {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${d['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-                        Text(['${d['role']}', '${(widget.me['company'] as Map)['name']}'].where((x) => x.isNotEmpty).join(' · '),
+                        Text([roleName(d['role']), '${(widget.me['company'] as Map)['name']}'].where((x) => x.isNotEmpty).join(' · '),
                             maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted)),
                       ]),
                     ),
@@ -76,34 +70,34 @@ class _StartScreenState extends State<StartScreen> with ShiftActions {
                       Text('${n.hour.toString().padLeft(2, '0')}:${n.minute.toString().padLeft(2, '0')}',
                           style: const TextStyle(fontSize: 84, fontWeight: FontWeight.w600, height: 1, letterSpacing: -2, color: kInk, fontFeatures: [FontFeature.tabularFigures()])),
                       const SizedBox(height: 10),
-                      Text('${(ru ? _wdRu : _wdKz)[n.weekday - 1]}, ${n.day} ${(ru ? _mRu : _mKz)[n.month - 1]}', style: const TextStyle(fontSize: 17, color: kMuted)),
+                      Text('${wdFull(n)}, ${dayMonth(n)}', style: const TextStyle(fontSize: 17, color: kMuted)),
                       const SizedBox(height: 28),
                       if (names.isNotEmpty) _line(Far.mapMarkerAlt, names),
-                      if (start.isNotEmpty) _line(Far.clock, tw('Смена $start-де басталады', 'Смена с $start')),
+                      if (start.isNotEmpty) _line(Far.clock, tw('Смена $start-де басталады', 'Смена с $start', 'Shift starts at $start', 'Smena $start da boshlanadi', 'Смена $start башталат')),
                     ]),
                   ),
                   Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     if (!Native.supported)
-                      _hint(tw('Бетпен белгілеу әзірге тек iPhone-да бар', 'Отметка по лицу пока только на iPhone'))
+                      _hint(tw('Бетпен белгілеу әзірге тек iPhone-да бар', 'Отметка по лицу пока только на iPhone', 'Face check-in works only on iPhone for now', 'Yuz bilan belgilash hozircha faqat iPhone’da bor', 'Бет менен белгилөө азырынча iPhone’до гана бар'))
                     else if (names.isEmpty)
-                      _hint(tw('Бастық жұмыс орнын әлі белгілемеген', 'Руководитель ещё не указал рабочее место'))
+                      _hint(tw('Бастық жұмыс орнын әлі белгілемеген', 'Руководитель ещё не указал рабочее место', 'The boss has not set the work place yet', 'Rahbar ish joyini hali belgilamagan', 'Жетекчи жумуш ордун али белгилей элек'))
                     else if (face == 'none')
-                      _hint(tw('Алдымен бетіңізді бір рет тіркеңіз', 'Сначала один раз зарегистрируйте лицо')),
+                      _hint(tw('Алдымен бетіңізді бір рет тіркеңіз', 'Сначала один раз зарегистрируйте лицо', 'Register your face once first', 'Avval yuzingizni bir marta ro‘yxatdan o‘tkazing', 'Адегенде бетиңизди бир жолу каттаңыз')),
                     if (Native.supported && face == 'none')
                       FilledButton.icon(
                         style: FilledButton.styleFrom(minimumSize: const Size(0, 64), shape: const StadiumBorder()),
                         onPressed: step == null ? enroll : null,
                         icon: step == null ? const Ico(Far.smile) : const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5)),
-                        label: Text(step ?? tw('Бетімді тіркеу', 'Зарегистрировать лицо'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                        label: Text(step ?? tw('Бетімді тіркеу', 'Зарегистрировать лицо', 'Register my face', 'Yuzimni ro‘yxatga olish', 'Бетимди каттоо'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                       )
                     else
-                      SwipeButton(text: tw('Жұмысты бастау', 'Начать работу'), icon: Far.signIn, step: step, onDone: Native.supported && names.isNotEmpty ? () => mark(true) : null),
+                      SwipeButton(text: tw('Жұмысты бастау', 'Начать работу', 'Start work', 'Ishni boshlash', 'Ишти баштоо'), icon: Far.signIn, step: step, onDone: Native.supported && names.isNotEmpty ? () => mark(true) : null),
                     const SizedBox(height: 10),
                     Center(
                       child: TextButton(
                         style: TextButton.styleFrom(foregroundColor: kMuted, minimumSize: const Size(120, 44)),
                         onPressed: step == null ? Shift.i.skip : null,
-                        child: Text(tw('Өткізіп жіберу', 'Пропустить'), style: const TextStyle(fontSize: 14)),
+                        child: Text(tw('Өткізіп жіберу', 'Пропустить', 'Skip', 'O‘tkazib yuborish', 'Өткөрүп жиберүү'), style: const TextStyle(fontSize: 14)),
                       ),
                     ),
                   ]),

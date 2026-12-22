@@ -3,9 +3,6 @@ name: glass
 
 on:
   workflow_dispatch:
-  push:
-    branches: ['claude/**']
-    paths: ['lib/widgets/glass_bar.dart', 'ios/Runner/GlassBar.swift', 'tools/glass_demo.dart', '.github/workflows/glass.yml']
 
 jobs:
   shot:
@@ -19,7 +16,7 @@ jobs:
         with:
           flutter-version: '3.47.8'
           channel: stable
-          cache: true
+          cache: false
       - run: bash tools/fonts.sh
       - run: flutter pub get
       - run: flutter build ios --simulator --debug -t tools/glass_demo.dart

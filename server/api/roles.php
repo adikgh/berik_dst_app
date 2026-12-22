@@ -77,6 +77,8 @@
 			if ($api_queue && !$hist) {
 				$ql = cq::all($company, $start_cdate, $end_cdate); $qu = ['total' => count(array_filter($ql, function ($x) { return $x['st'] == 'queue'; }))];
 				foreach ($ql as $x) if ($x['id'] == $user_id) $qu += ['on' => $x['on'], 'st' => $x['st'], 'pos' => $x['pos'], 'since' => $x['since']];
+				// «Кезек» беті: кім нешінші тұр, кім жолда
+				$qu['list'] = array_map(function ($x) use ($user_id) { return ['name' => $x['name'], 'st' => $x['st'], 'pos' => $x['pos'], 'since' => $x['since'], 'me' => $x['id'] == $user_id]; }, array_values(array_filter($ql, function ($x) { return $x['st'] != 'none'; })));
 			}
 			out(['ok' => true, 'day' => substr($f, 0, 10), 'orders' => $l, 'sum' => $s, 'queue' => $qu]);
 

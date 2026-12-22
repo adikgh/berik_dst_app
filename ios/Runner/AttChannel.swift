@@ -10,7 +10,7 @@ enum AttChannel {
       switch call.method {
       case "face":
         guard let top = topController() else { return result(FlutterError(code: "no_camera", message: nil, details: nil)) }
-        let camera = FaceCamera(enroll: args["enroll"] as? Bool ?? false, ru: args["lang"] as? String == "ru") { answer in
+        let camera = FaceCamera(enroll: args["enroll"] as? Bool ?? false, lang: args["lang"] as? String ?? "kz") { answer in
           switch answer {
           case .success(let data): result(data)
           case .failure(let error): result(FlutterError(code: error.code, message: nil, details: nil))

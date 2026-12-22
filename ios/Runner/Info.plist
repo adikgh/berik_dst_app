@@ -29,7 +29,15 @@
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<string>kk</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>kk</string>
+		<string>ru</string>
+		<string>en</string>
+		<string>uz</string>
+		<string>ky</string>
+	</array>
 	<key>CFBundleDisplayName</key>
 	<string>Berik POS</string>
 	<key>CFBundleExecutable</key>

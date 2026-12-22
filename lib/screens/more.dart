@@ -10,7 +10,6 @@ import 'account.dart';
 import 'couriers.dart';
 import 'home.dart';
 import 'orders.dart';
-import 'work.dart';
 
 /// «Тағы» терезесі: вебтің «Ещё» парағының дәл өзі (berik_mobile.css .bm_*): бет үстіне астынан шығады, төменгі мәзір үстінде қалады
 class MoreSheet extends StatelessWidget {
@@ -36,7 +35,7 @@ class MoreSheet extends StatelessWidget {
       Positioned.fill(
         child: Semantics(
           button: true,
-          label: tw('Жабу', 'Закрыть'),
+          label: tw('Жабу', 'Закрыть', 'Close', 'Yopish', 'Жабуу'),
           child: GestureDetector(onTap: ctl.reverse, child: ColoredBox(color: const Color(0xFF111827).withValues(alpha: .42 * v))),
         ),
       ),
@@ -77,12 +76,11 @@ class MoreSheet extends StatelessWidget {
       if (dist) ...[
         _Tile(
             Fal.ban,
-            tw('Бас тарту', 'Отказы'),
-            () => open(() => Scaffold(appBar: AppBar(title: Text(tw('Бас тарту', 'Отказы'))), body: const OrdersList(sort: 'none')))),
-        _Tile(Fal.motorcycle, tw('Курьерлер', 'Курьеры'), () => open(() => const CouriersScreen())),
+            tw('Бас тарту', 'Отказы', 'Refused', 'Rad etilgan', 'Баш тартуу'),
+            () => open(() => Scaffold(appBar: AppBar(title: Text(tw('Бас тарту', 'Отказы', 'Refused', 'Rad etilgan', 'Баш тартуу'))), body: const OrdersList(sort: 'none')))),
+        _Tile(Fal.motorcycle, tw('Курьерлер', 'Курьеры', 'Couriers', 'Kuryerlar', 'Курьерлер'), () => open(() => const CouriersScreen())),
       ],
-      if (att) _Tile(Fal.calendarCheck, tw('Жұмыс', 'Работа'), () => open(() => const WorkScreen())),
-      _Tile(Fal.user, tw('Аккаунт', 'Аккаунт'), () => open(() => AccountScreen(me: me, dist: dist, att: att, onLang: onLang))),
+      _Tile(Fal.user, tw('Аккаунт', 'Аккаунт', 'Account', 'Akkaunt', 'Аккаунт'), () => open(() => AccountScreen(me: me, dist: dist, att: att, onLang: onLang))),
     ];
     return Column(mainAxisSize: MainAxisSize.min, children: [
       const Grab(),
@@ -101,7 +99,7 @@ class MoreSheet extends StatelessWidget {
                     Text(phoneFmt('${u['phone']}'), style: const TextStyle(fontSize: 14, color: kMuted)),
                   ]),
                 ),
-                IconBtn(Far.signOut, tw('Шығу', 'Выйти'), () {
+                IconBtn(Far.signOut, tw('Шығу', 'Выйти', 'Log out', 'Chiqish', 'Чыгуу'), () {
                   ctl.reverse();
                   logout(context, att);
                 }, size: 40, color: kRed),
@@ -114,7 +112,7 @@ class MoreSheet extends StatelessWidget {
             const _Line(),
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
-              child: Row(children: [const Ico(Fal.globe, size: 13, color: kMuted), const SizedBox(width: 6), Text(tw('Тіл', 'Язык'), style: const TextStyle(fontSize: 13, color: kMuted))]),
+              child: Row(children: [const Ico(Fal.globe, size: 13, color: kMuted), const SizedBox(width: 6), Text(tw('Тіл', 'Язык', 'Language', 'Til', 'Тил'), style: const TextStyle(fontSize: 13, color: kMuted))]),
             ),
             LangRow(onLang),
             if (wa.isNotEmpty) ...[
@@ -128,7 +126,7 @@ class MoreSheet extends StatelessWidget {
                     const SizedBox(width: 8),
                     const Ico(Fal.headset, size: 18),
                     const SizedBox(width: 18),
-                    Text(tw('Көмек (WhatsApp)', 'Помощь (WhatsApp)'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                    Text(tw('Көмек (WhatsApp)', 'Помощь (WhatsApp)', 'Help (WhatsApp)', 'Yordam (WhatsApp)', 'Жардам (WhatsApp)'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
                   ]),
                 ),
               ),
@@ -194,16 +192,18 @@ class _Tile extends StatelessWidget {
       );
 }
 
-/// Тіл таңдау: ҚАЗ | РУС
+/// Тіл таңдау, вебтегідей 5 тіл
 class LangRow extends StatelessWidget {
   final Future<void> Function() onLang;
   const LangRow(this.onLang, {super.key});
 
   @override
-  Widget build(BuildContext context) => Row(children: [_i('kz', 'ҚАЗ'), const SizedBox(width: 6), _i('ru', 'РУС')]);
+  Widget build(BuildContext context) => Row(children: [
+        for (final (i, l) in langs.indexed) ...[if (i > 0) const SizedBox(width: 6), _i(l.$1, l.$2)],
+      ]);
 
   Widget _i(String k, String s) {
-    final on = (Api.i.lang == 'ru' ? 'ru' : 'kz') == k;
+    final on = Api.i.lang == k;
     return Expanded(
       child: Semantics(
         button: true,

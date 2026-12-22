@@ -54,15 +54,17 @@ class _DemoState extends State<_Demo> {
           onTap: (i) => setState(() => _i = i),
           items: _i == 2
               ? const [
-                  BarItem('Статистика', Fal.chartPie),
-                  BarItem('Команда', Fal.users),
-                  BarItem('Тапсырыстар', Fal.receipt, 12),
-                  BarItem('Тағы', Fal.bars),
+                  BarItem('Statistika', Fal.chartPie),
+                  BarItem('Jamoa', Fal.users),
+                  BarItem('Buyurtma', Fal.receipt, 12),
+                  BarItem('Yetkazish', Fal.motorcycle),
+                  BarItem('Yana', Fal.bars),
                 ]
               : const [
-                  BarItem('Жеткізу', Fal.car, 8),
-                  BarItem('Өзімен', Fal.walking, 3),
-                  BarItem('Кафе', Fal.utensils),
+                  BarItem('Жеткізу', Fal.motorcycle, 8),
+                  BarItem('Кезек', Fal.listOl),
+                  BarItem('Тарих', Fal.history),
+                  BarItem('Жалақы', Fal.wallet),
                   BarItem('Тағы', Fal.bars),
                 ],
         ),

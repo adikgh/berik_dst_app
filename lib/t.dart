@@ -3,7 +3,80 @@ import 'api.dart';
 
 /// Программа мәтіндері: қазақша (стандарт) және орысша, сайттағы t::w('kz', 'ru') сияқты.
 /// Тапсырыс статустары мен төлем атаулары серверден таңдалған тілде келеді.
-String tw(String kz, String ru) => Api.i.lang == 'ru' ? ru : kz;
+String tw(String kz, String ru, String en, String uz, String ky) => switch (Api.i.lang) {
+      'ru' => ru,
+      'en' => en,
+      'uz' => uz,
+      'ky' => ky,
+      _ => kz,
+    };
+
+/// 5 тіл, вебтегідей (config/t.php). Мәтін берілмесе қазақшасы шығады
+const langs = [('kz', 'ҚАЗ'), ('en', 'ENG'), ('uz', 'UZB'), ('ky', 'KGZ'), ('ru', 'РУС')];
+
+const _mon = {
+  'kz': ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'],
+  'ru': ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'],
+  'en': ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+  'uz': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
+  'ky': ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'],
+};
+const _monRu = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const _wd = {
+  'kz': ['Дүйсенбі', 'Сейсенбі', 'Сәрсенбі', 'Бейсенбі', 'Жұма', 'Сенбі', 'Жексенбі'],
+  'ru': ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'],
+  'en': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+  'uz': ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'],
+  'ky': ['Дүйшөмбү', 'Шейшемби', 'Шаршемби', 'Бейшемби', 'Жума', 'Ишемби', 'Жекшемби'],
+};
+const _wds = {
+  'kz': ['Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб', 'Жс'],
+  'ru': ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+  'en': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+  'uz': ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'],
+  'ky': ['Дш', 'Шш', 'Шр', 'Бш', 'Жм', 'Иш', 'Жк'],
+};
+
+/// Лауазымның стандарт атаулары (team/lib.php role_tpl). Компания өзі қойған атау сол күйі шығады
+String roleName(Object? v) {
+  final s = '${v ?? ''}';
+  return switch (s) {
+    'Директор' => tw(s, s, 'Director', 'Direktor', s),
+    'Админ' => tw(s, s, 'Admin', 'Admin', s),
+    'Менеджер' => tw(s, s, 'Manager', 'Menejer', s),
+    'Оператор' => tw(s, s, 'Operator', 'Operator', s),
+    'Курьер' => tw(s, s, 'Courier', 'Kuryer', s),
+    'Раздача' => tw(s, s, 'Dispatch', 'Tarqatish', 'Таратуу'),
+    'Повар' => tw(s, s, 'Cook', 'Oshpaz', 'Ашпозчу'),
+    'Шеф-повар' => tw(s, s, 'Chef', 'Bosh oshpaz', 'Башкы ашпозчу'),
+    'Суши повар' => tw(s, s, 'Sushi cook', 'Sushi oshpaz', 'Суши ашпозчу'),
+    'Пицца повар' => tw(s, s, 'Pizza cook', 'Pitsa oshpaz', 'Пицца ашпозчу'),
+    'Заготовка' => tw(s, s, 'Prep', 'Tayyorlov', 'Даярдоо'),
+    'Тех персонал' => tw(s, s, 'Cleaning staff', 'Texnik xodim', 'Тех кызматкер'),
+    'Маркетолог' => tw(s, s, 'Marketer', 'Marketolog', s),
+    'Поставщик' => tw(s, s, 'Supplier', 'Yetkazib beruvchi', 'Жеткирүүчү'),
+    _ => s,
+  };
+}
+
+/// «22 желтоқсан»
+String dayMonth(DateTime d) => switch (Api.i.lang) {
+      'ru' => '${d.day} ${_monRu[d.month - 1]}',
+      'uz' || 'ky' => '${d.day}-${_mon[Api.i.lang]![d.month - 1]}',
+      _ => '${d.day} ${_mon[Api.i.lang]![d.month - 1]}',
+    };
+
+/// «Желтоқсан 2026»
+String monthYear(DateTime d) {
+  final m = _mon[Api.i.lang]![d.month - 1];
+  return '${m[0].toUpperCase()}${m.substring(1)} ${d.year}';
+}
+
+String wdFull(DateTime d) => _wd[Api.i.lang]![d.weekday - 1];
+String wdShort(DateTime d) => _wds[Api.i.lang]![d.weekday - 1];
+
+/// «22.12 Сс»
+String dayWd(DateTime d) => '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')} ${wdShort(d)}';
 
 String money(num v) {
   final s = v.round().abs().toString();
@@ -17,14 +90,14 @@ String money(num v) {
 
 String meters(Object? m) {
   final v = m is num ? m : 0;
-  return v < 1000 ? '${v.round()} ${tw('м', 'м')}' : '${(v / 1000).toStringAsFixed(1)} км';
+  return v < 1000 ? '${v.round()} ${tw('м', 'м', 'm', 'daq', 'м')}' : '${(v / 1000).toStringAsFixed(1)} км';
 }
 
 /// Минут: «8 сағ 05 мин»
 String dur(int min) {
-  if (min < 60) return '$min мин';
+  if (min < 60) return '$min ${tw('мин', 'мин', 'min', 'daq', 'мүн')}';
   final m = min % 60;
-  return '${min ~/ 60} ${tw('сағ', 'ч')}${m == 0 ? '' : ' ${m.toString().padLeft(2, '0')} мин'}';
+  return '${min ~/ 60} ${tw('сағ', 'ч', 'h', 'soat', 'саат')}${m == 0 ? '' : ' ${m.toString().padLeft(2, '0')} ${tw('мин', 'мин', 'min', 'daq', 'мүн')}'}';
 }
 
 String hm(int unix) {
@@ -126,68 +199,68 @@ String errText(Object e) {
     case 'far':
       final d = e is ApiError ? e.data : const <String, dynamic>{};
       return tw('Сіз жұмыс орнында емессіз: «${d['place']}» орнына дейін ${meters(d['dist'])}',
-          'Вы не на рабочем месте: до «${d['place']}» ${meters(d['dist'])}');
+          'Вы не на рабочем месте: до «${d['place']}» ${meters(d['dist'])}', 'You are not at the work place: ${meters(d['dist'])} to “${d['place']}”', 'Siz ish joyida emassiz: «${d['place']}»gacha ${meters(d['dist'])}', 'Сиз жумуш ордунда эмессиз: «${d['place']}» ордуна чейин ${meters(d['dist'])}');
     case 'no_place':
-      return tw('Бастық жұмыс орнын әлі белгілемеген', 'Руководитель ещё не указал рабочее место');
+      return tw('Бастық жұмыс орнын әлі белгілемеген', 'Руководитель ещё не указал рабочее место', 'The boss has not set the work place yet', 'Rahbar ish joyini hali belgilamagan', 'Жетекчи жумуш ордун али белгилей элек');
     case 'no_gps':
-      return tw('Орныңыз анықталмады. Ашық жерге шығып, қайта көріңіз', 'Не удалось определить место. Выйдите на открытое место и повторите');
+      return tw('Орныңыз анықталмады. Ашық жерге шығып, қайта көріңіз', 'Не удалось определить место. Выйдите на открытое место и повторите', 'Could not find your location. Go to an open place and try again', 'Joyingiz aniqlanmadi. Ochiq joyga chiqib, qayta urinib ko‘ring', 'Ордуңуз аныкталган жок. Ачык жерге чыгып, кайра көрүңүз');
     case 'gps_weak':
-      return tw('Локация дәл емес. Терезеге жақындап, қайта көріңіз', 'Неточная геолокация. Подойдите к окну и повторите');
+      return tw('Локация дәл емес. Терезеге жақындап, қайта көріңіз', 'Неточная геолокация. Подойдите к окну и повторите', 'Location is not precise. Move closer to a window and try again', 'Joylashuv aniq emas. Derazaga yaqinlashib, qayta urinib ko‘ring', 'Локация так эмес. Терезеге жакындап, кайра көрүңүз');
     case 'loc_denied':
-      return tw('Локацияға рұқсат жоқ. Телефон баптауынан қосыңыз', 'Нет доступа к геолокации. Включите в настройках телефона');
+      return tw('Локацияға рұқсат жоқ. Телефон баптауынан қосыңыз', 'Нет доступа к геолокации. Включите в настройках телефона', 'No access to location. Turn it on in the phone settings', 'Joylashuvga ruxsat yo‘q. Telefon sozlamalaridan yoqing', 'Локацияга уруксат жок. Телефондун жөндөөсүнөн күйгүзүңүз');
     case 'mock':
-      return tw('Жалған локация анықталды', 'Обнаружена поддельная геолокация');
+      return tw('Жалған локация анықталды', 'Обнаружена поддельная геолокация', 'Fake location detected', 'Soxta joylashuv aniqlandi', 'Жасалма локация аныкталды');
     case 'no_face':
-      return tw('Алдымен бетіңізді тіркеңіз', 'Сначала зарегистрируйте лицо');
+      return tw('Алдымен бетіңізді тіркеңіз', 'Сначала зарегистрируйте лицо', 'Register your face first', 'Avval yuzingizni ro‘yxatdan o‘tkazing', 'Адегенде бетиңизди каттаңыз');
     case 'face_retry':
-      return tw('Бет анық шықпады. Жарық жерде қайта көріңіз', 'Лицо видно нечётко. Повторите при хорошем свете');
+      return tw('Бет анық шықпады. Жарық жерде қайта көріңіз', 'Лицо видно нечётко. Повторите при хорошем свете', 'The face is not clear. Try again in good light', 'Yuz aniq chiqmadi. Yorug‘ joyda qayta urinib ko‘ring', 'Бет так чыккан жок. Жарык жерде кайра көрүңүз');
     case 'face_other':
-      return tw('Бет сәйкес келмеді', 'Лицо не совпало');
+      return tw('Бет сәйкес келмеді', 'Лицо не совпало', 'The face does not match', 'Yuz mos kelmadi', 'Бет дал келген жок');
     case 'face_wait':
-      return tw('Әрекет тым көп болды. 10 минуттан кейін көріңіз', 'Слишком много попыток. Повторите через 10 минут');
+      return tw('Әрекет тым көп болды. 10 минуттан кейін көріңіз', 'Слишком много попыток. Повторите через 10 минут', 'Too many attempts. Try again in 10 minutes', 'Urinishlar juda ko‘p. 10 daqiqadan keyin urinib ko‘ring', 'Аракет өтө көп болду. 10 мүнөттөн кийин көрүңүз');
     case 'face_set':
-      return tw('Бетіңіз расталған. Ауыстыру үшін Бастыққа айтыңыз', 'Лицо уже подтверждено. Для замены обратитесь к руководителю');
+      return tw('Бетіңіз расталған. Ауыстыру үшін Бастыққа айтыңыз', 'Лицо уже подтверждено. Для замены обратитесь к руководителю', 'Your face is already confirmed. Ask the boss to change it', 'Yuzingiz tasdiqlangan. Almashtirish uchun rahbarga ayting', 'Бетиңиз ырасталган. Алмаштыруу үчүн жетекчиге айтыңыз');
     case 'face_busy':
-      return tw('Бұл бет басқа жұмысшыға тіркелген', 'Это лицо зарегистрировано на другого сотрудника');
+      return tw('Бұл бет басқа жұмысшыға тіркелген', 'Это лицо зарегистрировано на другого сотрудника', 'This face is registered to another employee', 'Bu yuz boshqa xodimga ro‘yxatga olingan', 'Бул бет башка кызматкерге катталган');
     case 'face_bad':
-      return tw('Бет оқылмады, қайта көріңіз', 'Лицо не распознано, повторите');
+      return tw('Бет оқылмады, қайта көріңіз', 'Лицо не распознано, повторите', 'The face was not read, try again', 'Yuz o‘qilmadi, qayta urinib ko‘ring', 'Бет окулган жок, кайра көрүңүз');
     case 'no_camera':
-      return tw('Камераға рұқсат жоқ. Телефон баптауынан қосыңыз', 'Нет доступа к камере. Включите в настройках телефона');
+      return tw('Камераға рұқсат жоқ. Телефон баптауынан қосыңыз', 'Нет доступа к камере. Включите в настройках телефона', 'No access to the camera. Turn it on in the phone settings', 'Kameraga ruxsat yo‘q. Telefon sozlamalaridan yoqing', 'Камерага уруксат жок. Телефондун жөндөөсүнөн күйгүзүңүз');
     case 'timeout':
-      return tw('Уақыт бітті, қайта көріңіз', 'Время вышло, повторите');
+      return tw('Уақыт бітті, қайта көріңіз', 'Время вышло, повторите', 'Time is up, try again', 'Vaqt tugadi, qayta urinib ko‘ring', 'Убакыт бүттү, кайра көрүңүз');
     case 'already':
-      return tw('Келгеніңіз белгіленген', 'Приход уже отмечен');
+      return tw('Келгеніңіз белгіленген', 'Приход уже отмечен', 'Your arrival is already marked', 'Kelganingiz belgilangan', 'Келгениңиз белгиленген');
     case 'no_shift':
-      return tw('Ашық смена жоқ', 'Нет открытой смены');
+      return tw('Ашық смена жоқ', 'Нет открытой смены', 'No open shift', 'Ochiq smena yo‘q', 'Ачык смена жок');
     case 'task_other':
-      return tw('Бұл тапсырманы басқа адам орындады', 'Задачу уже выполнил другой сотрудник');
+      return tw('Бұл тапсырманы басқа адам орындады', 'Задачу уже выполнил другой сотрудник', 'Another person has done this task', 'Bu vazifani boshqa odam bajardi', 'Бул тапшырманы башка адам аткарды');
     case 'text': // серверден дайын мәтін келді
       return e is ApiError ? '${e.data['text']}' : c;
     case 'has_orders':
-      return tw('Қолыңызда әлі тапсырыс бар', 'У вас ещё есть заказы');
+      return tw('Қолыңызда әлі тапсырыс бар', 'У вас ещё есть заказы', 'You still have orders', 'Qo‘lingizda hali buyurtma bor', 'Колуңузда али буйрутма бар');
     case 'on_shift':
-      return tw('Смена ашық. Алдымен «Кеттім» басыңыз', 'Смена открыта. Сначала отметьте «Ушёл»');
+      return tw('Смена ашық. Алдымен «Кеттім» басыңыз', 'Смена открыта. Сначала отметьте «Ушёл»', 'The shift is open. Tap “I’m leaving” first', 'Smena ochiq. Avval «Ketdim»ni bosing', 'Смена ачык. Адегенде «Кеттим» басыңыз');
     case 'why':
-      return tw('Себебін таңдаңыз', 'Укажите причину');
+      return tw('Себебін таңдаңыз', 'Укажите причину', 'Choose a reason', 'Sababini tanlang', 'Себебин тандаңыз');
     case 'not_found':
-      return tw('Табылмады, бетті жаңартыңыз', 'Не найдено, обновите страницу');
+      return tw('Табылмады, бетті жаңартыңыз', 'Не найдено, обновите страницу', 'Not found, refresh the page', 'Topilmadi, sahifani yangilang', 'Табылган жок, бетти жаңылаңыз');
     case 'wrong':
-      return tw('Нөмір не құпиясөз қате', 'Неверный номер или пароль');
+      return tw('Нөмір не құпиясөз қате', 'Неверный номер или пароль', 'Wrong number or password', 'Raqam yoki parol noto‘g‘ri', 'Номер же сырсөз туура эмес');
     case 'no_access':
-      return tw('Рұқсат жоқ. Бастыққа айтыңыз', 'Нет доступа. Обратитесь к руководителю');
+      return tw('Рұқсат жоқ. Бастыққа айтыңыз', 'Нет доступа. Обратитесь к руководителю', 'No access. Tell the boss', 'Ruxsat yo‘q. Rahbarga ayting', 'Уруксат жок. Жетекчиге айтыңыз');
     case 'network':
-      return tw('Интернет не сервер жоқ', 'Нет интернета или сервера');
+      return tw('Интернет не сервер жоқ', 'Нет интернета или сервера', 'No internet or server', 'Internet yoki server yo‘q', 'Интернет же сервер жок');
     case 'locked':
-      return tw('Бұл тапсырысты енді өзгертуге болмайды', 'Этот заказ уже нельзя изменить');
+      return tw('Бұл тапсырысты енді өзгертуге болмайды', 'Этот заказ уже нельзя изменить', 'This order can no longer be changed', 'Bu buyurtmani endi o‘zgartirib bo‘lmaydi', 'Бул буйрутманы эми өзгөртүүгө болбойт');
     case 'phone':
-      return tw('Нөмір 10 саннан тұруы керек', 'Номер должен быть из 10 цифр');
+      return tw('Нөмір 10 саннан тұруы керек', 'Номер должен быть из 10 цифр', 'The number must have 10 digits', 'Raqam 10 ta sondan iborat bo‘lishi kerak', 'Номер 10 сандан турушу керек');
     case 'phone_busy':
-      return tw('Бұл нөмір басқа адамда тіркелген', 'Номер уже занят');
+      return tw('Бұл нөмір басқа адамда тіркелген', 'Номер уже занят', 'This number is already taken', 'Bu raqam boshqa odamda bor', 'Бул номер башка адамга катталган');
     case 'short':
-      return tw('Құпиясөз тым қысқа', 'Пароль слишком короткий');
+      return tw('Құпиясөз тым қысқа', 'Пароль слишком короткий', 'The password is too short', 'Parol juda qisqa', 'Сырсөз өтө кыска');
     case 'company_expired':
-      return tw('Компанияның төлем мерзімі бітті', 'Срок оплаты компании истёк');
+      return tw('Компанияның төлем мерзімі бітті', 'Срок оплаты компании истёк', 'The company’s payment period has ended', 'Kompaniyaning to‘lov muddati tugagan', 'Компаниянын төлөм мөөнөтү бүттү');
     default:
-      return '${tw('Қате шықты', 'Произошла ошибка')} ($c)';
+      return '${tw('Қате шықты', 'Произошла ошибка', 'Something went wrong', 'Xatolik yuz berdi', 'Ката чыкты')} ($c)';
   }
 }
