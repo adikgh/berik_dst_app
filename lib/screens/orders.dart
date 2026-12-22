@@ -11,14 +11,17 @@ import 'home.dart';
 /// Бір бөлім (Жеткізу, Өзімен, ...): жоғарыда ішкі қойындылар
 class OrdersSection extends StatelessWidget {
   final Section section;
-  const OrdersSection({super.key, required this.section});
+
+  /// Тақырып орнындағы түр ауыстырғыш (Жеткізу | Өзімен | ...)
+  final Widget title;
+  const OrdersSection({super.key, required this.section, required this.title});
 
   @override
   Widget build(BuildContext context) {
     final tabs = section.tabs;
     if (tabs.length == 1) {
       return Scaffold(
-        appBar: AppBar(title: Text(section.title(), style: const TextStyle(fontWeight: FontWeight.w800))),
+        appBar: AppBar(title: title),
         body: OrdersList(sort: tabs.first.$1),
       );
     }
@@ -26,7 +29,7 @@ class OrdersSection extends StatelessWidget {
       length: tabs.length,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(section.title(), style: const TextStyle(fontWeight: FontWeight.w800)),
+          title: title,
           bottom: TabBar(tabs: [for (final t in tabs) Tab(text: t.$2())]),
         ),
         body: TabBarView(children: [for (final t in tabs) OrdersList(sort: t.$1)]),

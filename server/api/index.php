@@ -1,8 +1,8 @@
 <?php
-// Раздача мобильді программасының API-і (Flutter: iOS + Android).
+// Berik POS мобильді программасының API-і (Flutter). Бөлімдері: Жұмыс (келу-кету) пен Тапсырма — барлық жұмысшыға (att.php), Раздача — [1, 2, 3, 8].
 // Орны: админ сайты (adm.berik.c/api/index.php), тек Раздача хостында ашылады (dist.berik.c / dstb.gprog.kz, config/alias.php). Сұрау: /api/?a=<әрекет>, жауап JSON.
 // Кіру: a=login (phone, password) → token. Қалған сұрауларда: Authorization: Bearer <token>.
-// Тіл: X-Lang тақырыбы (kz, ru, en, uz, ky). Базаға жаңа кесте керек емес.
+// Тіл: X-Lang тақырыбы (kz, ru, en, uz, ky). Раздачаға жаңа кесте керек емес, келу-кету кестелері: team/att_lib.php.
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -50,11 +50,12 @@ function api_key() {
 function api_sign($uid, $exp, $pass) { return hash_hmac('sha256', $uid.'|'.$exp.'|'.$pass, api_key()); }
 function api_token($u) { $exp = time() + API_TTL; return $u['id'].'.'.$exp.'.'.api_sign($u['id'], $exp, $u['password']); }
 
-// Раздачаға кіре алатын лауазымдар: 1 Создатель, 2 Директор, 3 Басқарушы, 8 Раздача
+// Программаға компанияның кез келген жұмысшысы кіреді (архивтегіден басқа, user 2026-12-22 «мульти программа»)
 function api_staff_ok($uid) {
-	$s = fun::user_staffw($uid);
-	return ($s && in_array((int)$s['positions_id'], [1, 2, 3, 8])) ? $s : null;
+	return mysqli_fetch_assoc(db::query("select * from company_staff where user_id = '".(int)$uid."' and positions_id is not null and IFNULL(archive, 0) = 0 order by positions_id limit 1")) ?: null;
 }
+// Раздача бөлімі: 1 Создатель, 2 Директор, 3 Басқарушы, 8 Раздача
+function api_dist_ok($s) { return in_array((int)$s['positions_id'], [1, 2, 3, 8], true); }
 
 // ---------- кіру ----------
 if ($a == 'login') {
@@ -81,6 +82,7 @@ $user_id = (int)$user['id'];
 $company = (int)($user_right['company_id'] ?: 1);
 $company_d = mysqli_fetch_assoc(db::query("select * from `company` where id = '$company'"));
 $branch = (int)@$user_right['branch_id'];
+$api_dist = api_dist_ok($user_right);
 
 // Компания төлемі біткен болса
 if (@$company_d['ins_dt'] != null && @$company_d['end_dt'] != null) {
@@ -228,14 +230,19 @@ function list_where($sort, $staff) {
 	return @$m[$sort];
 }
 
+// Келу-кету мен тапсырмалар — барлық жұмысшыға; тапсырыстар — тек Раздача бөліміне рұқсаты барға
+if (in_array($a, ['att', 'att_face', 'att_in', 'att_out', 'att_ev', 'tasks', 'task_done'], true)) { include __DIR__.'/att.php'; exit; }
+if (!$api_dist && !in_array($a, ['me', 'password'], true)) fail('no_access', 403);
+
 switch ($a) {
 
 	// Профиль, компания және қосулы бөлімдер
 	case 'me':
 		$pos = [1 => t::w('Creator', 'Создатель'), 2 => t::w('Director', 'Директор'), 3 => t::w('Manager', 'Басқарушы'), 8 => t::w('Dispatch', 'Раздача')];
-		$types = [];
+		if (!isset($pos[(int)$user_right['positions_id']])) { require_once __DIR__.'/../team/lib.php'; $pos += zpay::$sys_names; }
+		$types = []; // бос = Раздача бөлімі жоқ
 		$tq = db::query("select nms from retail_orders_type order by number asc");
-		while ($t = mysqli_fetch_assoc($tq)) if (in_array($t['nms'], ['delivery', 'yourself', 'service', 'coffee']) && !empty($company_d[$t['nms']])) $types[] = $t['nms'];
+		while ($t = mysqli_fetch_assoc($tq)) if ($api_dist && in_array($t['nms'], ['delivery', 'yourself', 'service', 'coffee']) && !empty($company_d[$t['nms']])) $types[] = $t['nms'];
 		out(['ok' => true,
 			'user' => ['id' => $user_id, 'name' => trim($user['name'].' '.$user['surname']), 'phone' => (string)$user['phone'], 'img' => $user['img'] ? '/assets/uploads/users/'.$user['img'] : '', 'position' => (string)@$pos[(int)$user_right['positions_id']]],
 			'company' => ['id' => $company, 'name' => (string)@$company_d['name'], 'city' => trim((string)@$company_d['city']) ?: 'shymkent'],

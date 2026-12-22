@@ -12,7 +12,10 @@ import 'orders.dart';
 class AccountScreen extends StatefulWidget {
   final Map<String, dynamic> me;
   final Future<void> Function() onLang;
-  const AccountScreen({super.key, required this.me, required this.onLang});
+
+  /// Раздача бөлімі ашық адам ма (Бас тарту, Курьерлер тек соларға)
+  final bool dist;
+  const AccountScreen({super.key, required this.me, required this.onLang, required this.dist});
 
   @override
   State<AccountScreen> createState() => _AccountScreenState();
@@ -56,7 +59,7 @@ class _AccountScreenState extends State<AccountScreen> {
     final img = Api.i.img('${u['img'] ?? ''}');
     final name = '${u['name']}'.trim();
     return Scaffold(
-      appBar: AppBar(title: Text(tw('Аккаунт', 'Аккаунт'), style: const TextStyle(fontWeight: FontWeight.w800))),
+      appBar: AppBar(title: Text(tw('Тағы', 'Ещё'), style: const TextStyle(fontWeight: FontWeight.w800))),
       body: ListView(padding: const EdgeInsets.all(12), children: [
         Card(
           child: Padding(
@@ -110,23 +113,25 @@ class _AccountScreenState extends State<AccountScreen> {
         const SizedBox(height: 12),
         Card(
           child: Column(children: [
-            ListTile(
-              leading: const Icon(Icons.block),
-              title: Text(tw('Бас тарту', 'Отказы')),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => Scaffold(
-                  appBar: AppBar(title: Text(tw('Бас тарту', 'Отказы'))),
-                  body: const OrdersList(sort: 'none'),
-                ),
-              )),
-            ),
-            ListTile(
-              leading: const Icon(Icons.groups_outlined),
-              title: Text(tw('Курьерлер', 'Курьеры')),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CouriersScreen())),
-            ),
+            if (widget.dist) ...[
+              ListTile(
+                leading: const Icon(Icons.block),
+                title: Text(tw('Бас тарту', 'Отказы')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => Scaffold(
+                    appBar: AppBar(title: Text(tw('Бас тарту', 'Отказы'))),
+                    body: const OrdersList(sort: 'none'),
+                  ),
+                )),
+              ),
+              ListTile(
+                leading: const Icon(Icons.groups_outlined),
+                title: Text(tw('Курьерлер', 'Курьеры')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CouriersScreen())),
+              ),
+            ],
             ListTile(
               leading: const Icon(Icons.key_outlined),
               title: Text(tw('Құпиясөзді өзгерту', 'Сменить пароль')),
@@ -151,7 +156,7 @@ class _AccountScreenState extends State<AccountScreen> {
           ),
         ),
         const SizedBox(height: 24),
-        const Center(child: Text('Berik POS · Раздача', style: TextStyle(color: Colors.black38))),
+        const Center(child: Text('Berik POS', style: TextStyle(color: Colors.black38))),
       ]),
     );
   }

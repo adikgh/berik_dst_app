@@ -87,9 +87,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic),
                   ),
-                  const SizedBox(height: 6),
-                  Text(tw('Раздача', 'Раздача'),
-                      textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 28),
                   TextField(
                     controller: _phone,

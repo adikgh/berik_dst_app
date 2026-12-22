@@ -1,0 +1,49 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+/// iPhone-ның өз мүмкіндіктері (ios/Runner/AttChannel.swift): бет камерасы, дәл орын, жұмыс аймағын бақылау.
+/// Android-та әзірге жоқ.
+class Native {
+  static const _ch = MethodChannel('berik/att');
+
+  static bool get supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+  static Future<Map<String, dynamic>> _call(String m, [Map<String, dynamic>? a]) async {
+    final r = await _ch.invokeMethod<Map<Object?, Object?>>(m, a);
+    return Map<String, dynamic>.from(r ?? const {});
+  }
+
+  /// Бет түсіру: {vec: 128 сан, photo: base64 (тек тіркегенде)}. Адам өзі жапса null.
+  static Future<Map<String, dynamic>?> face({required bool enroll, required String lang}) async {
+    final r = await _call('face', {'enroll': enroll, 'lang': lang});
+    return r['cancel'] == true ? null : r;
+  }
+
+  /// Қазіргі орын: {lat, lon, acc, mock}
+  static Future<Map<String, dynamic>> locate() => _call('locate');
+
+  /// Аймақтарды бақылау баптауы. Қайтарады: {always, precise}
+  static Future<Map<String, dynamic>> config({
+    required List<Map<String, dynamic>> places,
+    required bool shift,
+    required String server,
+    required String token,
+    required String lang,
+  }) =>
+      _call('config', {'places': places, 'shift': shift, 'server': server, 'token': token, 'lang': lang});
+
+  /// «Әрдайым» рұқсатын сұрау (бір рет сұралады, кейін Баптаулар ашылады)
+  static Future<Map<String, dynamic>> askAlways() => _call('askAlways');
+
+  static Future<void> openSettings() async {
+    if (supported) await _call('openSettings');
+  }
+
+  /// Шыққанда: бақылау тоқтайды, телефондағы дерек өшеді
+  static Future<void> clear() async {
+    if (!supported) return;
+    try {
+      await _call('clear');
+    } catch (_) {}
+  }
+}
