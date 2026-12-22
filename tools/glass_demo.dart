@@ -21,8 +21,8 @@ class _DemoState extends State<_Demo> {
   @override
   void initState() {
     super.initState();
-    // 12 секундтан кейін Директордың мәзіріне ауысып, үшінші бетті таңдайды: атаулар мен таңдау Flutter жағынан өтетінін көрсетеді
-    Future.delayed(const Duration(seconds: 12), () {
+    // 90 секундтан кейін Директордың мәзіріне ауысып, үшінші бетті таңдайды: атаулар мен таңдау Flutter жағынан өтетінін көрсетеді
+    Future.delayed(const Duration(seconds: 90), () {
       if (mounted) setState(() => _i = 2);
     });
   }
