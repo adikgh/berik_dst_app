@@ -26,6 +26,10 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
   private var plus: PlusButton?
   private var hasPlus: Bool { data["plus"] as? Bool == true }
 
+  /// «+» бар мәзірдің жазулары
+  private var names: UIView?
+  private var labels: [UILabel] = []
+
   /// «+» мәзірден қанша биік шығып тұрады (Flutter: GlassBar.rise)
   private let rise: CGFloat = 14
 
@@ -72,6 +76,9 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
     bar?.removeFromSuperview()
     plus?.removeFromSuperview()
     plus = nil
+    names?.removeFromSuperview()
+    names = nil
+    labels = []
     let b = UITabBar(frame: box.bounds.inset(by: UIEdgeInsets(top: hasPlus ? rise : 0, left: -side, bottom: 0, right: -side)))
     b.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     b.delegate = self
@@ -93,6 +100,12 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
     bar = b
     update()
     box.addSubview(b)
+    if let names {
+      box.addSubview(names)
+      align()
+      // Жүйе батырмаларын кейде келесі кадрда ғана орналастырады
+      DispatchQueue.main.async { [weak self] in self?.align() }
+    }
     if let plus { box.addSubview(plus) }
     if mini { place(true) }
   }
@@ -109,52 +122,56 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
     }
   }
 
-  /// Жүйе батырманың енін жазуының ұзындығына қарай береді: «Тапсырыс» «+»-ке тығылып, «Отчет» алыс қалады, ал ұзынын қияды.
-  /// Сондықтан «+» барда белгі мен жазу бір өлшемдегі бір сурет болып салынады: батырмалар тең, жазу қиылмайды
+  /// Жүйе батырманың енін жазуының ұзындығына қарай береді: «Тапсырыс» «+»-ке тығылып, «Отчет» алыс қалады, ал теңестірсе, ұзынын қияды.
+  /// Сондықтан «+» барда мәзірдің өзінде тек белгілер тұрады (бәрінің ені бірдей), ал жазуларды өзіміз олардың астына қоямыз
   private func even(_ b: UITabBar) {
-    let v = data["variant"] as? Int ?? 0
-    let slot: CGFloat = v & 8 != 0 ? 74 : 60
-    func width(_ s: String, _ size: CGFloat) -> CGFloat { (s as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: size, weight: .semibold)]).width }
-    let wide = titles.map { width($0, 10) }.max() ?? 0
-    let size = min(10, max(7.5, 10 * 60 / max(wide, 1)))
-    for t in b.items ?? [] {
-      if t.tag < 0 { if v & 16 == 0 { t.image = UIGraphicsImageRenderer(size: CGSize(width: v & 1 != 0 ? 30 : slot, height: v & 1 != 0 ? 26 : 42)).image { _ in } }; continue }
-      t.accessibilityLabel = titles[t.tag]
-      guard v & 16 == 0, let icon = t.image else { t.title = nil; continue }
-      func tile(_ w: UIFont.Weight) -> UIImage {
-        let s = titles[t.tag] as NSString, a: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: size, weight: w)], box = s.size(withAttributes: a)
-        var i = UIGraphicsImageRenderer(size: CGSize(width: slot, height: 42)).image { _ in
-          icon.withRenderingMode(.alwaysOriginal).draw(at: CGPoint(x: slot / 2 - 15, y: 0))
-          s.draw(at: CGPoint(x: (slot - box.width) / 2, y: 29), withAttributes: a)
-        }
-        if v & 1 != 0 { i = i.withAlignmentRectInsets(UIEdgeInsets(top: 0, left: slot / 2 - 15, bottom: 16, right: slot / 2 - 15)) }
-        return i.withRenderingMode(.alwaysTemplate)
-      }
+    for t in b.items ?? [] where t.tag >= 0 {
       t.title = nil
-      t.image = tile(.medium)
-      t.selectedImage = tile(.semibold)
-      if v & 2 != 0 {
-        let look = UITabBarAppearance()
-        look.configureWithDefaultBackground()
-        for l in [look.stackedLayoutAppearance.normal, look.stackedLayoutAppearance.selected] { l.badgePositionAdjustment = UIOffset(horizontal: 15 - slot / 2, vertical: 0) }
-        t.standardAppearance = look
-        t.scrollEdgeAppearance = look
+      t.accessibilityLabel = titles[t.tag]
+      // Белгінің астында жазуға орын қалады
+      if let icon = t.image {
+        t.image = UIGraphicsImageRenderer(size: CGSize(width: icon.size.width, height: 42)).image { _ in icon.draw(at: .zero) }.withRenderingMode(.alwaysTemplate)
       }
-      if v & 4 != 0 { t.imageInsets = UIEdgeInsets(top: 4, left: 0, bottom: -4, right: 0) }
     }
+    let v = UIView(frame: b.frame)
+    v.isUserInteractionEnabled = false
+    v.accessibilityElementsHidden = true
+    let slot = (b.bounds.width - 50) / 5 - 6
+    let wide = titles.map { ($0 as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: 10, weight: .semibold)]).width }.max() ?? 0
+    let size = min(10, max(7.5, 10 * slot / max(wide, 1)))
+    labels = titles.map { s in
+      let l = UILabel()
+      l.text = s
+      l.textAlignment = .center
+      l.font = .systemFont(ofSize: size, weight: .medium)
+      l.textColor = .label
+      v.addSubview(l)
+      return l
+    }
+    names = v
   }
 
-  private func dump() {
-    guard let bar else { return }
-    func go(_ v: UIView) {
-      let n = String(describing: type(of: v))
-      if n.contains("Button") || n.contains("Label") || n.contains("Image") || n.contains("Badge") || n.contains("Selection") || n.contains("Lens") || n.contains("Platter") {
-        let f = v.convert(v.bounds, to: box)
-        NSLog("BAR W%.0f v%d i%d %@ x%.1f w%.1f mid%.1f y%.1f %@", box.bounds.width, data["variant"] as? Int ?? 1, (data["index"] as? NSNumber)?.intValue ?? -1, n, f.minX, f.width, f.midX, f.midY, (v is UIImageView ? "h\(f.height)" : nil) ?? (v as? UILabel)?.text ?? "")
-      }
-      v.subviews.forEach(go)
+  /// Жазулар белгілердің дәл ортасына тұрады
+  private func align() {
+    guard let bar, let names, let items = bar.items, !items.isEmpty else { return }
+    bar.layoutIfNeeded()
+    var at: [CGFloat] = []
+    func find(_ v: UIView) {
+      if String(describing: type(of: v)).hasSuffix("TabButton") {
+        let x = v.convert(CGPoint(x: v.bounds.midX, y: 0), to: bar).x
+        if !at.contains(where: { abs($0 - x) < 8 }) { at.append(x) }
+      } else { v.subviews.forEach(find) }
     }
-    go(bar)
+    find(bar)
+    at.sort()
+    if at.count != items.count {
+      let edge: CGFloat = 25 + 39.5, step = (bar.bounds.width - 2 * edge) / CGFloat(max(items.count - 1, 1))
+      at = items.indices.map { edge + CGFloat($0) * step }
+    }
+    for (i, t) in items.enumerated() where t.tag >= 0 {
+      labels[t.tag].bounds = CGRect(x: 0, y: 0, width: 90, height: 13)
+      labels[t.tag].center = CGPoint(x: at[i], y: 45)
+    }
   }
 
   /// Астыңғы шетіне қарай кішірейген күйі
@@ -164,7 +181,7 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
   }
 
   private func place(_ on: Bool) {
-    for v in [bar, plus] as [UIView?] { if let v { v.transform = on ? small(v) : .identity } }
+    for v in [bar, names, plus] as [UIView?] { if let v { v.transform = on ? small(v) : .identity } }
   }
 
   private func shrink(_ on: Bool) {
@@ -188,7 +205,14 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
     }
     let i = (data["index"] as? NSNumber)?.intValue ?? 0
     if items.indices.contains(i), bar.selectedItem !== items[i] { bar.selectedItem = items[i] }
-    DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?.dump() }
+    for (n, l) in labels.enumerated() {
+      let c = n == i ? bar.tintColor ?? .label : UIColor.label
+      guard l.textColor != c else { continue }
+      UIView.transition(with: l, duration: 0.25, options: [.transitionCrossDissolve, .allowUserInteraction]) {
+        l.textColor = c
+        l.font = .systemFont(ofSize: l.font.pointSize, weight: n == i ? .semibold : .medium)
+      }
+    }
   }
 
   /// Батырма ауысқандағы iPhone-ның жеңіл «тық» дірілі (user 2026-12-23)

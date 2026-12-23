@@ -26,7 +26,6 @@ const barEase = Cubic(.3, 1.25, .45, 1);
 class GlassBar extends StatelessWidget {
   /// iOS 26 және одан жаңа ма (main-де бір рет анықталады)
   static bool native = false;
-  final int variant;
 
   final List<BarItem> items;
   final int index;
@@ -40,7 +39,7 @@ class GlassBar extends StatelessWidget {
 
   /// «+» тізімі ашық: «×» болып бұрылып тұрады
   final bool plusOpen;
-  const GlassBar({super.key, required this.items, required this.index, required this.onTap, this.mini = false, this.onPlus, this.plusOpen = false, this.variant = 1});
+  const GlassBar({super.key, required this.items, required this.index, required this.onTap, this.mini = false, this.onPlus, this.plusOpen = false});
 
   /// «+» мәзірден қанша биік шығып тұрады
   static const rise = 14.0;
@@ -49,7 +48,7 @@ class GlassBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottom = MediaQuery.viewPaddingOf(context).bottom;
     if (native) {
-      return SizedBox(height: 50 + bottom + (onPlus == null ? 0 : rise), child: _NativeBar(items: items, index: index, onTap: onTap, mini: mini, onPlus: onPlus, plusOpen: plusOpen, variant: variant));
+      return SizedBox(height: 50 + bottom + (onPlus == null ? 0 : rise), child: _NativeBar(items: items, index: index, onTap: onTap, mini: mini, onPlus: onPlus, plusOpen: plusOpen));
     }
     // Кішірейгенде енсіз, жазуы жоқ, тек белгілері қалады
     return Padding(
@@ -331,8 +330,7 @@ class _NativeBar extends StatefulWidget {
   final bool mini;
   final VoidCallback? onPlus;
   final bool plusOpen;
-  final int variant;
-  const _NativeBar({required this.variant, required this.items, required this.index, required this.onTap, required this.mini, required this.onPlus, required this.plusOpen});
+  const _NativeBar({required this.items, required this.index, required this.onTap, required this.mini, required this.onPlus, required this.plusOpen});
 
   @override
   State<_NativeBar> createState() => _NativeBarState();
@@ -361,7 +359,6 @@ class _NativeBarState extends State<_NativeBar> {
         'index': widget.index,
         'tint': (Look.i.dark ? const Color(0xFF3FD08F) : kGreen).toARGB32(),
         'dark': Look.i.dark,
-        'variant': widget.variant,
         'plus': widget.onPlus != null,
         'open': widget.plusOpen,
         'plusLabel': widget.plusOpen ? tw('Жабу', 'Закрыть', 'Close', 'Yopish', 'Жабуу') : tw('Қосу', 'Добавить', 'Add', 'Qo‘shish', 'Кошуу'),
