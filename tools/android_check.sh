@@ -70,6 +70,8 @@ adb shell input keyevent BACK; sleep 2; adb shell input keyevent BACK; sleep 2; 
 until_seen "қараңғы" 60; shot 16_qaranghy
 until_seen "БІТТІ" 30
 adb shell dumpsys package $P | grep -E "versionName|targetSdk" | head -2 >> out/check.log
+# Android 9 эмуляторының камерасы эмулятордың өзін құлатады (FATAL Unknown format: 0x18), онда бұл қадам жоқ
+if [ "$(adb shell getprop ro.build.version.sdk)" -lt 30 ]; then finish; ! grep -a -q "FATAL EXCEPTION\|ҚАТЕ" out/check.log; exit; fi
 # Нағыз камера ең соңында: кейбір эмулятордың жалған камерасы эмулятордың өзін құлатады
 adb shell rm -r $F/face_test; adb shell touch $F/camera
 sleep 8; adb get-state && shot 17_kamera; adb shell input keyevent BACK
