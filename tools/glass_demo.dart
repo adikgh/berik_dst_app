@@ -22,7 +22,7 @@ class _Demo extends StatefulWidget {
 
 class _DemoState extends State<_Demo> {
   int _n = 0;
-  static const _steps = [(1, false), (2, false), (0, false), (3, false), (1, true), (2, true)];
+static const _steps = [(1, 390.0, 0), (2, 390.0, 0), (1, 402.0, 0), (1, 375.0, 1), (0, 390.0, 2), (3, 390.0, 0), (1, 430.0, 0)];
 
   @override
   void initState() {
@@ -32,21 +32,19 @@ class _DemoState extends State<_Demo> {
 
   @override
   Widget build(BuildContext context) {
-    final (i, uz) = _steps[_n % _steps.length];
+    final (i, w, uz) = _steps[_n % _steps.length];
     Widget bar(int v) => GlassBar(
-          key: ValueKey('$v$uz'),
+          key: ValueKey('$v$uz$w'),
           variant: v,
           index: i,
           onTap: (_) {},
           onPlus: () {},
-          items: uz
-              ? const [BarItem('Аналитика', Far.chartPie), BarItem('Буйрутма', Far.receipt, 12), BarItem('Отчет', Far.poll), BarItem('Аккаунт', Far.user)]
-              : const [BarItem('Аналитика', Far.chartPie), BarItem('Тапсырыс', Far.receipt, 3), BarItem('Отчет', Far.poll), BarItem('Аккаунт', Far.user)],
+          items: [for (final (k, s) in const [['Аналитика', 'Тапсырыс', 'Отчет', 'Аккаунт'], ['Аналитика', 'Буйрутма', 'Отчет', 'Аккаунт'], ['Analitika', 'Buyurtma', 'Hisobot', 'Akkaunt']][uz].indexed) BarItem(s, const [Far.chartPie, Far.receipt, Far.poll, Far.user][k], k == 1 ? 12 : 0)],
         );
     return Scaffold(
       backgroundColor: const Color(0xFF151917),
       body: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-        for (final v in const [0, 1, 2, 3]) ...[Text('v$v', style: const TextStyle(color: Colors.white54)), bar(v), const SizedBox(height: 30)],
+        for (final v in const [8, 10, 13, 17]) ...[Text('v$v', style: const TextStyle(color: Colors.white54)), SizedBox(width: w, child: bar(v)), const SizedBox(height: 30)],
       ]),
     );
   }

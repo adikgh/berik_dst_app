@@ -28,6 +28,9 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
 
   /// «+» мәзірден қанша биік шығып тұрады (Flutter: GlassBar.rise)
   private let rise: CGFloat = 14
+
+  /// Жүйе мәзірдің екі шетінен 21 бос қалдырады, вебте 10
+  private let side: CGFloat = 11
   private let channel: FlutterMethodChannel
 
   init(frame: CGRect, id: Int64, args: Any?, messenger: FlutterBinaryMessenger) {
@@ -69,7 +72,7 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
     bar?.removeFromSuperview()
     plus?.removeFromSuperview()
     plus = nil
-    let b = UITabBar(frame: box.bounds.inset(by: UIEdgeInsets(top: hasPlus ? rise : 0, left: 0, bottom: 0, right: 0)))
+    let b = UITabBar(frame: box.bounds.inset(by: UIEdgeInsets(top: hasPlus ? rise : 0, left: -side, bottom: 0, right: -side)))
     b.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     b.delegate = self
     titles = list.map { $0["title"] as? String ?? "" }
@@ -86,8 +89,7 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
       p.addAction(UIAction { [weak self] _ in self?.channel.invokeMethod("plus", arguments: nil) }, for: .touchUpInside)
       plus = p
     }
-    fit(b)
-    if hasPlus { even(b) }
+    if hasPlus { even(b) } else { fit(b) }
     bar = b
     update()
     box.addSubview(b)
@@ -108,28 +110,29 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
   }
 
   /// Жүйе батырманың енін жазуының ұзындығына қарай береді: «Тапсырыс» «+»-ке тығылып, «Отчет» алыс қалады.
-  /// Жазулардың екі жағына көрінбейтін бос орын қосып, бәрін бірдей енге келтіреміз, сонда екі жағы «+»-ке қатысты тең
+  /// Сондықтан «+»-тен бірдей қашықтағы екі батырманың ені теңестіріледі: қысқа жазудың екі жағына көрінбейтін бос орын қосылады.
+  /// Орын жетпесе, жүйе жазуды қияды, сол үшін қаріп алдын ала сәл кішірейеді
   private func even(_ b: UITabBar) {
-    let mode = data["variant"] as? Int ?? 1
-    guard let l = b.items, mode > 0 else { return }
-    let font = l[0].titleTextAttributes(for: .selected)?[.font] as? UIFont ?? UIFont.systemFont(ofSize: 10, weight: .semibold)
-    func width(_ s: String) -> CGFloat { (s as NSString).size(withAttributes: [.font: font]).width }
-    let wide = titles.map(width).max() ?? 0
-    if mode == 3 {
-      b.itemPositioning = .centered
-      b.itemWidth = floor((b.bounds.width - 60) / 5)
-      b.itemSpacing = 0
-      return
-    }
-    for t in l {
-      var s = t.title ?? "", extra = 0
-      if t.tag >= 0 { t.accessibilityLabel = s }
-      let to = t.tag < 0 && mode == 2 ? wide + 10 : wide
-      while width("\u{200A}" + s + "\u{200A}") <= to + 0.5, extra < 120 {
-        s = "\u{200A}" + s + "\u{200A}"
-        extra += 1
-      }
+    guard let l = b.items, titles.count == 4 else { return }
+    let lap = CGFloat(data["variant"] as? Int ?? 10)
+    // Жүйенің өлшемі: жазудың жанындағы бос орын 33, ең кіші ені 74, көрші батырмалар lap-қа дейін қабаттаса алады
+    let room = (b.bounds.width - 50 + 4 * lap - 74) / 2 - 2 * 33, least: CGFloat = 41
+    var size: CGFloat = 10.1, pair: [CGFloat] = []
+    func width(_ s: String) -> CGFloat { (s as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: size, weight: .semibold)]).width }
+    repeat {
+      size -= 0.1
+      let w = titles.map(width)
+      pair = [max(w[0], w[3], least), max(w[1], w[2], least)]
+    } while pair[0] + pair[1] > room && size > 7.5
+    let to = [pair[0], pair[1], pair[1], pair[0]]
+    NSLog("FIT v%.0f w%.0f size %.1f", lap, b.bounds.width, size)
+    for t in l where t.tag >= 0 {
+      var s = titles[t.tag]
+      t.accessibilityLabel = s
+      while width("\u{200A}" + s + "\u{200A}") <= to[t.tag] + 0.4 { s = "\u{200A}" + s + "\u{200A}" }
       t.title = s
+      t.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: size, weight: .medium)], for: .normal)
+      t.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: size, weight: .semibold)], for: .selected)
     }
   }
 
@@ -139,7 +142,7 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
       let n = String(describing: type(of: v))
       if n.contains("Button") || n.contains("Label") || n.contains("Selection") || n.contains("Lens") || n.contains("Platter") {
         let f = v.convert(v.bounds, to: box)
-        NSLog("BAR v%d i%d %@ x%.1f w%.1f mid%.1f", data["variant"] as? Int ?? 1, (data["index"] as? NSNumber)?.intValue ?? -1, n, f.minX, f.width, f.midX)
+        NSLog("BAR W%.0f v%d i%d %@ x%.1f w%.1f mid%.1f y%.1f %@", box.bounds.width, data["variant"] as? Int ?? 1, (data["index"] as? NSNumber)?.intValue ?? -1, n, f.minX, f.width, f.midX, f.midY, (v as? UILabel)?.text ?? "")
       }
       v.subviews.forEach(go)
     }
