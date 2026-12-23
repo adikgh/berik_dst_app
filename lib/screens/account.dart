@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../look.dart';
 import '../api.dart';
-import '../main.dart';
 import '../notify.dart';
 import '../shift.dart';
 import '../t.dart';
@@ -38,6 +38,8 @@ class AccountScreen extends StatefulWidget {
 }
 
 class _AccountScreenState extends State<AccountScreen> {
+  static const _looks = ['auto', 'light', 'dark'];
+
   Future<void> _password() async {
     final ok = await showSheet<bool>(context, (_) => const _PasswordSheet());
     if (ok == true && mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tw('Құпиясөз ауысты', 'Пароль изменён', 'Password changed', 'Parol o‘zgartirildi', 'Сырсөз алмашты'))));
@@ -66,7 +68,7 @@ class _AccountScreenState extends State<AccountScreen> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-              Text(phoneFmt('${u['phone']}'), style: const TextStyle(fontSize: 15, color: kMuted)),
+              Text(phoneFmt('${u['phone']}'), style: TextStyle(fontSize: 15, color: kMuted)),
               const SizedBox(height: 8),
               Wrap(spacing: 6, runSpacing: 6, children: [Tag('${u['position']}', kGreen), Tag(cmp, kText2)]),
             ]),
@@ -83,6 +85,16 @@ class _AccountScreenState extends State<AccountScreen> {
           const SizedBox(height: 12),
           LangRow(widget.onLang),
         ])),
+        _box(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _h(Look.i.dark ? Far.moon : Far.sun, tw('Тақырып', 'Тема', 'Theme', 'Mavzu', 'Тема')),
+          const SizedBox(height: 12),
+          SubMenu(
+            [(tw('Авто', 'Авто', 'Auto', 'Avto', 'Авто'), 0), (tw('Ақ', 'Светлая', 'Light', 'Yorug‘', 'Ак'), 0), (tw('Қараңғы', 'Тёмная', 'Dark', 'Qorong‘i', 'Караңгы'), 0)],
+            _looks.indexOf(Look.i.mode),
+            (i) => setState(() => Look.i.set(_looks[i])),
+            gray: true,
+          ),
+        ])),
         Material(
           color: kRedBg,
           borderRadius: BorderRadius.circular(16),
@@ -92,9 +104,9 @@ class _AccountScreenState extends State<AccountScreen> {
             child: SizedBox(
               height: 52,
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Ico(Far.signOut, size: 17, color: kRed),
+                Ico(Far.signOut, size: 17, color: kRed),
                 const SizedBox(width: 10),
-                Text(tw('Шығу', 'Выйти', 'Log out', 'Chiqish', 'Чыгуу'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: kRed)),
+                Text(tw('Шығу', 'Выйти', 'Log out', 'Chiqish', 'Чыгуу'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: kRed)),
               ]),
             ),
           ),
@@ -113,7 +125,7 @@ class _AccountScreenState extends State<AccountScreen> {
         padding: const EdgeInsets.only(bottom: 14),
         child: Card(
           child: Column(children: [
-            for (final (i, r) in rows.indexed) ...[if (i > 0) const Divider(height: 1, indent: 66, color: kLine), r],
+            for (final (i, r) in rows.indexed) ...[if (i > 0) Divider(height: 1, indent: 66, color: kLine), r],
           ]),
         ),
       );
@@ -137,7 +149,7 @@ class _AccountScreenState extends State<AccountScreen> {
               ),
               const SizedBox(width: 10),
             ],
-            const Ico(Far.chevronRight, size: 13, color: Color(0xFFC3C6CC)),
+            Ico(Far.chevronRight, size: 13, color: kFaint),
           ]),
         ),
       );

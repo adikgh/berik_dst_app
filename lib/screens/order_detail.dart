@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../look.dart';
 import '../api.dart';
 import '../t.dart';
 import '../widgets/order_card.dart';
@@ -57,7 +58,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(h.toUpperCase(), style: const TextStyle(fontSize: 13, letterSpacing: .4, fontWeight: FontWeight.w600, color: kMuted)),
+            Text(h.toUpperCase(), style: TextStyle(fontSize: 13, letterSpacing: .4, fontWeight: FontWeight.w600, color: kMuted)),
             const SizedBox(height: 10),
             child,
           ]),
@@ -82,7 +83,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SizedBox(width: 120, child: Text('${r.$1}:', style: const TextStyle(color: kMuted))),
+              SizedBox(width: 120, child: Text('${r.$1}:', style: TextStyle(color: kMuted))),
               Expanded(child: Text(r.$2, style: const TextStyle(fontWeight: FontWeight.w600))),
             ]),
           ),
@@ -149,7 +150,7 @@ class _OrderHistoryState extends State<OrderHistory> {
       ] else if (ch.isEmpty)
         Padding(
           padding: const EdgeInsets.all(12),
-          child: Text(tw('Әзірге өзгеріс жоқ', 'Изменений пока нет', 'No changes yet', 'Hozircha o‘zgarish yo‘q', 'Азырынча өзгөрүү жок'), textAlign: TextAlign.center, style: const TextStyle(color: kMuted)),
+          child: Text(tw('Әзірге өзгеріс жоқ', 'Изменений пока нет', 'No changes yet', 'Hozircha o‘zgarish yo‘q', 'Азырынча өзгөрүү жок'), textAlign: TextAlign.center, style: TextStyle(color: kMuted)),
         )
       else
         for (final c in ch) _chRow(c),
@@ -160,7 +161,7 @@ class _OrderHistoryState extends State<OrderHistory> {
     final on = r['on'] == true;
     final cur = r['current'] == true;
     final skip = r['skip'] == true;
-    final clr = on ? hexColor(r['color'], Colors.grey) : const Color(0xFFCFD4D9);
+    final clr = on ? hexColor(r['color'], Colors.grey) : kFaint;
     return IntrinsicHeight(
       child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SizedBox(
@@ -171,12 +172,12 @@ class _OrderHistoryState extends State<OrderHistory> {
               height: cur ? 16 : 12,
               margin: const EdgeInsets.only(top: 4),
               decoration: BoxDecoration(
-                color: on ? clr : Colors.white,
+                color: on ? clr : kCard,
                 shape: BoxShape.circle,
                 border: Border.all(color: clr, width: 2),
               ),
             ),
-            if (!last) Expanded(child: Container(width: 2, color: on && !cur ? clr : const Color(0xFFE3E6E9))),
+            if (!last) Expanded(child: Container(width: 2, color: on && !cur ? clr : kLine)),
           ]),
         ),
         const SizedBox(width: 10),
@@ -195,7 +196,7 @@ class _OrderHistoryState extends State<OrderHistory> {
               if ('${r['dt']}'.isNotEmpty)
                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Text(_hm('${r['dt']}'), style: const TextStyle(fontWeight: FontWeight.w600)),
-                  Text(_d('${r['dt']}'), style: const TextStyle(fontSize: 11, color: kMuted)),
+                  Text(_d('${r['dt']}'), style: TextStyle(fontSize: 11, color: kMuted)),
                 ]),
             ]),
           ),
@@ -209,11 +210,11 @@ class _OrderHistoryState extends State<OrderHistory> {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: const Color(0xFFF4F6F8), borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(color: kPill, borderRadius: BorderRadius.circular(10)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Text('${c['field']}', style: const TextStyle(fontWeight: FontWeight.w600))),
-          Text('${c['meta']}', style: const TextStyle(fontSize: 11, color: kMuted)),
+          Text('${c['meta']}', style: TextStyle(fontSize: 11, color: kMuted)),
         ]),
         const SizedBox(height: 4),
         Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -233,7 +234,7 @@ class _OrderHistoryState extends State<OrderHistory> {
   Widget _kv(String k, String v) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(children: [
-          Expanded(child: Text(k, style: const TextStyle(color: kMuted))),
+          Expanded(child: Text(k, style: TextStyle(color: kMuted))),
           Text(v, style: const TextStyle(fontWeight: FontWeight.w600)),
         ]),
       );

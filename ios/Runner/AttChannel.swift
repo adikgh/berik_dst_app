@@ -35,6 +35,13 @@ enum AttChannel {
         result([String: Any]())
       case "glass":
         if #available(iOS 26.0, *) { result(["on": true]) } else { result(["on": false]) }
+      case "look":
+        let mode = args["mode"] as? String
+        let style: UIUserInterfaceStyle = mode == "dark" ? .dark : mode == "light" ? .light : .unspecified
+        for scene in UIApplication.shared.connectedScenes {
+          (scene as? UIWindowScene)?.windows.forEach { $0.overrideUserInterfaceStyle = style }
+        }
+        result([String: Any]())
       case "clear":
         GeoMon.shared.clear()
         result([String: Any]())

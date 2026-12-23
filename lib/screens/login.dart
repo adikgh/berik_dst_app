@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../look.dart';
 import '../api.dart';
-import '../main.dart';
 import '../t.dart';
 import 'home.dart';
-import '../widgets/ui.dart';
 import '../widgets/fa.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -54,7 +53,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: kCard,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -83,7 +82,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     onChanged: (v) {
                       if (phone10(v).length == 10 && _pass.text.isEmpty) _passF.requestFocus();
                     },
-                    decoration: const InputDecoration(prefixIcon: Ico(Far.phoneAlt, size: 17, color: kMuted), hintText: '8 (700) 000-00-00'),
+                    decoration: InputDecoration(prefixIcon: Ico(Far.phoneAlt, size: 17, color: kMuted), hintText: '8 (700) 000-00-00'),
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -95,7 +94,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     obscureText: _hide,
                     onSubmitted: (_) => _login(),
                     decoration: InputDecoration(
-                      prefixIcon: const Ico(Far.lock, size: 17, color: kMuted),
+                      prefixIcon: Ico(Far.lock, size: 17, color: kMuted),
                       hintText: tw('Құпиясөз', 'Пароль', 'Password', 'Parol', 'Сырсөз'),
                       suffixIcon: IconButton(
                         icon: Ico(_hide ? Far.eyeSlash : Far.eye),
@@ -105,7 +104,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   if (_err != null) ...[
                     const SizedBox(height: 12),
-                    Text(_err!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
+                    Text(_err!, textAlign: TextAlign.center, style: TextStyle(color: kRed)),
                   ],
                   const SizedBox(height: 20),
                   FilledButton(

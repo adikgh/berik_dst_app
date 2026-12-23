@@ -3,6 +3,8 @@ bubbles.webp, 36 pictures:
 - dog, tiger, owl, monkey: from Google Noto Emoji 3D, https://github.com/googlefonts/noto-emoji, partly recoloured (images: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0)
 - food, ghosts and cat: our own drawings
 
+bye.webp: waving hand from Microsoft Fluent Emoji, MIT License below
+
 MIT License
 Copyright (c) Microsoft Corporation.
 

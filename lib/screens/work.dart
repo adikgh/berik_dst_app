@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../main.dart' show kGreen;
+import '../look.dart';
 import '../native.dart';
 import '../shift.dart';
 import '../shift_actions.dart';
@@ -83,7 +83,7 @@ class _WorkScreenState extends State<WorkScreen> {
           child: Text(
               tw('Смена кезінде орыннан шыққан және қайтқан уақыт өзі жазылады, оны директор көреді. «Кеттім» десеңіз тоқтайды.',
                   'Во время смены время выхода с места и возврата записывается само, его видит директор. После «Ушёл» запись останавливается.', 'During the shift, the time you leave the place and come back is recorded by itself and the director sees it. It stops after “I’m leaving”.', 'Smena vaqtida joydan chiqqan va qaytgan vaqt o‘zi yoziladi, uni direktor ko‘radi. «Ketdim» desangiz to‘xtaydi.', 'Смена учурунда орундан чыккан жана кайткан убакыт өзү жазылат, аны директор көрөт. «Кеттим» десеңиз токтойт.'),
-              style: const TextStyle(fontSize: 13, color: kMuted)),
+              style: TextStyle(fontSize: 13, color: kMuted)),
         ),
     ];
   }
@@ -108,7 +108,7 @@ class _WorkScreenState extends State<WorkScreen> {
       Card(
         child: Column(children: [
           for (var i = 0; i < days.length; i++) ...[
-            if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16, color: kLine),
+            if (i > 0) Divider(height: 1, indent: 16, endIndent: 16, color: kLine),
             _day(days[i]),
           ],
         ]),
@@ -130,7 +130,7 @@ class _WorkScreenState extends State<WorkScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${hm((r['in'] as num).toInt())} – ${out > 0 ? hm(out) : (r['miss'] == true ? '?' : tw('жұмыста', 'на работе', 'at work', 'ishda', 'жумушта'))}'),
             if (r['miss'] == true)
-              Text(tw('кетуі белгіленбеген', 'уход не отмечен', 'leaving not marked', 'ketishi belgilanmagan', 'кетиши белгиленген эмес'), style: const TextStyle(color: kRed, fontSize: 13)),
+              Text(tw('кетуі белгіленбеген', 'уход не отмечен', 'leaving not marked', 'ketishi belgilanmagan', 'кетиши белгиленген эмес'), style: TextStyle(color: kRed, fontSize: 13)),
           ]),
         ),
         if (r['miss'] != true) Text(dur((r['min'] as num).toInt()), style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -141,7 +141,7 @@ class _WorkScreenState extends State<WorkScreen> {
 
 Widget shiftFact(String k, String v) => Expanded(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(k, style: const TextStyle(fontSize: 13, color: kMuted)),
+        Text(k, style: TextStyle(fontSize: 13, color: kMuted)),
         const SizedBox(height: 2),
         Padding(
             padding: const EdgeInsets.only(right: 10),
@@ -198,12 +198,12 @@ class _ShiftCardState extends State<ShiftCard> with ShiftActions {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(dur(s.min), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, height: 1.15, letterSpacing: -.6, color: kGreenInk)),
+                child: Text(dur(s.min), style: TextStyle(fontSize: 34, fontWeight: FontWeight.w600, height: 1.15, letterSpacing: -.6, color: kGreenInk)),
               ),
             ),
             const SizedBox(width: 16),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(tw('Келдім', 'Пришёл', 'Arrived', 'Keldim', 'Келдим'), style: const TextStyle(fontSize: 13, color: kText2)),
+              Text(tw('Келдім', 'Пришёл', 'Arrived', 'Keldim', 'Келдим'), style: TextStyle(fontSize: 13, color: kText2)),
               Text(came, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
             ]),
           ]),
@@ -216,12 +216,12 @@ class _ShiftCardState extends State<ShiftCard> with ShiftActions {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(tw('Жұмыста', 'На работе', 'At work', 'Ishda', 'Жумушта'), style: const TextStyle(color: kMuted, fontWeight: FontWeight.w600)),
+          Text(tw('Жұмыста', 'На работе', 'At work', 'Ishda', 'Жумушта'), style: TextStyle(color: kMuted, fontWeight: FontWeight.w600)),
           const SizedBox(height: 2),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(dur(s.min), style: const TextStyle(fontSize: 48, fontWeight: FontWeight.w600, height: 1.1, letterSpacing: -1, color: kGreenInk)),
+            child: Text(dur(s.min), style: TextStyle(fontSize: 48, fontWeight: FontWeight.w600, height: 1.1, letterSpacing: -1, color: kGreenInk)),
           ),
           const SizedBox(height: 16),
           Row(children: [shiftFact(tw('Келдім', 'Пришёл', 'Arrived', 'Keldim', 'Келдим'), came)]),
@@ -237,13 +237,13 @@ class _ShiftCardState extends State<ShiftCard> with ShiftActions {
     final s = Shift.i;
     return [
       if (Native.supported)
-        SwipeButton(text: tw('Кеттім', 'Ушёл', 'I’m leaving', 'Ketdim', 'Кеттим'), icon: Far.signOut, color: kInk, step: step, onDone: _out)
+        SwipeButton(text: tw('Кеттім', 'Ушёл', 'I’m leaving', 'Ketdim', 'Кеттим'), img: 'assets/img/bye.webp', color: kDark, step: step, onDone: _out)
       else
-        Text(tw('Бетпен белгілеу әзірге тек iPhone-да бар', 'Отметка по лицу пока только на iPhone', 'Face check-in works only on iPhone for now', 'Yuz bilan belgilash hozircha faqat iPhone’da bor', 'Бет менен белгилөө азырынча iPhone’до гана бар'), style: const TextStyle(color: kAmber, fontWeight: FontWeight.w600)),
+        Text(tw('Бетпен белгілеу әзірге тек iPhone-да бар', 'Отметка по лицу пока только на iPhone', 'Face check-in works only on iPhone for now', 'Yuz bilan belgilash hozircha faqat iPhone’da bor', 'Бет менен белгилөө азырынча iPhone’до гана бар'), style: TextStyle(color: kAmber, fontWeight: FontWeight.w600)),
       if (s.d!['face'] == 'wait') ...[
         const SizedBox(height: 8),
         Row(children: [
-          Expanded(child: Text(tw('Бетіңізді Бастық әлі растаған жоқ', 'Лицо ещё не подтверждено руководителем', 'The boss has not confirmed your face yet', 'Yuzingizni rahbar hali tasdiqlamagan', 'Бетиңизди жетекчи али ырастай элек'), style: const TextStyle(color: kAmber))),
+          Expanded(child: Text(tw('Бетіңізді Бастық әлі растаған жоқ', 'Лицо ещё не подтверждено руководителем', 'The boss has not confirmed your face yet', 'Yuzingizni rahbar hali tasdiqlamagan', 'Бетиңизди жетекчи али ырастай элек'), style: TextStyle(color: kAmber))),
           TextButton(onPressed: step == null ? enroll : null, child: Text(tw('Қайта түсу', 'Переснять', 'Retake', 'Qayta olish', 'Кайра тартуу'))),
         ]),
       ],
@@ -255,7 +255,7 @@ class _ShiftCardState extends State<ShiftCard> with ShiftActions {
                   s.queue
                       ? tw('Локация толық қосылмаған, қайтқанда кезекке өзіңіз батырмамен тұрасыз', 'Геолокация включена не полностью, в очередь вставайте кнопкой', 'Location is not fully on, join the queue with the button when you are back', 'Joylashuv to‘liq yoqilmagan, qaytganda navbatga tugma bilan turasiz', 'Локация толук күйгүзүлгөн эмес, кайтканда кезекке баскыч менен турасыз')
                       : tw('Локация толық қосылмаған, Бастыққа «локациясы өшік» деп көрінеді', 'Геолокация включена не полностью, руководитель это видит', 'Location is not fully on, the boss sees this', 'Joylashuv to‘liq yoqilmagan, rahbar buni ko‘radi', 'Локация толук күйгүзүлгөн эмес, жетекчи муну көрөт'),
-                  style: const TextStyle(color: kRed))),
+                  style: TextStyle(color: kRed))),
           TextButton(onPressed: permit, child: Text(tw('Қосу', 'Включить', 'Turn on', 'Yoqish', 'Күйгүзүү'))),
         ]),
       ],
@@ -278,7 +278,7 @@ class WorkBlock extends StatelessWidget {
             ? ShiftCard(onMore: onMore)
             : WorkBox(on: false, onMore: onMore, children: [
                 if (Shift.i.d == null)
-                  Text(errText(Shift.i.err ?? 'network'), style: const TextStyle(color: kText2))
+                  Text(errText(Shift.i.err ?? 'network'), style: TextStyle(color: kText2))
                 else
                   FilledButton(
                     style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
@@ -310,15 +310,15 @@ class WorkBox extends StatelessWidget {
                 child: SizedBox(
                   height: 44,
                   child: Row(children: [
-                    Container(width: 9, height: 9, decoration: BoxDecoration(shape: BoxShape.circle, color: on ? kGreen : const Color(0xFFA9B0AB))),
+                    Container(width: 9, height: 9, decoration: BoxDecoration(shape: BoxShape.circle, color: on ? kGreen : kFaint)),
                     const SizedBox(width: 9),
                     Expanded(
                       child: Text(on ? tw('Жұмыста', 'На работе', 'At work', 'Ishda', 'Жумушта') : tw('Смена басталмаған', 'Смена не начата', 'Shift not started', 'Smena boshlanmagan', 'Смена баштала элек'),
                           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                     ),
-                    Text(tw('Күндер', 'Дни', 'Days', 'Kunlar', 'Күндөр'), style: const TextStyle(fontSize: 14, color: kText2)),
+                    Text(tw('Күндер', 'Дни', 'Days', 'Kunlar', 'Күндөр'), style: TextStyle(fontSize: 14, color: kText2)),
                     const SizedBox(width: 6),
-                    const Ico(Far.chevronRight, size: 12, color: kText2),
+                    Ico(Far.chevronRight, size: 12, color: kText2),
                   ]),
                 ),
               ),

@@ -5,9 +5,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../main.dart';
+import '../look.dart';
 import 'fa.dart';
-import 'ui.dart';
 
 class BarItem {
   final String label;
@@ -65,11 +64,11 @@ class GlassBar extends StatelessWidget {
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(32),
-                border: Border.all(color: Colors.white.withValues(alpha: .75)),
+                border: Border.all(color: Colors.white.withValues(alpha: lerpDouble(.75, .1, Look.i.k)!)),
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Colors.white.withValues(alpha: .72), Colors.white.withValues(alpha: .5)],
+                  colors: [Color.lerp(Colors.white.withValues(alpha: .72), const Color(0xB3222A26), Look.i.k)!, Color.lerp(Colors.white.withValues(alpha: .5), const Color(0x99161B18), Look.i.k)!],
                 ),
               ),
               child: Stack(children: [
@@ -80,7 +79,7 @@ class GlassBar extends StatelessWidget {
                   child: FractionallySizedBox(
                     widthFactor: 1 / items.length,
                     heightFactor: 1,
-                    child: DecoratedBox(decoration: BoxDecoration(color: const Color(0x14000000), borderRadius: BorderRadius.circular(28))),
+                    child: DecoratedBox(decoration: BoxDecoration(color: Color.lerp(const Color(0x14000000), const Color(0x24FFFFFF), Look.i.k), borderRadius: BorderRadius.circular(28))),
                   ),
                 ),
                 Row(children: [for (var i = 0; i < items.length; i++) Expanded(child: _item(i))]),
@@ -105,7 +104,7 @@ class GlassBar extends StatelessWidget {
           onTap(i);
         },
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Badge(isLabelVisible: t.badge > 0, backgroundColor: const Color(0xFFE74C3C), offset: const Offset(10, -5), label: Text('${t.badge}'), child: Ico(t.icon, size: 21, color: c)),
+          Badge(isLabelVisible: t.badge > 0, backgroundColor: const Color(0xFFE74C3C), textColor: Colors.white, offset: const Offset(10, -5), label: Text('${t.badge}'), child: Ico(t.icon, size: 21, color: c)),
           AnimatedSize(
             duration: const Duration(milliseconds: 260),
             child: mini
@@ -134,13 +133,27 @@ class _NativeBar extends StatefulWidget {
 
 class _NativeBarState extends State<_NativeBar> {
   MethodChannel? _ch;
+  bool _dark = Look.i.dark;
+
+  @override
+  void initState() {
+    super.initState();
+    Look.i.addListener(_look);
+  }
+
+  void _look() {
+    if (_dark == Look.i.dark) return;
+    _dark = Look.i.dark;
+    _ch?.invokeMethod('set', _data);
+  }
 
   Map<String, dynamic> get _data => {
         'items': [
           for (final t in widget.items) {'title': t.label, 'icon': t.icon.codePoint, 'badge': t.badge}
         ],
         'index': widget.index,
-        'tint': kGreen.toARGB32(),
+        'tint': (Look.i.dark ? const Color(0xFF3FD08F) : kGreen).toARGB32(),
+        'dark': Look.i.dark,
       };
 
   @override
@@ -152,6 +165,7 @@ class _NativeBarState extends State<_NativeBar> {
 
   @override
   void dispose() {
+    Look.i.removeListener(_look);
     _ch?.setMethodCallHandler(null);
     super.dispose();
   }

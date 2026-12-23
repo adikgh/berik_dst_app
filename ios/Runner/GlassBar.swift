@@ -28,8 +28,6 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
     channel = FlutterMethodChannel(name: "berik/glassbar_\(id)", binaryMessenger: messenger)
     super.init()
     box.backgroundColor = .clear
-    // Программа тек жарық түсте
-    box.overrideUserInterfaceStyle = .light
     box.onSize = { [weak self] in self?.build() }
     set(args)
     channel.setMethodCallHandler { [weak self] call, done in
@@ -46,6 +44,13 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
   private func set(_ a: Any?) {
     guard let a = a as? [String: Any] else { return }
     data = a
+    // Түсі программадағы таңдалған тақырыппен бірге ауысады
+    let style: UIUserInterfaceStyle = a["dark"] as? Bool == true ? .dark : .light
+    if box.overrideUserInterfaceStyle != style {
+      if box.window == nil { box.overrideUserInterfaceStyle = style } else {
+        UIView.transition(with: box, duration: 0.42, options: [.transitionCrossDissolve, .allowUserInteraction]) { self.box.overrideUserInterfaceStyle = style }
+      }
+    }
     // Атаулары өзгерсе (тіл, рөл), мәзір жаңадан салынады
     if bar == nil || titles != list.map({ $0["title"] as? String ?? "" }) { build() } else { update() }
   }

@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../look.dart';
 import '../api.dart';
-import '../main.dart';
 import '../shift.dart';
 import '../t.dart';
 import '../widgets/glass_bar.dart';
@@ -153,16 +153,16 @@ class _TasksScreenState extends State<TasksScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${t['title']}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: done ? kMuted : null)),
                 if ('${t['note']}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text('${t['note']}')),
-                if (sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text(sub, style: const TextStyle(fontSize: 13, color: kMuted))),
+                if (sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text(sub, style: TextStyle(fontSize: 13, color: kMuted))),
                 if (!done && t['late'] == true)
                   Padding(
                       padding: const EdgeInsets.only(top: 3),
-                      child: Text(tw('Мерзімі өтті', 'Срок прошёл', 'Overdue', 'Muddati o‘tgan', 'Мөөнөтү өттү'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: kRed))),
+                      child: Text(tw('Мерзімі өтті', 'Срок прошёл', 'Overdue', 'Muddati o‘tgan', 'Мөөнөтү өттү'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: kRed))),
                 if (done)
                   Padding(
                     padding: const EdgeInsets.only(top: 3),
                     child: Text('${mine ? tw('Сіз орындадыңыз', 'Выполнили вы', 'Done by you', 'Siz bajardingiz', 'Сиз аткардыңыз') : t['done_by']}, ${hm((t['done_at'] as num).toInt())}${'${t['done_note']}'.isEmpty ? '' : ' · ${t['done_note']}'}',
-                        style: const TextStyle(fontSize: 13, color: kMuted)),
+                        style: TextStyle(fontSize: 13, color: kMuted)),
                   ),
               ]),
             ),

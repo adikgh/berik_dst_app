@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'look.dart';
 import 'api.dart';
 import 'native.dart';
 import 'notify.dart';
@@ -7,15 +8,13 @@ import 'screens/home.dart';
 import 'screens/login.dart';
 import 'shift.dart';
 import 'widgets/glass_bar.dart';
-import 'widgets/ui.dart';
-
-const kGreen = Color(0xFF0EA768);
 
 final navKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Api.i.load();
+  await Look.i.load();
   GlassBar.native = await Native.glass();
   try {
     await Notifier.i.init();
@@ -35,15 +34,25 @@ class DstApp extends StatelessWidget {
   const DstApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = ColorScheme.fromSeed(seedColor: kGreen, primary: kGreen).copyWith(
+  Widget build(BuildContext context) => ListenableBuilder(listenable: Look.i, builder: (context, _) => _app());
+
+  static final _light = ColorScheme.fromSeed(seedColor: kGreen, primary: kGreen);
+  static final _dark = ColorScheme.fromSeed(seedColor: kGreen, primary: kGreen, onPrimary: Colors.white, brightness: Brightness.dark);
+
+  Widget _app() {
+    final scheme = ColorScheme.lerp(_light, _dark, Look.i.k).copyWith(
+      brightness: Look.i.dark ? Brightness.dark : Brightness.light,
+      onPrimary: Colors.white,
+      onSurface: kInk,
+      onSurfaceVariant: kText2,
+      error: kRed,
       // Терезелер мен күнтізбе таза ақ: Material-дың сұр-жасыл реңкі админкаға ұқсамайды
-      surface: Colors.white,
+      surface: kCard,
       surfaceTint: Colors.transparent,
-      surfaceContainerLowest: Colors.white,
-      surfaceContainerLow: Colors.white,
-      surfaceContainer: Colors.white,
-      surfaceContainerHigh: Colors.white,
+      surfaceContainerLowest: kCard,
+      surfaceContainerLow: kCard,
+      surfaceContainer: kCard,
+      surfaceContainerHigh: kCard,
       surfaceContainerHighest: kPill,
       secondaryContainer: kGreenBg,
     );
@@ -51,13 +60,15 @@ class DstApp extends StatelessWidget {
       title: 'Berik POS',
       navigatorKey: navKey,
       debugShowCheckedModeBanner: false,
+      // Түстерді Look өзі біртіндеп ауыстырады
+      themeAnimationDuration: Duration.zero,
       theme: ThemeData(
         colorScheme: scheme,
         useMaterial3: true,
         fontFamily: 'Nunito',
-        iconTheme: const IconThemeData(size: 20, color: kInk),
+        iconTheme: IconThemeData(size: 20, color: kInk),
         scaffoldBackgroundColor: kBg,
-        appBarTheme: const AppBarTheme(
+        appBarTheme: AppBarTheme(
           backgroundColor: kBg,
           surfaceTintColor: kBg,
           scrolledUnderElevation: 0,
@@ -67,18 +78,18 @@ class DstApp extends StatelessWidget {
           titleTextStyle: TextStyle(fontFamily: 'Nunito', fontSize: 26, fontWeight: FontWeight.w600, color: kInk),
         ),
         cardTheme: CardThemeData(
-          color: Colors.white,
-          surfaceTintColor: Colors.white,
+          color: kCard,
+          surfaceTintColor: kCard,
           elevation: 0,
           margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kLine)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: kLine)),
         ),
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
             minimumSize: const Size(0, 48),
-            backgroundColor: Colors.white,
+            backgroundColor: kCard,
             foregroundColor: kInk,
-            side: const BorderSide(color: kLine),
+            side: BorderSide(color: kLine),
             textStyle: const TextStyle(fontFamily: 'Nunito', fontSize: 15, fontWeight: FontWeight.w600),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
@@ -93,19 +104,19 @@ class DstApp extends StatelessWidget {
         snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
-          fillColor: Colors.white,
+          fillColor: kCard,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kLine)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: kLine)),
         ),
       ),
       // Бос жерді басса не тізімді сырғытса, пернетақта жабылады (iPhone-ның сан пернетақтасында жабатын батырма жоқ)
       scrollBehavior: const _Scroll(),
-      builder: (context, child) => GestureDetector(
+      builder: (context, child) => AnnotatedRegion(value: Look.i.bars, child: GestureDetector(
         behavior: HitTestBehavior.translucent,
         excludeFromSemantics: true,
         onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
         child: child,
-      ),
+      )),
       home: Api.i.token == null ? const LoginScreen() : const HomeScreen(),
     );
   }

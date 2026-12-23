@@ -2,15 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../look.dart';
 import '../api.dart';
-import '../main.dart';
 import '../t.dart';
 import '../widgets/glass_bar.dart';
 import '../widgets/order_card.dart';
 import '../widgets/ui.dart';
 import '../widgets/fa.dart';
 
-const _stClr = {'on': kGreen, 'away': kAmber, 'out': kText2, 'miss': kRed, 'none': Color(0xFF8A908C)};
+Map<String, Color> get _stClr => {'on': kGreen, 'away': kAmber, 'out': kText2, 'miss': kRed, 'none': kMuted};
 
 /// Курьерге тапсырма берілмейді, оның программасында «Тапсырма» жоқ (user 2026-12-23)
 const _courier = 'Курьер';
@@ -100,14 +100,14 @@ class _TeamScreenState extends State<TeamScreen> {
     Widget x(String k, String n, [Color? clr]) => Expanded(
           child: Column(children: [
             Text('${c[k]}', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: (c[k] as num) > 0 ? clr : null)),
-            FittedBox(fit: BoxFit.scaleDown, child: Text(n, style: const TextStyle(fontSize: 12, color: kMuted))),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(n, style: TextStyle(fontSize: 12, color: kMuted))),
           ]),
         );
     return Card(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
         child: Row(children: [
-          x('on', tw('жұмыста', 'на работе', 'at work', 'ishda', 'жумушта'), kGreen),
+          x('on', tw('жұмыста', 'на работе', 'at work', 'ishda', 'жумушта'), kGreenT),
           x('away', tw('қазір сыртта', 'сейчас вне', 'out now', 'hozir tashqarida', 'азыр сыртта'), _stClr['away']),
           x('late', tw('кешікті', 'опоздали', 'late', 'kechikdi', 'кечикти'), _stClr['miss']),
           x('none', tw('келмеді', 'не пришли', 'absent', 'kelmadi', 'келген жок')),
@@ -124,7 +124,7 @@ class _TeamScreenState extends State<TeamScreen> {
     return Card(
       child: Column(children: [
         for (var i = 0; i < s.length; i++) ...[
-          if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16, color: kLine),
+          if (i > 0) Divider(height: 1, indent: 16, endIndent: 16, color: kLine),
           _person(s[i]),
         ],
       ]),
@@ -154,10 +154,10 @@ class _TeamScreenState extends State<TeamScreen> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${p['name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-              Text(roleName(p['role']), style: const TextStyle(fontSize: 13, color: kMuted)),
+              Text(roleName(p['role']), style: TextStyle(fontSize: 13, color: kMuted)),
               if (info.isNotEmpty) Text(info, style: const TextStyle(fontSize: 13)),
               if (outs.isNotEmpty)
-                Text(tw('${outs.length} рет шықты, ${dur(away)}', 'выходил ${outs.length} раз, ${dur(away)}', 'went out: ${outs.length}, ${dur(away)}', '${outs.length} marta chiqdi, ${dur(away)}', '${outs.length} жолу чыкты, ${dur(away)}'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: kAmber)),
+                Text(tw('${outs.length} рет шықты, ${dur(away)}', 'выходил ${outs.length} раз, ${dur(away)}', 'went out: ${outs.length}, ${dur(away)}', '${outs.length} marta chiqdi, ${dur(away)}', '${outs.length} жолу чыкты, ${dur(away)}'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: kAmber)),
               if ((p['late'] as num) > 0) Text(tw('${dur((p['late'] as num).toInt())} кешікті', 'опоздал на ${dur((p['late'] as num).toInt())}', 'late by ${dur((p['late'] as num).toInt())}', '${dur((p['late'] as num).toInt())} kechikdi', '${dur((p['late'] as num).toInt())} кечикти'), style: TextStyle(fontSize: 13, color: _stClr['miss'])),
             ]),
           ),
@@ -175,23 +175,23 @@ class _TeamScreenState extends State<TeamScreen> {
             Ico(i, size: 16, color: c),
             const SizedBox(width: 12),
             Expanded(child: Text(a, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-            Text(b, style: const TextStyle(fontSize: 15, color: kText2)),
+            Text(b, style: TextStyle(fontSize: 15, color: kText2)),
           ]),
         );
     final came = (p['in'] as num).toInt(), left = (p['out'] as num).toInt();
     final task = await showSheet<bool>(
       context,
       (ctx) => SheetBox(title: '${p['name']}', children: [
-        Text('${roleName(p['role'])} · $st', style: const TextStyle(fontSize: 15, color: kMuted)),
+        Text('${roleName(p['role'])} · $st', style: TextStyle(fontSize: 15, color: kMuted)),
         const SizedBox(height: 8),
-        if (came > 0) row(Far.signIn, kGreen, hm(came), tw('келді', 'пришёл', 'arrived', 'keldi', 'келди')),
+        if (came > 0) row(Far.signIn, kGreenT, hm(came), tw('келді', 'пришёл', 'arrived', 'keldi', 'келди')),
         for (final o in outs)
           row(
               Far.walking,
               kAmber,
               '${hm((o['from'] as num).toInt())} – ${(o['to'] as num) > 0 ? hm((o['to'] as num).toInt()) : tw('әлі сыртта', 'ещё не вернулся', 'still outside', 'hali tashqarida', 'али сыртта')}',
               dur((((o['to'] as num) > 0 ? o['to'] as num : _d!['now'] as num? ?? DateTime.now().millisecondsSinceEpoch ~/ 1000) - (o['from'] as num)) ~/ 60)),
-        if (came > 0 && outs.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(tw('Бүгін орнынан шықпады', 'Сегодня не выходил', 'Has not gone out today', 'Bugun joyidan chiqmadi', 'Бүгүн ордунан чыккан жок'), style: const TextStyle(color: kMuted))),
+        if (came > 0 && outs.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(tw('Бүгін орнынан шықпады', 'Сегодня не выходил', 'Has not gone out today', 'Bugun joyidan chiqmadi', 'Бүгүн ордунан чыккан жок'), style: TextStyle(color: kMuted))),
         if (left > 0) row(Far.signOut, kText2, hm(left), tw('кетті', 'ушёл', 'left', 'ketdi', 'кетти')),
         if (p['role'] != _courier) ...[
           const SizedBox(height: 14),
@@ -213,7 +213,7 @@ class _TeamScreenState extends State<TeamScreen> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Ico(t['done'] == true ? Far.checkCircle : Far.circle, color: t['done'] == true ? kGreen : kMuted),
+              Ico(t['done'] == true ? Far.checkCircle : Far.circle, color: t['done'] == true ? kGreenT : kMuted),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -225,14 +225,14 @@ class _TeamScreenState extends State<TeamScreen> {
                         if (t['rep'] == 'w') tw('апта сайын', 'каждую неделю', 'every week', 'har hafta', 'апта сайын'),
                         if ('${t['till']}'.isNotEmpty) tw('${t['till']}-ге дейін', 'до ${t['till']}', 'by ${t['till']}', '${t['till']} gacha', '${t['till']} чейин'),
                       ].join(' · '),
-                      style: const TextStyle(fontSize: 13, color: kMuted)),
+                      style: TextStyle(fontSize: 13, color: kMuted)),
                   if (t['done'] == true)
-                    Text('${t['done_by']}, ${hm((t['done_at'] as num).toInt())}${'${t['done_note']}'.isEmpty ? '' : ' · ${t['done_note']}'}', style: const TextStyle(fontSize: 13, color: kGreen))
+                    Text('${t['done_by']}, ${hm((t['done_at'] as num).toInt())}${'${t['done_note']}'.isEmpty ? '' : ' · ${t['done_note']}'}', style: TextStyle(fontSize: 13, color: kGreenT))
                   else if (t['late'] == true)
                     Text(tw('Мерзімі өтті', 'Срок прошёл', 'Overdue', 'Muddati o‘tgan', 'Мөөнөтү өттү'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _stClr['miss'])),
                 ]),
               ),
-              IconButton(onPressed: () => _del(t), icon: const Ico(Far.times, size: 20, color: kMuted), tooltip: tw('Алып тастау', 'Убрать', 'Remove', 'Olib tashlash', 'Алып салуу')),
+              IconButton(onPressed: () => _del(t), icon: Ico(Far.times, size: 20, color: kMuted), tooltip: tw('Алып тастау', 'Убрать', 'Remove', 'Olib tashlash', 'Алып салуу')),
             ]),
           ),
         ),
@@ -327,7 +327,7 @@ class _TaskFormState extends State<_TaskForm> {
           ),
         ),
       ]),
-      if (_err != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_err!, style: const TextStyle(color: kRed))),
+      if (_err != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_err!, style: TextStyle(color: kRed))),
       const SizedBox(height: 16),
       FilledButton(onPressed: _busy || _who == null || _title.text.trim().isEmpty ? null : _save, child: Text(tw('Беру', 'Дать', 'Give', 'Berish', 'Берүү'))),
     ]);

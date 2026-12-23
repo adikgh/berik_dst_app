@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../look.dart';
 import '../api.dart';
-import '../main.dart';
 import '../native.dart';
 import '../notify.dart';
 import '../t.dart';
@@ -121,7 +121,7 @@ class _MyListState extends State<_MyList> {
       final r = await showSheet<bool>(
         context,
         (ctx) => SheetBox(title: tw('№ ${o['number']} тапсырылды ма?', 'Заказ № ${o['number']} доставлен?', 'Order № ${o['number']} delivered?', '№ ${o['number']} topshirildimi?', '№ ${o['number']} тапшырылдыбы?'), children: [
-          Text(tw('Төлемі алдын ала жасалған, ақша алмайсыз.', 'Оплачено заранее, деньги брать не нужно.', 'Already paid, do not take money.', 'Oldindan to‘langan, pul olmaysiz.', 'Алдын ала төлөнгөн, акча албайсыз.'), style: const TextStyle(fontSize: 15, color: kText2)),
+          Text(tw('Төлемі алдын ала жасалған, ақша алмайсыз.', 'Оплачено заранее, деньги брать не нужно.', 'Already paid, do not take money.', 'Oldindan to‘langan, pul olmaysiz.', 'Алдын ала төлөнгөн, акча албайсыз.'), style: TextStyle(fontSize: 15, color: kText2)),
           const SizedBox(height: 16),
           FilledButton.icon(onPressed: () => Navigator.pop(ctx, true), icon: const Ico(Far.check, size: 16), label: Text(tw('Тапсырдым', 'Доставил', 'Delivered', 'Topshirdim', 'Тапшырдым'))),
           const SizedBox(height: 8),
@@ -203,7 +203,7 @@ class _MyListState extends State<_MyList> {
           Card(
             child: Column(children: [
               for (final (i, x) in l.indexed) ...[
-                if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16, color: kLine),
+                if (i > 0) Divider(height: 1, indent: 16, endIndent: 16, color: kLine),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
                   child: Row(children: [
@@ -213,7 +213,7 @@ class _MyListState extends State<_MyList> {
                       decoration: BoxDecoration(color: x['st'] == 'queue' ? kGreenBg : kPill, borderRadius: BorderRadius.circular(10)),
                       child: Center(
                           child: x['st'] == 'queue'
-                              ? Text('${x['pos']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: kGreenInk))
+                              ? Text('${x['pos']}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: kGreenInk))
                               : Ico(x['st'] == 'load' ? Far.clock : Far.motorcycle, size: 15, color: kMuted)),
                     ),
                     const SizedBox(width: 12),
@@ -226,7 +226,7 @@ class _MyListState extends State<_MyList> {
                           'road' => tw('жолда', 'в пути', 'on the way', 'yo‘lda', 'жолдо'),
                           _ => tw('қайтып келеді', 'возвращается', 'coming back', 'qaytmoqda', 'кайтып келатат'),
                         },
-                        style: const TextStyle(fontSize: 13, color: kMuted)),
+                        style: TextStyle(fontSize: 13, color: kMuted)),
                   ]),
                 ),
               ],
@@ -256,7 +256,7 @@ class _MyListState extends State<_MyList> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(big, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
           const SizedBox(height: 2),
-          Text(small, style: const TextStyle(color: kMuted)),
+          Text(small, style: TextStyle(color: kMuted)),
           if (st == 'back') ...[const SizedBox(height: 12), FilledButton(onPressed: _busy ? null : _join, child: Text(tw('Қайттым, кезекке тұру', 'Вернулся, встать в очередь', 'I am back, join the queue', 'Qaytdim, navbatga turish', 'Кайттым, кезекке туруу')))],
         ]),
       ),
@@ -266,24 +266,24 @@ class _MyListState extends State<_MyList> {
   /// Беттің басы: күні (Тапсырылғанда) мен қосындылар
   Widget _head(Map<String, dynamic> s) {
     final cash = (s['cash'] as num).toInt();
-    Widget c(String k, String v, [Color clr = kGreen]) => Container(
+    Widget c(String k, String v, [Color? clr]) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: kLine)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(k, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: kMuted)),
-            FittedBox(fit: BoxFit.scaleDown, child: Text(v, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: clr))),
+            Text(k, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: kMuted)),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(v, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: clr ?? kGreenT))),
           ]),
         );
     Widget two(Widget a, Widget b) => Row(children: [Expanded(child: a), const SizedBox(width: 10), Expanded(child: b)]);
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: const BoxDecoration(color: Colors.white, border: Border.symmetric(horizontal: BorderSide(color: kLine))),
+      decoration: BoxDecoration(color: kCard, border: Border.symmetric(horizontal: BorderSide(color: kLine))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (widget.history) ...[OutlinedButton.icon(onPressed: _pickDay, icon: const Ico(Far.calendarAlt, size: 17, color: kGreen), label: Text(dmy('${_d!['day']}'))), const SizedBox(height: 10)],
+        if (widget.history) ...[OutlinedButton.icon(onPressed: _pickDay, icon: Ico(Far.calendarAlt, size: 17, color: kGreenT), label: Text(dmy('${_d!['day']}'))), const SizedBox(height: 10)],
         two(c(tw('Тапсырыс саны', 'Кол-во заказов', 'Orders', 'Buyurtmalar soni', 'Буйрутма саны'), '${s['n']}'), c(tw('Жеткізуге', 'За доставку', 'For delivery', 'Yetkazish uchun', 'Жеткирүүгө'), money(s['delivery'] as num))),
         if (widget.history) ...[
           const SizedBox(height: 10),
-          c(cash < 0 ? tw('Кассадан аласыз', 'Получите из кассы', 'You get from the till', 'Kassadan olasiz', 'Кассадан аласыз') : tw('Кассаға', 'В кассу', 'To the till', 'Kassaga', 'Кассага'), money(cash.abs()), cash < 0 ? kRed : kGreen),
+          c(cash < 0 ? tw('Кассадан аласыз', 'Получите из кассы', 'You get from the till', 'Kassadan olasiz', 'Кассадан аласыз') : tw('Кассаға', 'В кассу', 'To the till', 'Kassaga', 'Кассага'), money(cash.abs()), cash < 0 ? kRed : kGreenT),
         ],
       ]),
     );
@@ -330,7 +330,7 @@ class _PaySheetState extends State<_PaySheet> {
     final cash = int.tryParse(_c.text) ?? 0;
     final ok = cash > 0 && cash < widget.rest;
     return SheetBox(title: tw('Немен төледі?', 'Чем оплатил?', 'How did they pay?', 'Nima bilan to‘ladi?', 'Эмне менен төлөдү?'), children: [
-      Text('№ ${widget.o['number']} · ${money(widget.rest)}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: kGreen)),
+      Text('№ ${widget.o['number']} · ${money(widget.rest)}', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: kGreenT)),
       const SizedBox(height: 16),
       if (!_mix) ...[
         FilledButton(onPressed: () => Navigator.pop(context, {'method': 'cash'}), child: Text(tw('Қолма-қол', 'Наличные', 'Cash', 'Naqd', 'Накталай'))),
@@ -375,7 +375,7 @@ class _RefuseSheetState extends State<_RefuseSheet> {
         TextField(controller: _k, keyboardType: TextInputType.number, inputFormatters: [digits], decoration: InputDecoration(labelText: tw('Бізде қалған сома, ₸', 'Осталось у нас, ₸', 'Amount we keep, ₸', 'Bizda qolgan summa, ₸', 'Бизде калган сумма, ₸'))),
         const SizedBox(height: 14),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: kRed),
+          style: FilledButton.styleFrom(backgroundColor: kDanger),
           onPressed: _r.text.trim().isEmpty ? null : () => Navigator.pop(context, {'reason': _r.text.trim(), 'kept': int.tryParse(_k.text) ?? 0}),
           child: Text(tw('Бас тартуды жазу', 'Записать отказ', 'Record the refusal', 'Rad etishni yozish', 'Баш тартууну жазуу')),
         ),

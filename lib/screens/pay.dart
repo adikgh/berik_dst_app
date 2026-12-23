@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../look.dart';
 import '../api.dart';
-import '../main.dart';
 import '../t.dart';
 import '../widgets/fa.dart';
 import '../widgets/glass_bar.dart';
 import '../widgets/order_card.dart';
-import '../widgets/ui.dart';
 
 /// Жалақы: адам тек өзінікін көреді (сервер: api/pay.php). Сандар админдегі Жалақы бетімен бірдей.
 /// Курьерде факт бойынша (жеткізгені), қалғандарында смена мен ставкадан.
@@ -78,7 +77,7 @@ class _PayScreenState extends State<PayScreen> {
                   IconButton(onPressed: d['cur'] == true ? null : () => _go(_shift(1)), icon: const Ico(Far.chevronRight), tooltip: tw('Келесі', 'Вперёд', 'Next', 'Keyingi', 'Кийинки')),
                 ]),
                 const SizedBox(height: 6),
-                if (_err != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(errText(_err!), textAlign: TextAlign.center, style: const TextStyle(color: kRed))),
+                if (_err != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(errText(_err!), textAlign: TextAlign.center, style: TextStyle(color: kRed))),
                 if (d['linked'] != true)
                   EmptyBox(Fal.wallet, tw('Жалақыңыз әлі қосылмаған. Директорға айтыңыз', 'Ваша зарплата ещё не подключена. Скажите директору', 'Your salary is not connected yet. Tell the director', 'Ish haqingiz hali ulanmagan. Direktorga ayting', 'Айлыгыңыз али кошулган эмес. Директорго айтыңыз'))
                 else
@@ -125,8 +124,8 @@ class _PayScreenState extends State<PayScreen> {
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(tw('Қалдық', 'Остаток', 'Balance', 'Qoldiq', 'Калдык'), style: const TextStyle(fontSize: 14, color: kMuted)),
-                  Text(tw('бүгінге дейін сізге берілетіні', 'к выдаче на сегодня', 'due to you as of today', 'bugungacha sizga beriladi', 'бүгүнкү күнгө сизге берилет'), style: const TextStyle(fontSize: 13, color: kMuted)),
+                  Text(tw('Қалдық', 'Остаток', 'Balance', 'Qoldiq', 'Калдык'), style: TextStyle(fontSize: 14, color: kMuted)),
+                  Text(tw('бүгінге дейін сізге берілетіні', 'к выдаче на сегодня', 'due to you as of today', 'bugungacha sizga beriladi', 'бүгүнкү күнгө сизге берилет'), style: TextStyle(fontSize: 13, color: kMuted)),
                 ]),
               ),
               Text(money(_n(s['bal'])), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: _n(s['bal']) < 0 ? kRed : kGreenInk)),
@@ -142,7 +141,7 @@ class _PayScreenState extends State<PayScreen> {
       if (fact)
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-          child: Text(tw('Жеткізу ақыңыз кассаға тапсыратын сомадан шегеріледі', 'Оплата за доставку вычитается из суммы, которую вы сдаёте в кассу', 'Your delivery pay is deducted from the cash you hand to the till', 'Yetkazish haqingiz kassaga topshiradigan summadan ayriladi', 'Жеткирүү акыңыз кассага тапшыруучу суммадан кармалат'), style: const TextStyle(fontSize: 13, color: kMuted)),
+          child: Text(tw('Жеткізу ақыңыз кассаға тапсыратын сомадан шегеріледі', 'Оплата за доставку вычитается из суммы, которую вы сдаёте в кассу', 'Your delivery pay is deducted from the cash you hand to the till', 'Yetkazish haqingiz kassaga topshiradigan summadan ayriladi', 'Жеткирүү акыңыз кассага тапшыруучу суммадан кармалат'), style: TextStyle(fontSize: 13, color: kMuted)),
         ),
       if (work.isNotEmpty) ...[const SizedBox(height: 12), _Chart(key: ValueKey(d['m']), month: '${d['m']}', today: '${d['day']}', days: days)],
       const SizedBox(height: 12),
@@ -169,7 +168,7 @@ class _PayScreenState extends State<PayScreen> {
           padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Expanded(child: Text(k, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, color: kMuted))),
+              Expanded(child: Text(k, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: kMuted))),
               const SizedBox(width: 6),
               Ico(i, size: 16, color: kGreenH),
             ]),
@@ -217,16 +216,16 @@ class _PayScreenState extends State<PayScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(padding: const EdgeInsets.fromLTRB(18, 16, 18, 6), child: Text(tw('Күндер', 'По дням', 'By day', 'Kunlar', 'Күндөр'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
           for (final x in days) ...[
-            const Divider(height: 1, indent: 18, endIndent: 18, color: kLine),
+            Divider(height: 1, indent: 18, endIndent: 18, color: kLine),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
               child: Column(children: [
                 Row(children: [
                   Expanded(child: Text(dayWd(DateTime.parse('${x['d']}')), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
                   if (_n(x['n']) > 0)
-                    Padding(padding: const EdgeInsets.only(right: 12), child: Text(tw('${x['n']} тапсырыс', 'заказов: ${x['n']}', 'orders: ${x['n']}', '${x['n']} buyurtma', '${x['n']} буйрутма'), style: const TextStyle(fontSize: 13, color: kMuted)))
+                    Padding(padding: const EdgeInsets.only(right: 12), child: Text(tw('${x['n']} тапсырыс', 'заказов: ${x['n']}', 'orders: ${x['n']}', '${x['n']} buyurtma', '${x['n']} буйрутма'), style: TextStyle(fontSize: 13, color: kMuted)))
                   else if (x['h'] != null)
-                    Padding(padding: const EdgeInsets.only(right: 12), child: Text(tw('${qtyFmt(x['h'])} сағ', '${qtyFmt(x['h'])} ч', '${qtyFmt(x['h'])} h', '${qtyFmt(x['h'])} soat', '${qtyFmt(x['h'])} саат'), style: const TextStyle(fontSize: 13, color: kMuted))),
+                    Padding(padding: const EdgeInsets.only(right: 12), child: Text(tw('${qtyFmt(x['h'])} сағ', '${qtyFmt(x['h'])} ч', '${qtyFmt(x['h'])} h', '${qtyFmt(x['h'])} soat', '${qtyFmt(x['h'])} саат'), style: TextStyle(fontSize: 13, color: kMuted))),
                   Text(money(_n(x['v'])), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                 ]),
                 for (final o in notes)
@@ -240,7 +239,7 @@ class _PayScreenState extends State<PayScreen> {
                                 switch (o['k']) { 'b' => tw('Бонус', 'Бонус', 'Bonus', 'Bonus', 'Бонус'), 'f' => tw('Штраф', 'Штраф', 'Fine', 'Jarima', 'Айып'), _ => tw('Берілді', 'Выдано', 'Paid out', 'Berildi', 'Берилди') },
                                 if ('${o['why']}'.isNotEmpty) '${o['why']}',
                               ].join(' · '),
-                              style: const TextStyle(fontSize: 13, color: kMuted)),
+                              style: TextStyle(fontSize: 13, color: kMuted)),
                         ),
                         Text('${o['k'] == 'b' ? '+' : (o['k'] == 'f' ? '−' : '')}${money(_n(o['v']))}',
                             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: o['k'] == 'b' ? kGreenInk : (o['k'] == 'f' ? kRed : kText2))),
@@ -284,9 +283,9 @@ class _ChartState extends State<_Chart> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Expanded(child: Text(tw('Күн сайын', 'По дням', 'Daily', 'Kunma-kun', 'Күн сайын'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-            Text(dayMonth(DateTime(f.year, f.month, sel + 1)), style: const TextStyle(fontSize: 14, color: kMuted)),
+            Text(dayMonth(DateTime(f.year, f.month, sel + 1)), style: TextStyle(fontSize: 14, color: kMuted)),
             const SizedBox(width: 8),
-            Text(money(v[sel]), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: kGreenInk)),
+            Text(money(v[sel]), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: kGreenInk)),
           ]),
           const SizedBox(height: 12),
           LayoutBuilder(builder: (_, box) {
@@ -314,7 +313,7 @@ class _ChartState extends State<_Chart> {
             );
           }),
           const SizedBox(height: 6),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [for (final n in [1, 10, 20, len]) Text('$n', style: const TextStyle(fontSize: 12, color: kMuted))]),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [for (final n in [1, 10, 20, len]) Text('$n', style: TextStyle(fontSize: 12, color: kMuted))]),
         ]),
       ),
     );

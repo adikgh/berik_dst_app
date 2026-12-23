@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../look.dart';
 import '../api.dart';
 import '../t.dart';
 import '../widgets/order_card.dart';
@@ -53,7 +54,7 @@ class _CouriersScreenState extends State<CouriersScreen> {
         ),
         if (c == null) ...[
           const SizedBox(height: 10),
-          Text(tw('Жаңа курьердің құпиясөзі: 123456', 'Пароль нового курьера: 123456', 'New courier password: 123456', 'Yangi kuryer paroli: 123456', 'Жаңы курьердин сырсөзү: 123456'), style: const TextStyle(fontSize: 13, color: kMuted)),
+          Text(tw('Жаңа курьердің құпиясөзі: 123456', 'Пароль нового курьера: 123456', 'New courier password: 123456', 'Yangi kuryer paroli: 123456', 'Жаңы курьердин сырсөзү: 123456'), style: TextStyle(fontSize: 13, color: kMuted)),
         ],
         const SizedBox(height: 18),
         FilledButton(
@@ -106,7 +107,7 @@ class _CouriersScreenState extends State<CouriersScreen> {
               child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
                 TextField(
                   onChanged: (v) => setState(() => _q = v),
-                  decoration: InputDecoration(prefixIcon: const Ico(Far.search, size: 17, color: kMuted), hintText: tw('Іздеу', 'Поиск', 'Search', 'Qidirish', 'Издөө')),
+                  decoration: InputDecoration(prefixIcon: Ico(Far.search, size: 17, color: kMuted), hintText: tw('Іздеу', 'Поиск', 'Search', 'Qidirish', 'Издөө')),
                 ),
                 const SizedBox(height: 12),
                 for (final c in list) ...[
@@ -121,7 +122,7 @@ class _CouriersScreenState extends State<CouriersScreen> {
                       subtitle: Text([phoneFmt('${c['phone']}'), if (c['q'] != null) queueText(c['q'] as Map)].join('\n')),
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                         IconButton(icon: const Ico(Far.phoneAlt), onPressed: () => openUrl('tel:8${c['phone']}')),
-                        IconButton(icon: const Ico(Far.trashAlt, color: Colors.red), onPressed: () => _del(c)),
+                        IconButton(icon: Ico(Far.trashAlt, color: kRed), onPressed: () => _del(c)),
                       ]),
                     ),
                   ),
