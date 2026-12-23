@@ -25,7 +25,7 @@ jobs:
           cache: false
       - run: bash tools/fonts.sh
       - run: flutter pub get
-      - run: flutter build ios --simulator --debug -t tools/${{ inputs.demo }}_demo.dart
+      - run: flutter build ios --simulator --debug -t tools/${{ inputs.demo }}_demo.dart --dart-define=API_URL=http://127.0.0.1:8124
       - name: Сурет
         run: |
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS-26' in k for x in d[k] if 'iPhone' in x['name']][-1])")
@@ -33,12 +33,18 @@ jobs:
           t() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           xcrun simctl boot "$ID" || true; t 420 xcrun simctl bootstatus "$ID" || true
           t 180 xcrun simctl install "$ID" build/ios/iphonesimulator/Runner.app || t 180 xcrun simctl install "$ID" build/ios/iphonesimulator/Runner.app
-          t 150 xcrun simctl launch --console-pty "$ID" kz.berikpos.berikDst > app.log 2>&1 &
-          sleep 25; t 60 xcrun simctl io "$ID" screenshot glass1.png || true
-          sleep 90; t 60 xcrun simctl io "$ID" screenshot glass2.png || true
+          t 400 xcrun simctl launch --console-pty "$ID" kz.berikpos.berikDst > app.log 2>&1 &
+          # Әр 5 секунд сайын бір сурет, demo «БІТТІ» дегенше
+          for n in $(seq -w 1 60); do
+            sleep 4; t 30 xcrun simctl io "$ID" screenshot --type=jpeg "glass$n.jpg" >/dev/null 2>&1 || true
+            echo "СУРЕТ $(date +%H:%M:%S) $n" >> shots.log
+            if grep -q "БІТТІ" app.log; then break; fi
+            if [ "${{ inputs.demo }}" = glass ] && [ "$n" -ge 25 ]; then break; fi
+          done
+          cat shots.log >> app.log; zip -q shots.zip glass*.jpg
           echo end >> app.log
       - run: |
           gh release delete ${{ inputs.demo }}-check --yes --cleanup-tag || true
-          gh release create ${{ inputs.demo }}-check glass*.png app.log --prerelease --target "$GITHUB_SHA" --title "iOS 26 симуляторы: ${{ inputs.demo }}" --notes ""
+          gh release create ${{ inputs.demo }}-check shots.zip app.log --prerelease --target "$GITHUB_SHA" --title "iOS 26 симуляторы: ${{ inputs.demo }}" --notes ""
         env:
           GH_TOKEN: ${{ github.token }}
