@@ -194,22 +194,34 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<String> get _tabs {
     if (_web != null) return [for (final s in const ['stat', 'orders']) if (_secs.contains(s)) s];
     if (_admin) return [if (_secs.contains('dist')) 'dist', 'duty', 'report'];
-    return _split(_secs.where((s) => s != 'tasks').toList()).take(4).toList();
+    final l = _split(_secs.where((s) => s != 'tasks').toList()).take(4).toList();
+    // «+» дәл ортада тұруы үшін батырма саны жұп болуы керек (Шеф-повар: Кезекте, Дайын, «+», Жалақы, Аккаунт)
+    if (_plus.isNotEmpty && l.length.isEven) {
+      if (_me?['pay'] == true) {
+        l.add('pay');
+      } else if (_secs.contains('tasks') && !_courierOnly) {
+        l.add('tasks');
+      }
+    }
+    return l;
   }
 
   List<String> get _more => [
         for (final s in _web != null || _admin ? _secs : _split(_secs.where((s) => s != 'tasks').toList()))
           if (s != 'tasks' && !_tabs.contains(s)) s,
         if (_new && _secs.contains('team')) 'health',
-        if (_me?['pay'] == true) 'pay',
+        if (_me?['pay'] == true && !_tabs.contains('pay')) 'pay',
         if (_me?['pay_all'] == true) 'pay_all',
-        if (_secs.contains('tasks') && !_courierOnly) 'tasks',
+        if (_secs.contains('tasks') && !_courierOnly && !_tabs.contains('tasks')) 'tasks',
         if (_new && (_att || _me?['pay_all'] == true)) 'reqs',
         if (_new) 'notes',
       ];
 
   /// Директордың вебтегі мәзірі (1.4.0). Ескі сервер жібермейді, онда бұрынғыдай бөлімдер шығады
   Map<String, dynamic>? get _web => _me?['web'] is Map && _secs.contains('stat') && _secs.contains('orders') ? Map<String, dynamic>.from(_me!['web'] as Map) : null;
+
+  /// «+» тізімі: директордікі веб мәзірінің ішінде, Админ мен Шеф-повардікі бөлек келеді (сервер: config/qa.php)
+  List<WebItem?> get _plus => WebItem.list(_web == null ? _me!['add'] : _web!['add']);
 
   /// Админ (user 2026-12-23): бірінші болып Раздача ашылады, қасында Смена мен Отчет
   bool get _admin => _me?['admin'] == true;
@@ -251,15 +263,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     setState(() => _pop = v);
   }
 
-  Pop? _popOf(Map<String, dynamic> w) => switch (_pop) {
-        'an' => Pop(tw('Аналитика', 'Аналитика', 'Analytics', 'Analitika', 'Аналитика'), [WebItem('stat', tw('Статистика', 'Статистика', 'Statistics', 'Statistika', 'Статистика'), Fal.chartLine), null, ...WebItem.list(w['an'])], on: _idx == 0 ? 'stat' : ''),
-        'rep' => Pop(tw('Отчет', 'Отчёт', 'Report', 'Hisobot', 'Отчет'), WebItem.list(w['rep'])),
-        'add' => Pop('', WebItem.list(w['add']), add: true),
+  Pop? _popOf(Map<String, dynamic>? w) => switch (_pop) {
+        'an' => Pop(tw('Аналитика', 'Аналитика', 'Analytics', 'Analitika', 'Аналитика'), [WebItem('stat', tw('Статистика', 'Статистика', 'Statistics', 'Statistika', 'Статистика'), Fal.chartLine), null, ...WebItem.list(w?['an'])], on: _idx == 0 ? 'stat' : ''),
+        'rep' => Pop(tw('Отчет', 'Отчёт', 'Report', 'Hisobot', 'Отчет'), WebItem.list(w?['rep'])),
+        'add' => Pop('', _plus, add: true),
         _ => null,
       };
 
   Future<void> _openWeb(WebItem x) async {
-    final add = _pop == 'add';
+    final add = _pop == 'add' || (_web == null && _plus.any((p) => p?.key == x.key));
     if (_pop != null) _setPop(null);
     if (x.key == 'stat') return setState(() => _idx = 0);
     // Жалақының өз беті бар: іздеу, қосынды, әр адамдыкі
@@ -299,6 +311,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  /// Бір ғана таңдау болса (Шеф-повар), терезе шықпай бірден ашылады
+  void _onPlus() {
+    final l = _plus.whereType<WebItem>().toList();
+    if (l.length == 1) {
+      unawaited(_openWeb(l.first));
+    } else {
+      _setPop('add');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_me == null) {
@@ -327,7 +349,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (w.d == null && w.err == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
       if (w.d != null && !w.on && w.skipAt == null) return StartScreen(key: ValueKey('start-${Api.i.lang}'), me: _me!);
     }
-    final web = _web;
+    final web = _web, plus = _plus.isNotEmpty;
     final tabs = [for (final s in _tabs) _sec(s)], more = [for (final s in _more) _sec(s)];
     if (_idx > tabs.length) _idx = 0;
     final account = AccountScreen(
@@ -361,7 +383,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             onNotification: _onScroll,
             child: IndexedStack(index: _idx, children: [for (final (i, w) in [for (final t in tabs) t.$2(), account].indexed) TickerMode(enabled: i == _idx, child: w)]),
           ),
-          if (web != null) PopLayer(pop: _popOf(web), onTap: _openWeb, onClose: () => _setPop(null)),
+          if (plus || web != null) PopLayer(pop: _popOf(web), onTap: _openWeb, onClose: () => _setPop(null)),
         ]),
         bottomNavigationBar: ValueListenableBuilder<bool>(
           valueListenable: _mini,
@@ -370,7 +392,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             // Отчет өз беті жоқ, тек терезе: ашық тұрғанда ғана белгіленеді
             index: switch (_pop) { 'an' => 0, 'rep' => 2, _ => web != null && _idx == tabs.length ? items.length - 1 : _idx },
             mini: mini,
-            onPlus: web == null ? null : () => _setPop('add'),
+            onPlus: plus ? _onPlus : null,
             plusOpen: _pop == 'add',
             onTap: (i) {
               if (web != null && i == 0) return _setPop('an');

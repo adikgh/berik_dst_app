@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show Color;
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -48,7 +49,7 @@ class Notifier {
 
   Future<void> init() async {
     mute = (await SharedPreferences.getInstance()).getBool('mute') ?? false;
-    const android = AndroidInitializationSettings('ic_push');
+    const android = AndroidInitializationSettings('@drawable/ic_stat');
     const ios = DarwinInitializationSettings(
       requestAlertPermission: true,
       requestSoundPermission: true,
@@ -148,6 +149,7 @@ class Notifier {
       priority: Priority.high,
       playSound: !off,
       styleInformation: BigTextStyleInformation(body),
+      color: const Color(0xFF0EA768),
     );
     final ios = DarwinNotificationDetails(presentAlert: true, presentSound: !off, presentBanner: true);
     // Бағытсыз «Жаңа тапсырыс» біреу ғана тұрады, қалғаны жиналады

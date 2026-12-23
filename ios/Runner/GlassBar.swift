@@ -26,8 +26,15 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
   private var plus: PlusButton?
   private var hasPlus: Bool { data["plus"] as? Bool == true }
 
+  /// «+» бар мәзірдің жазулары
+  private var names: UIView?
+  private var labels: [UILabel] = []
+
   /// «+» мәзірден қанша биік шығып тұрады (Flutter: GlassBar.rise)
   private let rise: CGFloat = 14
+
+  /// Жүйе мәзірдің екі шетінен 21 бос қалдырады, вебте 10
+  private let side: CGFloat = 11
   private let channel: FlutterMethodChannel
 
   init(frame: CGRect, id: Int64, args: Any?, messenger: FlutterBinaryMessenger) {
@@ -69,7 +76,10 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
     bar?.removeFromSuperview()
     plus?.removeFromSuperview()
     plus = nil
-    let b = UITabBar(frame: box.bounds.inset(by: UIEdgeInsets(top: hasPlus ? rise : 0, left: 0, bottom: 0, right: 0)))
+    names?.removeFromSuperview()
+    names = nil
+    labels = []
+    let b = UITabBar(frame: box.bounds.inset(by: UIEdgeInsets(top: hasPlus ? rise : 0, left: -side, bottom: 0, right: -side)))
     b.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     b.delegate = self
     titles = list.map { $0["title"] as? String ?? "" }
@@ -86,10 +96,16 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
       p.addAction(UIAction { [weak self] _ in self?.channel.invokeMethod("plus", arguments: nil) }, for: .touchUpInside)
       plus = p
     }
-    fit(b)
+    if hasPlus { even(b) } else { fit(b) }
     bar = b
     update()
     box.addSubview(b)
+    if let names {
+      box.addSubview(names)
+      align()
+      // Жүйе батырмаларын кейде келесі кадрда ғана орналастырады
+      DispatchQueue.main.async { [weak self] in self?.align() }
+    }
     if let plus { box.addSubview(plus) }
     if mini { place(true) }
   }
@@ -106,6 +122,58 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
     }
   }
 
+  /// Жүйе батырманың енін жазуының ұзындығына қарай береді: «Тапсырыс» «+»-ке тығылып, «Отчет» алыс қалады, ал теңестірсе, ұзынын қияды.
+  /// Сондықтан «+» барда мәзірдің өзінде тек белгілер тұрады (бәрінің ені бірдей), ал жазуларды өзіміз олардың астына қоямыз
+  private func even(_ b: UITabBar) {
+    for t in b.items ?? [] where t.tag >= 0 {
+      t.title = nil
+      t.accessibilityLabel = titles[t.tag]
+      // Белгінің астында жазуға орын қалады
+      if let icon = t.image {
+        t.image = UIGraphicsImageRenderer(size: CGSize(width: icon.size.width, height: 42)).image { _ in icon.draw(at: .zero) }.withRenderingMode(.alwaysTemplate)
+      }
+    }
+    let v = UIView(frame: b.frame)
+    v.isUserInteractionEnabled = false
+    v.accessibilityElementsHidden = true
+    let slot = (b.bounds.width - 50) / 5 - 6
+    let wide = titles.map { ($0 as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: 10, weight: .semibold)]).width }.max() ?? 0
+    let size = min(10, max(7.5, 10 * slot / max(wide, 1)))
+    labels = titles.map { s in
+      let l = UILabel()
+      l.text = s
+      l.textAlignment = .center
+      l.font = .systemFont(ofSize: size, weight: .medium)
+      l.textColor = .label
+      v.addSubview(l)
+      return l
+    }
+    names = v
+  }
+
+  /// Жазулар белгілердің дәл ортасына тұрады
+  private func align() {
+    guard let bar, let names, let items = bar.items, !items.isEmpty else { return }
+    bar.layoutIfNeeded()
+    var at: [CGFloat] = []
+    func find(_ v: UIView) {
+      if String(describing: type(of: v)).hasSuffix("TabButton") {
+        let x = v.convert(CGPoint(x: v.bounds.midX, y: 0), to: bar).x
+        if !at.contains(where: { abs($0 - x) < 8 }) { at.append(x) }
+      } else { v.subviews.forEach(find) }
+    }
+    find(bar)
+    at.sort()
+    if at.count != items.count {
+      let edge: CGFloat = 25 + 39.5, step = (bar.bounds.width - 2 * edge) / CGFloat(max(items.count - 1, 1))
+      at = items.indices.map { edge + CGFloat($0) * step }
+    }
+    for (i, t) in items.enumerated() where t.tag >= 0 {
+      labels[t.tag].bounds = CGRect(x: 0, y: 0, width: 90, height: 13)
+      labels[t.tag].center = CGPoint(x: at[i], y: 45)
+    }
+  }
+
   /// Астыңғы шетіне қарай кішірейген күйі
   private func small(_ v: UIView) -> CGAffineTransform {
     let k: CGFloat = 0.8
@@ -113,7 +181,7 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
   }
 
   private func place(_ on: Bool) {
-    for v in [bar, plus] as [UIView?] { if let v { v.transform = on ? small(v) : .identity } }
+    for v in [bar, names, plus] as [UIView?] { if let v { v.transform = on ? small(v) : .identity } }
   }
 
   private func shrink(_ on: Bool) {
@@ -137,6 +205,14 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
     }
     let i = (data["index"] as? NSNumber)?.intValue ?? 0
     if items.indices.contains(i), bar.selectedItem !== items[i] { bar.selectedItem = items[i] }
+    for (n, l) in labels.enumerated() {
+      let c = n == i ? bar.tintColor ?? .label : UIColor.label
+      guard l.textColor != c else { continue }
+      UIView.transition(with: l, duration: 0.25, options: [.transitionCrossDissolve, .allowUserInteraction]) {
+        l.textColor = c
+        l.font = .systemFont(ofSize: l.font.pointSize, weight: n == i ? .semibold : .medium)
+      }
+    }
   }
 
   /// Батырма ауысқандағы iPhone-ның жеңіл «тық» дірілі (user 2026-12-23)

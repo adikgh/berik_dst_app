@@ -27,13 +27,23 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Тек эмулятордағы тексеру үшін (ORG_GRADLE_PROJECT_faceTest=true): камераның орнына дайын суреттер
+        buildConfigField("boolean", "FACE_TEST", "${findProperty("faceTest") == "true"}")
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    androidResources {
+        noCompress.add("mp3") // әуен APK ішінен тікелей оқылады
     }
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
+            // CI-да уақытша кілт. Таратылатын APK-ға өз кілтіміз tools/sign_apk.sh арқылы қойылады: репо ашық, кілт мұнда тұрмайды
             signingConfig = signingConfigs.getByName("debug")
+            proguardFiles("proguard-rules.pro")
         }
     }
 }
@@ -50,4 +60,10 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    implementation("androidx.activity:activity:1.10.1")
+    implementation("androidx.core:core-ktx:1.16.0")
+    implementation("androidx.camera:camera-camera2:1.5.1")
+    implementation("androidx.camera:camera-lifecycle:1.5.1")
+    implementation("androidx.camera:camera-view:1.5.1")
+    implementation("org.opencv:opencv:4.13.0")
 }

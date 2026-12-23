@@ -208,6 +208,8 @@ String errText(Object e) {
       return tw('Локация дәл емес. Терезеге жақындап, қайта көріңіз', 'Неточная геолокация. Подойдите к окну и повторите', 'Location is not precise. Move closer to a window and try again', 'Joylashuv aniq emas. Derazaga yaqinlashib, qayta urinib ko‘ring', 'Локация так эмес. Терезеге жакындап, кайра көрүңүз');
     case 'loc_denied':
       return tw('Локацияға рұқсат жоқ. Телефон баптауынан қосыңыз', 'Нет доступа к геолокации. Включите в настройках телефона', 'No access to location. Turn it on in the phone settings', 'Joylashuvga ruxsat yo‘q. Telefon sozlamalaridan yoqing', 'Локацияга уруксат жок. Телефондун жөндөөсүнөн күйгүзүңүз');
+    case 'loc_off':
+      return tw('Телефонның локациясы өшірулі, қосып қайта көріңіз', 'Геолокация на телефоне выключена, включите и повторите', 'Location is off on the phone, turn it on and try again', 'Telefonda joylashuv o‘chirilgan, yoqib qayta urinib ko‘ring', 'Телефондун локациясы өчүк, күйгүзүп кайра көрүңүз');
     case 'mock':
       return tw('Жалған локация анықталды', 'Обнаружена поддельная геолокация', 'Fake location detected', 'Soxta joylashuv aniqlandi', 'Жасалма локация аныкталды');
     case 'no_face':

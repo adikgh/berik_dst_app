@@ -82,7 +82,7 @@ class Shift extends ChangeNotifier {
     }
   }
 
-  /// Аймақтарды iOS-қа беру: шыққан-кіргенін телефонның өзі бақылайды
+  /// Аймақтарды телефонға беру: шыққан-кіргенін телефонның өзі бақылайды
   Future<void> config() async {
     if (!Native.supported || Api.i.token == null) return;
     try {
