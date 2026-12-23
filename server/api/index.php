@@ -275,6 +275,7 @@ switch ($a) {
 			'admin' => api_admin(), // Админ мәзірі: Раздача, Смена, Отчет; қалғаны «Аккаунт» ішінде (1.3.7-ден бастап)
 			'queue' => $api_queue && has_sec('courier'), // курьер кезегі қосулы ма
 			'web' => api_boss() ? app_web_menu($company, $branch ?: 1) : null, // Директор: вебтегі мәзір (1.4.0-ден бастап)
+			'add' => api_boss() ? null : app_web_list(app_web_add($user_id, $company)), // «+» Админ мен Шеф-поварға (1.6.0-ден бастап); директордікі web.add ішінде
 			'company' => ['id' => $company, 'name' => (string)@$company_d['name'], 'city' => trim((string)@$company_d['city']) ?: 'shymkent'],
 			'types' => $types,
 			'whatsapp' => (string)@$site['whatsapp'],
@@ -285,9 +286,9 @@ switch ($a) {
 	case 'web':
 		if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail('method', 405);
 		require_once __DIR__.'/../config/app_web.php';
-		if (!api_boss()) fail('no_access', 403);
 		if (!isset(APP_WEB[in_s('key')])) fail('not_found', 404);
-		out(['ok' => true, 'url' => app_web_url($user_id, $company, in_s('key'), in_s('look'), t::lang())]);
+		if (!api_boss() && !app_web_can($user_id, $company, in_s('key'))) fail('no_access', 403);
+		out(['ok' => true, 'url' => app_web_url($user_id, $company, in_s('key'), in_s('look'), t::lang(), in_s('mic') === '1')]);
 
 	// Аты, тегі (acc/get.php?profile сияқты)
 	case 'name':
