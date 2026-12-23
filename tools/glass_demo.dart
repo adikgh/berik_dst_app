@@ -1,12 +1,17 @@
+import 'dart:async';
+
+import 'package:berik_dst/look.dart';
 import 'package:berik_dst/native.dart';
 import 'package:berik_dst/widgets/fa.dart';
 import 'package:berik_dst/widgets/glass_bar.dart';
 import 'package:flutter/material.dart';
 
-/// Шыны мәзірді серверсіз көру: .github/workflows/glass.yml осыны iOS симуляторында ашып, суретке түсіреді
+/// Шыны мәзірді серверсіз көру: .github/workflows/glass.yml осыны iOS симуляторында ашып, суретке түсіреді.
+/// Әр жолда бір ен мен бір тіл, төртіншісі «+»-сіз мәзір; таңдалған батырма мен тақырып ауысып тұрады
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   GlassBar.native = await Native.glass();
+  await Look.i.set('dark');
   runApp(const MaterialApp(debugShowCheckedModeBanner: false, home: _Demo()));
 }
 
@@ -17,57 +22,43 @@ class _Demo extends StatefulWidget {
 }
 
 class _DemoState extends State<_Demo> {
-  int _i = 0;
-  bool _mini = false, _open = false;
+  int _n = 0;
+  static const _rows = [
+    (390.0, ['Аналитика', 'Тапсырыс', 'Отчет', 'Аккаунт']),
+    (375.0, ['Аналитика', 'Буйрутма', 'Отчет', 'Аккаунт']),
+    (402.0, ['Analitika', 'Buyurtma', 'Hisobot', 'Akkaunt']),
+    (402.0, ['Раздача', 'Смена', 'Отчет', 'Аккаунт']),
+    (320.0, ['Analytics', 'Orders', 'Reports', 'Account']),
+  ];
 
   @override
   void initState() {
     super.initState();
-    // Алдымен қалыпты, 45 секундта кішірейген күйі
-    Future.delayed(const Duration(seconds: 45), () {
-      if (mounted) setState(() => _mini = true);
-    });
-    // 90 секундтан кейін Директордың мәзіріне ауысып, үшінші бетті таңдайды: атаулар мен таңдау Flutter жағынан өтетінін көрсетеді
-    Future.delayed(const Duration(seconds: 90), () {
-      if (mounted) setState(() => _i = 2);
+    Timer.periodic(const Duration(seconds: 18), (_) {
+      if (!mounted) return;
+      setState(() => _n++);
+      Look.i.set(_n % 6 < 3 ? 'dark' : 'light');
     });
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        extendBody: true,
-        backgroundColor: const Color(0xFFF4F5F7),
-        appBar: AppBar(title: Text('native: ${GlassBar.native}, tab: $_i')),
-        body: ListView(padding: listPad(context), children: [
-          for (var i = 0; i < 14; i++)
-            Container(
-              height: 76,
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: i.isEven ? Colors.white : const Color(0xFF0EA768), borderRadius: BorderRadius.circular(16)),
-              child: Text('A$i   Филадельфия, Калифорния сет', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        backgroundColor: _n % 6 < 3 ? const Color(0xFF151917) : const Color(0xFFF3F5F4),
+        body: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+          for (final (r, (w, names)) in _rows.indexed) ...[
+            SizedBox(
+              width: w,
+              child: GlassBar(
+                key: ValueKey(r),
+                index: const [1, 2, 0, 3][_n % 4],
+                mini: r == 0 && _n % 6 == 2,
+                onTap: (_) {},
+                onPlus: r == 3 ? null : () {},
+                items: [for (final (k, s) in names.indexed) BarItem(s, const [Far.chartPie, Far.receipt, Far.poll, Far.user][k], k == 1 ? (r == 1 ? 3 : 12) : 0)],
+              ),
             ),
+            const SizedBox(height: 30),
+          ],
         ]),
-        bottomNavigationBar: GlassBar(
-          index: _i,
-          mini: _mini,
-          onTap: (i) => setState(() => _i = i),
-          onPlus: _i == 2 ? () => setState(() => _open = !_open) : null,
-          plusOpen: _open,
-          items: _i == 2
-              ? const [
-                  BarItem('Analitika', Fal.chartPie),
-                  BarItem('Buyurtma', Fal.receipt, 12),
-                  BarItem('Hisobot', Far.poll),
-                  BarItem('Hisob', Far.user),
-                ]
-              : const [
-                  BarItem('Жеткізу', Fal.motorcycle, 8),
-                  BarItem('Кезек', Fal.listOl),
-                  BarItem('Тарих', Fal.history),
-                  BarItem('Жалақы', Fal.wallet),
-                  BarItem('Тағы', Fal.bars),
-                ],
-        ),
       );
 }
