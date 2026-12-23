@@ -103,9 +103,11 @@ class FaceFlow(private val enroll: Boolean) {
 
     private companion object {
         const val NEED = 4
-        const val STRAIGHT = .14f
-        const val TURN = .22f
-        const val MIN_W = .3f
-        const val MAX_W = .8f
+
+        // iPhone-дағы шектер (0.14, 0.22, 0.3, 0.8) YuNet-ке келтірілген: 1163 суретте бұрылуды 0.76 есе, беттің енін 0.86 есе етіп өлшейді
+        const val STRAIGHT = .11f
+        const val TURN = .17f
+        const val MIN_W = .26f
+        const val MAX_W = .69f
     }
 }

@@ -5,7 +5,13 @@ mkdir -p out; : > out/check.log
 log() { echo "$(date +%H:%M:%S) $*" | tee -a out/check.log; }
 shot() { adb exec-out screencap -p > "out/$1.png"; log "сурет $1"; }
 seen() { grep -a -q "$1" out/app.log; }
-until_seen() { for _ in $(seq 1 "$2"); do seen "$1" && return 0; sleep 1; done; log "ҚАТЕ: «$1» $2 секундта шықпады"; shot "qate_$(date +%s)"; return 1; }
+alive() { [ "$(adb get-state 2> /dev/null)" = device ] || { log "ҚАТЕ: эмулятордың өзі құлады"; finish; exit 1; }; }
+finish() {
+  kill $LOGCAT 2> /dev/null
+  grep -a -E "ҚАДАМ|FATAL|ҚАТЕ|FACE_TEST|berik" out/app.log | cut -c1-300 | tail -150 >> out/check.log
+  grep -a -A25 "FATAL EXCEPTION" out/app.log | head -60 >> out/check.log
+}
+until_seen() { for _ in $(seq 1 "$2"); do seen "$1" && return 0; alive; sleep 1; done; log "ҚАТЕ: «$1» $2 секундта шықпады"; shot "qate_$(date +%s)"; return 1; }
 fix() { adb emu geo fix "$2" "$1" > /dev/null; }
 
 adb root > /dev/null; sleep 3; adb wait-for-device
@@ -18,17 +24,13 @@ fix 42.3417 69.5901
 size=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${size%x*}; H=${size#*x}
 
 adb shell am start -W -n $P/.MainActivity | tee -a out/check.log
-# Камера шынымен ашылады ма: алдымен дайын суреттерсіз
-until_seen "БАСТАУ-1" 120; shot 01_bastau
-pull() { adb shell input swipe $((W / 2)) $((H * 66 / 100)) $((W / 2)) $((H * 36 / 100)) 700; }
-pull; sleep 4; shot 02_kelisim
-until_seen "басылды «Келісемін»" 30; sleep 8; shot 03_kamera
-adb shell dumpsys activity activities | grep -m1 -i "ResumedActivity" | tee -a out/check.log
-# Енді камераның орнына дайын суреттер
-adb shell input keyevent BACK; sleep 5
+# Камераның орнына дайын суреттер
 adb shell mkdir -p $F/face_test; for f in face_test/*.png; do adb push "$f" $F/face_test/ > /dev/null; done
 U=$(adb shell stat -c %U $F); adb shell chown -R "$U:$U" $F/face_test; adb shell restorecon -R $F 2> /dev/null
-pull; sleep 7; shot 04_tirkeu
+until_seen "БАСТАУ-1" 60; shot 01_bastau
+pull() { adb shell input swipe $((W / 2)) $((H * 66 / 100)) $((W / 2)) $((H * 36 / 100)) 700; }
+pull; until_seen "келісім терезесі ашық" 30; shot 02_kelisim
+until_seen "басылды «Келісемін»" 30; sleep 3; shot 04_tirkeu
 until_seen "СЕРВЕР att_face" 60; until_seen "БАСТАУ-2" 30; shot 05_tirkeldi
 pull; sleep 9; shot 06_bet
 until_seen "СЕРВЕР att_in vec=128" 60; until_seen "батарея терезесі" 30; shot 07_batareya
@@ -59,8 +61,10 @@ adb shell input tap $((W / 4)) $((H * 25 / 100)); sleep 5; shot 14_fail_tangdau
 adb shell input keyevent BACK; sleep 2; adb shell input keyevent BACK; sleep 2; shot 15_artqa
 until_seen "қараңғы" 60; shot 16_qaranghy
 until_seen "БІТТІ" 30
-sleep 2; kill $LOGCAT
 adb shell dumpsys package $P | grep -E "versionName|targetSdk" | head -2 >> out/check.log
-grep -a -E "ҚАДАМ|FATAL|ҚАТЕ|FACE_TEST|berik" out/app.log | cut -c1-300 | tail -150 >> out/check.log
-grep -a -A25 "FATAL EXCEPTION" out/app.log | head -60 >> out/check.log
-! grep -a -q "FATAL EXCEPTION" out/app.log
+# Нағыз камера ең соңында: кейбір эмулятордың жалған камерасы эмулятордың өзін құлатады
+adb shell rm -r $F/face_test; adb shell touch $F/camera
+sleep 8; adb get-state && shot 17_kamera; adb shell input keyevent BACK
+until_seen "КАМЕРА" 20
+finish
+! grep -a -q "FATAL EXCEPTION\|ҚАТЕ" out/check.log

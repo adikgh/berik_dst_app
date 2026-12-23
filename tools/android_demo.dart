@@ -176,7 +176,11 @@ Future<void> main() async {
   await _until('смена күйі', () => Shift.i.d != null);
   await _w(5);
   _log('БАСТАУ-1 supported=${Native.supported}');
-  await _until('келісім терезесі', () => _tap('Келісемін'));
+  await _until('келісім терезесі', () => _has('Келісемін'));
+  await _w(1);
+  _log('келісім терезесі ашық');
+  await _w(4);
+  _tap('Келісемін');
   await _until('бет тіркелді', () => _face == 'ok');
   await _w(6);
   _log('БАСТАУ-2');
@@ -218,6 +222,12 @@ Future<void> main() async {
   _log('қараңғы');
   await _w(4);
   _log('БІТТІ');
+  await _until('камера белгісі', () => File('/data/data/kz.berikpos.berik_dst/files/camera').existsSync(), 30);
+  try {
+    _log('КАМЕРА ${await Native.face(enroll: false, lang: 'ru')}');
+  } catch (e) {
+    _log('КАМЕРА ҚАТЕ $e');
+  }
 }
 
 bool _has(String s) {

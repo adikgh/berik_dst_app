@@ -32,7 +32,13 @@ jobs:
       - run: flutter pub get
       - run: flutter build apk --release --target-platform android-x64 -t tools/android_demo.dart --dart-define=API_URL=http://127.0.0.1:8124
       # Бас бұрған үш сурет (LFW): тек эмуляторға, ешқайда шығарылмайды
-      - run: |
+      - uses: actions/cache@v4
+        id: faces
+        with:
+          path: face_test
+          key: face-test-1
+      - if: steps.faces.outputs.cache-hit != 'true'
+        run: |
           pip install -q "numpy<2.3" opencv-python-headless==4.13.0.92
           curl -fsSL -o lfw.tgz https://ndownloader.figshare.com/files/5976018
           curl -fsSL -o pairs.txt https://ndownloader.figshare.com/files/5976006
@@ -56,7 +62,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [28, 35]
+        include:
+          - {api: 28, gpu: swiftshader_indirect}
+          - {api: 35, gpu: swangle_indirect}
+          - {api: 34, gpu: host}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -66,6 +75,11 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      # gpu=host экран сұрайды: бағдарламалық OpenGL (llvmpipe)
+      - run: |
+          sudo apt-get install -y -q xvfb libgl1-mesa-dri libegl1 > /dev/null
+          Xvfb :9 -screen 0 1280x1024x24 +extension GLX & sleep 2
+          echo DISPLAY=:9 >> "$GITHUB_ENV"
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
@@ -73,7 +87,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front emulated
+          emulator-options: ${{ matrix.gpu != 'host' && '-no-window' || '' }} -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front emulated
           script: APK=demo.apk tools/android_check.sh
       - if: always()
         run: |
