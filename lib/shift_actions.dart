@@ -32,7 +32,7 @@ mixin ShiftActions<T extends StatefulWidget> on State<T> {
       await f();
     } catch (e) {
       final x = e is PlatformException ? ApiError(e.code) : e;
-      if (mounted) msg(errText(x), settings: '$x' == 'loc_denied' || '$x' == 'no_camera');
+      if (mounted) msg(errText(x), settings: '$x' == 'loc_denied' || '$x' == 'loc_off' || '$x' == 'no_camera');
     } finally {
       if (mounted) setState(() => step = null);
       await Shift.i.load();
@@ -85,6 +85,7 @@ mixin ShiftActions<T extends StatefulWidget> on State<T> {
       });
 
   Future<void> permit() async {
+    if (Native.android) return _permitAndroid();
     final ok = await _ask(
       tw('Локацияны «Әрдайым» қылыңыз', 'Разрешите геолокацию «Всегда»', 'Allow location “Always”', 'Joylashuvga «Doim» ruxsat bering', 'Локацияны «Ар дайым» кылыңыз'),
       Shift.i.queue
@@ -97,6 +98,32 @@ mixin ShiftActions<T extends StatefulWidget> on State<T> {
       tw('Рұқсат беру', 'Разрешить', 'Allow', 'Ruxsat berish', 'Уруксат берүү'),
       no: tw('Кейін', 'Позже', 'Later', 'Keyinroq', 'Кийин'),
     );
+    if (!ok) return;
+    await Native.askAlways();
+    await Shift.i.config();
+  }
+
+  /// Android-та «Әрдайым» керек емес: смена кезінде бақылау хабарламасы тұрады. Бірақ телефон батареяны үнемдеп, оны жауып тастауы мүмкін
+  Future<void> _permitAndroid() async {
+    final ok = !Shift.i.precise ||
+        await _ask(
+          tw('Фонда жұмыс істеуге рұқсат беріңіз', 'Разрешите работу в фоне', 'Allow work in the background', 'Fonda ishlashga ruxsat bering', 'Фондо иштөөгө уруксат бериңиз'),
+          Shift.i.queue
+              ? tw(
+                  'Жеткізіп болып жұмыс орнына қайтқанда кезекке өзіңіз тұрасыз. Қай жерде жүргеніңіз жазылмайды.\n\nРұқсат болмаса, телефон батареяны үнемдеп, программаны жауып тастауы мүмкін.',
+                  'После доставки вы сами встанете в очередь, когда вернётесь. Где вы ездите, не записывается.\n\nБез разрешения телефон может закрыть приложение ради экономии батареи.',
+                  'After a delivery you join the queue by yourself when you are back at work. Where you go is not recorded.\n\nWithout this the phone may close the app to save battery.',
+                  'Yetkazib bo‘lib ish joyiga qaytganda navbatga o‘zingiz turasiz. Qayerda yurganingiz yozilmaydi.\n\nRuxsat bo‘lmasa, telefon batareyani tejab, ilovani yopib qo‘yishi mumkin.',
+                  'Жеткирип бүтүп жумуш ордуна кайтканда кезекке өзүңүз турасыз. Кайда жүргөнүңүз жазылбайт.\n\nУруксат болбосо, телефон батареяны үнөмдөп, программаны жаап салышы мүмкүн.')
+              : tw(
+                  'Смена кезінде жұмыс орнынан шыққан және қайтқан уақытыңыз жазылады. Қай жерде жүргеніңіз жазылмайды, сменадан тыс уақытта бақылау болмайды.\n\nРұқсат болмаса, телефон батареяны үнемдеп, программаны жауып тастауы мүмкін.',
+                  'Во время смены записывается время выхода с работы и возвращения. Ваше местоположение не записывается, вне смены контроля нет.\n\nБез разрешения телефон может закрыть приложение ради экономии батареи.',
+                  'During the shift the app records when you leave work and come back. Where you go is not recorded, and there is no tracking outside the shift.\n\nWithout this the phone may close the app to save battery.',
+                  'Smena vaqtida ish joyidan chiqqan va qaytgan vaqtingiz yoziladi. Qayerda yurganingiz yozilmaydi, smenadan tashqari nazorat yo‘q.\n\nRuxsat bo‘lmasa, telefon batareyani tejab, ilovani yopib qo‘yishi mumkin.',
+                  'Смена учурунда жумуш ордунан чыккан жана кайткан убактыңыз жазылат. Кайда жүргөнүңүз жазылбайт, сменадан тышкары көзөмөл жок.\n\nУруксат болбосо, телефон батареяны үнөмдөп, программаны жаап салышы мүмкүн.'),
+          tw('Рұқсат беру', 'Разрешить', 'Allow', 'Ruxsat berish', 'Уруксат берүү'),
+          no: tw('Кейін', 'Позже', 'Later', 'Keyinroq', 'Кийин'),
+        );
     if (!ok) return;
     await Native.askAlways();
     await Shift.i.config();

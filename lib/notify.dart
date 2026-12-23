@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show Color;
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -35,7 +36,7 @@ class Notifier {
 
   Future<void> init() async {
     mute = (await SharedPreferences.getInstance()).getBool('mute') ?? false;
-    const android = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const android = AndroidInitializationSettings('@drawable/ic_stat');
     const ios = DarwinInitializationSettings(
       requestAlertPermission: true,
       requestSoundPermission: true,
@@ -92,6 +93,7 @@ class Notifier {
       importance: Importance.max,
       priority: Priority.high,
       playSound: !mute,
+      color: const Color(0xFF0EA768),
     );
     final ios = DarwinNotificationDetails(presentAlert: true, presentSound: !mute, presentBanner: true);
     await _plugin.show(

@@ -161,7 +161,7 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
             ? tw('Қайырлы күн', 'Добрый день', 'Good afternoon', 'Xayrli kun', 'Кутман күн')
             : tw('Қайырлы кеш', 'Добрый вечер', 'Good evening', 'Xayrli kech', 'Кутман кеч');
     final title = !Native.supported
-        ? tw('Бетпен белгілеу әзірге тек iPhone-да бар', 'Отметка по лицу пока только на iPhone', 'Face check-in works only on iPhone for now', 'Yuz bilan belgilash hozircha faqat iPhone’da bor', 'Бет менен белгилөө азырынча iPhone’до гана бар')
+        ? tw('Бетпен белгілеу тек телефондағы программада бар', 'Отметка по лицу есть только в приложении на телефоне', 'Face check-in works only in the phone app', 'Yuz bilan belgilash faqat telefondagi ilovada bor', 'Бет менен белгилөө телефондогу программада гана бар')
         : pl.isEmpty
             ? tw('Бастық жұмыс орнын әлі белгілемеген', 'Руководитель ещё не указал рабочее место', 'The boss has not set the work place yet', 'Rahbar ish joyini hali belgilamagan', 'Жетекчи жумуш ордун али белгилей элек')
             : '${d['face']}' == 'none'

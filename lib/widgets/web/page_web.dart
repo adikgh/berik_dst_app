@@ -3,6 +3,7 @@ import 'dart:ui_web' as ui_web;
 import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
+import 'files.dart';
 import 'page.dart';
 
 /// Тек браузердегі тексеру көшірмесі үшін
@@ -15,6 +16,7 @@ WebPage open(
   required VoidCallback onFail,
   required ValueChanged<String> onMsg,
   required Future<bool> Function(String text, bool confirm) onAsk,
+  required Future<List<String>> Function(FileAsk ask) onFile,
 }) =>
     _Web(url, onReady);
 

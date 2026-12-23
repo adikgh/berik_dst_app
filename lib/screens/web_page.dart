@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../look.dart';
+import '../native.dart';
 import '../t.dart';
 import '../widgets/fa.dart';
 import '../widgets/ui.dart';
+import '../widgets/web/files.dart';
 import '../widgets/web/page.dart';
 
 /// Программада әлі жоқ бөлім: веб админнің өз беті программаның ішінде ашылады (сервер: a=web, config/app_web.php).
@@ -46,7 +48,7 @@ class _WebScreenState extends State<WebScreen> {
     try {
       final d = await Api.i.post('web', {'key': widget.keyName, 'look': Look.i.dark ? 'dark' : 'light'});
       if (!mounted) return;
-      setState(() => _p = WebPage.open('${d['url']}', bg: _bg, onReady: _on, onFail: _fail, onMsg: _msg, onAsk: _ask));
+      setState(() => _p = WebPage.open('${d['url']}', bg: _bg, onReady: _on, onFail: _fail, onMsg: _msg, onAsk: _ask, onFile: (a) async => mounted ? pickFiles(context, a) : const []));
     } catch (e) {
       if (mounted) setState(() => _err = e);
     }
@@ -88,7 +90,11 @@ class _WebScreenState extends State<WebScreen> {
   void _close() {
     if (_leave || !mounted) return;
     setState(() => _leave = true);
-    Navigator.of(context).pop();
+    if (!Native.android) return Navigator.of(context).pop();
+    // PopScope-тың canPop-ы жаңарып үлгерсін
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Navigator.of(context).pop();
+    });
   }
 
   /// Беттің ішінде тереңдеп кеткен болса, алдымен сол бір қадам артқа қайтады
@@ -103,8 +109,11 @@ class _WebScreenState extends State<WebScreen> {
     super.dispose();
   }
 
+  /// Android-тың артқа қимылы да беттің ішімен қайтады. iPhone-да шетінен сырғыту бұрынғыдай жұмыс істейді
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => Native.android ? PopScope(canPop: _leave, onPopInvokedWithResult: (done, _) => done ? null : _back(), child: _page()) : _page();
+
+  Widget _page() => Scaffold(
         backgroundColor: _bg,
         appBar: AppBar(
           backgroundColor: _bg,

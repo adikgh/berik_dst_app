@@ -1,12 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// iPhone-ның өз мүмкіндіктері (ios/Runner/AttChannel.swift): бет камерасы, дәл орын, жұмыс аймағын бақылау.
-/// Android-та әзірге жоқ.
+/// Телефонның өз мүмкіндіктері: бет камерасы, дәл орын, жұмыс аймағын бақылау.
+/// iPhone: ios/Runner/AttChannel.swift, Android: android/.../AttChannel.kt, командалары бірдей.
 class Native {
   static const _ch = MethodChannel('berik/att');
 
-  static bool get supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+  static bool get ios => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+  static bool get android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  static bool get supported => ios || android;
 
   static Future<Map<String, dynamic>> _call(String m, [Map<String, dynamic>? a]) async {
     final r = await _ch.invokeMethod<Map<Object?, Object?>>(m, a);
@@ -15,7 +17,7 @@ class Native {
 
   /// iOS 26+: төменгі мәзірді жүйенің өзі шыны етіп салады
   static Future<bool> glass() async {
-    if (!supported) return false;
+    if (!ios) return false;
     try {
       return (await _call('glass'))['on'] == true;
     } catch (_) {
@@ -25,7 +27,7 @@ class Native {
 
   /// Таңдалған тақырып (auto, light, dark): жүйенің өз терезелері мен төменгі шыны мәзір де соған ауысады
   static Future<void> look(String mode) async {
-    if (!supported) return;
+    if (!ios) return;
     try {
       await _call('look', {'mode': mode});
     } catch (_) {}
@@ -48,7 +50,7 @@ class Native {
   /// Қазіргі орын: {lat, lon, acc, mock}
   static Future<Map<String, dynamic>> locate() => _call('locate');
 
-  /// Аймақтарды бақылау баптауы. Қайтарады: {always, precise}
+  /// Аймақтарды бақылау баптауы. Қайтарады: {always, precise}. Android-та always: батарея үнемдеу бақылауды тоқтатпайды
   static Future<Map<String, dynamic>> config({
     required List<Map<String, dynamic>> places,
     required bool shift,
@@ -59,7 +61,7 @@ class Native {
   }) =>
       _call('config', {'places': places, 'shift': shift, 'near': near, 'server': server, 'token': token, 'lang': lang});
 
-  /// «Әрдайым» рұқсатын сұрау (бір рет сұралады, кейін Баптаулар ашылады)
+  /// iPhone: «Әрдайым» рұқсатын сұрау (бір рет сұралады, кейін Баптаулар ашылады). Android: батарея үнемдеуден шығаруды сұрау
   static Future<Map<String, dynamic>> askAlways() => _call('askAlways');
 
   static Future<void> openSettings() async {
