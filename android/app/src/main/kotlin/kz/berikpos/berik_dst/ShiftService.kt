@@ -86,7 +86,7 @@ class ShiftService : Service() {
             alive = true
             live = this
             lock = (getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "berik:shift").apply { setReferenceCounted(false) }
-            ContextCompat.registerReceiver(this, switched, IntentFilter(LocationManager.PROVIDERS_CHANGED_ACTION), ContextCompat.RECEIVER_NOT_EXPORTED)
+            ContextCompat.registerReceiver(this, switched, IntentFilter(LocationManager.PROVIDERS_CHANGED_ACTION).apply { addAction(LocationManager.MODE_CHANGED_ACTION) }, ContextCompat.RECEIVER_NOT_EXPORTED)
             arm()
             burst()
         }
@@ -134,7 +134,13 @@ class ShiftService : Service() {
         main.removeCallbacks(later)
         main.postDelayed(later, wait)
         // Экран өшіп, телефон ұйықтап жатса, Handler тұрып қалады
-        alarms.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + wait, TAG, again, main)
+        val at = SystemClock.elapsedRealtime() + wait
+        try {
+            alarms.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, TAG, again, main)
+        } catch (e: SecurityException) {
+            // Рұқсатты адам баптаудан алып тастаған: сәл кешігіп оянады
+            alarms.setWindow(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, 60_000, TAG, again, main)
+        }
     }
 
     private fun burst() {

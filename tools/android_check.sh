@@ -6,12 +6,14 @@ log() { echo "$(date +%H:%M:%S) $*" | tee -a out/check.log; }
 shot() { adb exec-out screencap -p > "out/$1.png"; log "сурет $1"; }
 seen() { grep -a -q "$1" out/app.log; }
 alive() { [ "$(adb get-state 2> /dev/null)" = device ] || { log "ҚАТЕ: эмулятордың өзі құлады"; finish; exit 1; }; }
+# Программа құлаған болса, қалғанын күтудің мәні жоқ
+crashed() { grep -a -q "FATAL EXCEPTION" out/app.log && { log "ҚАТЕ: программа құлады"; shot qulady; finish; exit 1; }; return 0; }
 finish() {
   kill $LOGCAT 2> /dev/null
   grep -a -E "ҚАДАМ|FATAL|ҚАТЕ|FACE_TEST|berik" out/app.log | cut -c1-300 | tail -150 >> out/check.log
   grep -a -A25 "FATAL EXCEPTION" out/app.log | head -60 >> out/check.log
 }
-until_seen() { for _ in $(seq 1 "$2"); do seen "$1" && return 0; alive; sleep 1; done; log "ҚАТЕ: «$1» $2 секундта шықпады"; shot "qate_$(date +%s)"; return 1; }
+until_seen() { for _ in $(seq 1 "$2"); do seen "$1" && return 0; alive; crashed; sleep 1; done; log "ҚАТЕ: «$1» $2 секундта шықпады"; shot "qate_$(date +%s)"; return 1; }
 fix() { adb emu geo fix "$2" "$1" > /dev/null; }
 
 adb root > /dev/null; sleep 3; adb wait-for-device
@@ -23,6 +25,8 @@ adb shell appops set $P android:mock_location deny 2> /dev/null
 fix 42.3417 69.5901
 size=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${size%x*}; H=${size#*x}
 
+# Баяу эмуляторда басқа программаның (Launcher) «isn't responding» терезесі экранды жауып қалады
+adb shell settings put global hide_error_dialogs 1
 adb shell am start -W -n $P/.MainActivity | tee -a out/check.log
 # Камераның орнына дайын суреттер
 adb shell mkdir -p $F/face_test; for f in face_test/*.png; do adb push "$f" $F/face_test/ > /dev/null; done
@@ -45,9 +49,9 @@ until_seen "оқиға exit" 420 && log "«шықты» жазылды"
 fix 42.3417 69.5901; log "қайтты"
 until_seen "оқиға enter" 200 && log "«кірді» жазылды"
 # Локация өшіріліп, қосылады
-geo() { if [ "$(adb shell getprop ro.build.version.sdk)" -ge 30 ]; then adb shell cmd location set-location-enabled "$1"; else adb shell settings put secure location_mode "$2"; fi; }
-geo false 0; until_seen "geo_off" 60 && log "«локация өшті» жазылды"
-geo true 3; until_seen "geo_on" 60 && log "«локация қосылды» жазылды"
+geo() { if [ "$(adb shell getprop ro.build.version.sdk)" -ge 30 ]; then adb shell cmd location set-location-enabled "$1"; else for i in gps network; do adb shell settings put secure location_providers_allowed "$2$i"; done; fi; }
+geo false -; until_seen "geo_off" 60 && log "«локация өшті» жазылды"
+geo true +; until_seen "geo_on" 60 && log "«локация қосылды» жазылды"
 adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard
 adb shell am start -n $P/.MainActivity > /dev/null; sleep 3
 adb shell touch $F/go
