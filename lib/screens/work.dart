@@ -11,6 +11,7 @@ import '../widgets/order_card.dart';
 import '../widgets/ui.dart';
 import '../widgets/fa.dart';
 import '../widgets/bye.dart';
+import 'tabel.dart';
 
 /// «Жұмыс»: Бүгін (смена, «Кеттім») және Күндер
 class WorkScreen extends StatefulWidget {
@@ -45,7 +46,7 @@ class _WorkScreenState extends State<WorkScreen> {
                     child: ListView(padding: EdgeInsets.fromLTRB(12, 12, 12, 24 + MediaQuery.paddingOf(context).bottom), children: [
                       SubMenu([(tw('Бүгін', 'Сегодня', 'Today', 'Bugun', 'Бүгүн'), 0), (tw('Күндер', 'Дни', 'Days', 'Kunlar', 'Күндөр'), 0)], _tab, (i) => setState(() => _tab = i)),
                       const SizedBox(height: 12),
-                      if (_tab == 0) ..._today() else ..._days(),
+                      if (_tab == 0) ..._today() else const TabelView(openToday: true),
                     ]),
                   ),
           );
@@ -89,55 +90,6 @@ class _WorkScreenState extends State<WorkScreen> {
     ];
   }
 
-  List<Widget> _days() {
-    final days = List<Map<String, dynamic>>.from(Shift.i.d!['days'] as List);
-    if (days.isEmpty) return [EmptyBox(Far.calendarAlt, tw('Әзірге белгіленген күн жоқ', 'Отмеченных дней пока нет', 'No marked days yet', 'Hozircha belgilangan kun yo‘q', 'Азырынча белгиленген күн жок'))];
-    final sum = days.fold<int>(0, (a, r) => a + (r['min'] as num).toInt());
-    final n = days.map((r) => r['day']).toSet().length;
-    return [
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Row(children: [
-            shiftFact(tw('Соңғы 30 күнде', 'За 30 дней', 'Last 30 days', 'Oxirgi 30 kunda', 'Акыркы 30 күндө'), tw('$n күн', 'Дней: $n', 'Days: $n', '$n kun', '$n күн')),
-            shiftFact(tw('Жұмыс уақыты', 'Отработано', 'Time worked', 'Ish vaqti', 'Жумуш убактысы'), dur(sum)),
-            shiftFact(tw('Орташа күніне', 'В среднем', 'Daily average', 'Kuniga o‘rtacha', 'Орточо күнүнө'), dur(sum ~/ n)),
-          ]),
-        ),
-      ),
-      const SizedBox(height: 12),
-      Card(
-        child: Column(children: [
-          for (var i = 0; i < days.length; i++) ...[
-            if (i > 0) Divider(height: 1, indent: 16, endIndent: 16, color: kLine),
-            _day(days[i]),
-          ],
-        ]),
-      ),
-    ];
-  }
-
-  Widget _day(Map<String, dynamic> r) {
-    final d = DateTime.parse('${r['day']}');
-    final out = (r['out'] as num).toInt();
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(children: [
-        SizedBox(
-          width: 76,
-          child: Text(dayWd(d), style: const TextStyle(fontWeight: FontWeight.w600)),
-        ),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${hm((r['in'] as num).toInt())} – ${out > 0 ? hm(out) : (r['miss'] == true ? '?' : tw('жұмыста', 'на работе', 'at work', 'ishda', 'жумушта'))}'),
-            if (r['miss'] == true)
-              Text(tw('кетуі белгіленбеген', 'уход не отмечен', 'leaving not marked', 'ketishi belgilanmagan', 'кетиши белгиленген эмес'), style: TextStyle(color: kRed, fontSize: 13)),
-          ]),
-        ),
-        if (r['miss'] != true) Text(dur((r['min'] as num).toInt()), style: const TextStyle(fontWeight: FontWeight.w600)),
-      ]),
-    );
-  }
 }
 
 Widget shiftFact(String k, String v) => Expanded(

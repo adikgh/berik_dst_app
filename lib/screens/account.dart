@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../look.dart';
 import '../api.dart';
 import '../notify.dart';
+import '../push.dart';
 import '../shift.dart';
 import '../t.dart';
 import '../widgets/fa.dart';
@@ -316,6 +317,7 @@ Future<void> logout(BuildContext context, bool att) async {
         return;
       }
     }
+    await Push.i.stop();
     Notifier.i.stop();
     Shift.i.stop();
     await Api.i.logout();

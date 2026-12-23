@@ -9,6 +9,8 @@ import '../widgets/glass_bar.dart';
 import '../widgets/order_card.dart';
 import '../widgets/ui.dart';
 import '../widgets/fa.dart';
+import 'health.dart';
+import 'tabel.dart';
 
 Map<String, Color> get _stClr => {'on': kGreen, 'away': kAmber, 'out': kText2, 'miss': kRed, 'none': kMuted};
 
@@ -87,6 +89,8 @@ class _TeamScreenState extends State<TeamScreen> {
               onRefresh: _load,
               child: ListView(padding: listPad(context), children: [
                 _counts(d['cnt'] as Map<String, dynamic>),
+                const SizedBox(height: 10),
+                const HealthCard(),
                 const SizedBox(height: 12),
                 SubMenu([(tw('Адамдар', 'Люди', 'People', 'Odamlar', 'Адамдар'), 0), (tw('Тапсырма', 'Задачи', 'Tasks', 'Vazifalar', 'Тапшырма'), _l('tasks').where((t) => t['done'] != true).length)], _tab, (i) => setState(() => _tab = i)),
                 const SizedBox(height: 12),
@@ -147,7 +151,10 @@ class _TeamScreenState extends State<TeamScreen> {
     final outs = List<Map<String, dynamic>>.from(p['outs'] as List? ?? []);
     final away = (p['away'] as num).toInt();
     return InkWell(
-      onTap: () => _open(p, name, outs),
+      onTap: () async {
+        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => PersonScreen(id: (p['id'] as num).toInt(), name: '${p['name']}')));
+        await _load();
+      },
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
         child: Row(children: [
@@ -162,44 +169,11 @@ class _TeamScreenState extends State<TeamScreen> {
             ]),
           ),
           Tag(name, _stClr[st]!),
+          const SizedBox(width: 10),
+          Ico(Far.chevronRight, size: 13, color: kMuted),
         ]),
       ),
     );
-  }
-
-  /// Адамның бүгінгі күні: қашан келді, қашан шықты, қанша уақыт сыртта болды
-  Future<void> _open(Map<String, dynamic> p, String st, List<Map<String, dynamic>> outs) async {
-    Widget row(IconData i, Color c, String a, String b) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(children: [
-            Ico(i, size: 16, color: c),
-            const SizedBox(width: 12),
-            Expanded(child: Text(a, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-            Text(b, style: TextStyle(fontSize: 15, color: kText2)),
-          ]),
-        );
-    final came = (p['in'] as num).toInt(), left = (p['out'] as num).toInt();
-    final task = await showSheet<bool>(
-      context,
-      (ctx) => SheetBox(title: '${p['name']}', children: [
-        Text('${roleName(p['role'])} · $st', style: TextStyle(fontSize: 15, color: kMuted)),
-        const SizedBox(height: 8),
-        if (came > 0) row(Far.signIn, kGreenT, hm(came), tw('келді', 'пришёл', 'arrived', 'keldi', 'келди')),
-        for (final o in outs)
-          row(
-              Far.walking,
-              kAmber,
-              '${hm((o['from'] as num).toInt())} – ${(o['to'] as num) > 0 ? hm((o['to'] as num).toInt()) : tw('әлі сыртта', 'ещё не вернулся', 'still outside', 'hali tashqarida', 'али сыртта')}',
-              dur((((o['to'] as num) > 0 ? o['to'] as num : _d!['now'] as num? ?? DateTime.now().millisecondsSinceEpoch ~/ 1000) - (o['from'] as num)) ~/ 60)),
-        if (came > 0 && outs.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(tw('Бүгін орнынан шықпады', 'Сегодня не выходил', 'Has not gone out today', 'Bugun joyidan chiqmadi', 'Бүгүн ордунан чыккан жок'), style: TextStyle(color: kMuted))),
-        if (left > 0) row(Far.signOut, kText2, hm(left), tw('кетті', 'ушёл', 'left', 'ketdi', 'кетти')),
-        if (p['role'] != _courier) ...[
-          const SizedBox(height: 14),
-          FilledButton.icon(onPressed: () => Navigator.pop(ctx, true), icon: const Ico(Far.plus, size: 16), label: Text(tw('Тапсырма беру', 'Дать задачу', 'Give a task', 'Vazifa berish', 'Тапшырма берүү'))),
-        ],
-      ]),
-    );
-    if (task == true) await _add('u:${p['id']}');
   }
 
   List<Widget> _tasks() {
@@ -238,6 +212,18 @@ class _TeamScreenState extends State<TeamScreen> {
         ),
       ],
     ];
+  }
+}
+
+/// Жұмысшы бетінен тапсырма беру: команда тізімі алдымен жүктеледі
+Future<void> giveTask(BuildContext context, String who) async {
+  final say = ScaffoldMessenger.of(context);
+  try {
+    final d = await Api.i.get('team');
+    if (!context.mounted) return;
+    if (await showSheet<bool>(context, (_) => _TaskForm(d, who)) == true) say.showSnackBar(SnackBar(content: Text(tw('Тапсырма берілді', 'Задача дана', 'Task given', 'Vazifa berildi', 'Тапшырма берилди'))));
+  } catch (e) {
+    say.showSnackBar(SnackBar(content: Text(errText(e))));
   }
 }
 

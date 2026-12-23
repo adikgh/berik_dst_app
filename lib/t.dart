@@ -238,6 +238,10 @@ String errText(Object e) {
       return tw('Ашық смена жоқ', 'Нет открытой смены', 'No open shift', 'Ochiq smena yo‘q', 'Ачык смена жок');
     case 'task_other':
       return tw('Бұл тапсырманы басқа адам орындады', 'Задачу уже выполнил другой сотрудник', 'Another person has done this task', 'Bu vazifani boshqa odam bajardi', 'Бул тапшырманы башка адам аткарды');
+    case 'amount':
+      return tw('Соманы тексеріңіз', 'Проверьте сумму', 'Check the amount', 'Summani tekshiring', 'Сумманы текшериңиз');
+    case 'day':
+      return tw('Күнін тексеріңіз', 'Проверьте дату', 'Check the date', 'Sanani tekshiring', 'Күнүн текшериңиз');
     case 'text': // серверден дайын мәтін келді
       return e is ApiError ? '${e.data['text']}' : c;
     case 'has_orders':

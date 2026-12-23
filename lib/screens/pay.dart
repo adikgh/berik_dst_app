@@ -6,11 +6,16 @@ import '../t.dart';
 import '../widgets/fa.dart';
 import '../widgets/glass_bar.dart';
 import '../widgets/order_card.dart';
+import '../widgets/ui.dart';
+import 'payall.dart';
 
 /// Жалақы: адам тек өзінікін көреді (сервер: api/pay.php). Сандар админдегі Жалақы бетімен бірдей.
 /// Курьерде факт бойынша (жеткізгені), қалғандарында смена мен ставкадан.
+/// Директор бір жұмысшыны ашса (t: жалақы тізіміндегі id, u: жүйедегі адам, әйтпесе аты), соның беті шығады: Берілді, Аванс, Бонус, Штраф жазады
 class PayScreen extends StatefulWidget {
-  const PayScreen({super.key});
+  final int t, u;
+  final String name, month;
+  const PayScreen({super.key, this.t = 0, this.u = 0, this.name = '', this.month = ''});
 
   @override
   State<PayScreen> createState() => _PayScreenState();
@@ -19,8 +24,9 @@ class PayScreen extends StatefulWidget {
 class _PayScreenState extends State<PayScreen> {
   Map<String, dynamic>? _d;
   Object? _err;
-  String _m = '';
+  late String _m = widget.month;
   bool _busy = false;
+  bool get _boss => widget.t > 0 || widget.u > 0 || widget.name.isNotEmpty;
 
   @override
   void initState() {
@@ -32,7 +38,7 @@ class _PayScreenState extends State<PayScreen> {
     final m = _m;
     setState(() => _busy = true);
     try {
-      final d = await Api.i.get('pay', {if (m.isNotEmpty) 'm': m});
+      final d = await Api.i.get(_boss ? 'pay_one' : 'pay', {if (m.isNotEmpty) 'm': m, if (widget.t > 0) 't': '${widget.t}' else if (widget.u > 0) 'u': '${widget.u}' else if (_boss) 'n': widget.name});
       if (!mounted || m != _m) return;
       setState(() {
         _d = d;
@@ -65,7 +71,7 @@ class _PayScreenState extends State<PayScreen> {
   Widget build(BuildContext context) {
     final d = _d;
     return Scaffold(
-      appBar: AppBar(title: Text(tw('Жалақы', 'Зарплата', 'Salary', 'Ish haqi', 'Айлык'))),
+      appBar: AppBar(title: Text(widget.name.isNotEmpty ? widget.name : tw('Жалақы', 'Зарплата', 'Salary', 'Ish haqi', 'Айлык'))),
       body: d == null
           ? Center(child: _err == null ? const CircularProgressIndicator() : RetryBox(_err!, _load))
           : RefreshIndicator(
@@ -79,7 +85,7 @@ class _PayScreenState extends State<PayScreen> {
                 const SizedBox(height: 6),
                 if (_err != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(errText(_err!), textAlign: TextAlign.center, style: TextStyle(color: kRed))),
                 if (d['linked'] != true)
-                  EmptyBox(Fal.wallet, tw('Жалақыңыз әлі қосылмаған. Директорға айтыңыз', 'Ваша зарплата ещё не подключена. Скажите директору', 'Your salary is not connected yet. Tell the director', 'Ish haqingiz hali ulanmagan. Direktorga ayting', 'Айлыгыңыз али кошулган эмес. Директорго айтыңыз'))
+                  EmptyBox(Fal.wallet, _boss ? tw('Бұл адам жалақы тізімінде жоқ. Админкадағы «Жұмысшылар» бетінде қосыңыз', 'Сотрудника нет в списке зарплаты. Добавьте на странице «Сотрудники» в админке', 'This person is not on the salary list. Add them on the “Staff” page of the admin site', 'Bu odam ish haqi ro‘yxatida yo‘q. Admin panelning «Xodimlar» sahifasida qo‘shing', 'Бул адам айлык тизмесинде жок. Админкадагы «Кызматкерлер» бетинен кошуңуз') : tw('Жалақыңыз әлі қосылмаған. Директорға айтыңыз', 'Ваша зарплата ещё не подключена. Скажите директору', 'Your salary is not connected yet. Tell the director', 'Ish haqingiz hali ulanmagan. Direktorga ayting', 'Айлыгыңыз али кошулган эмес. Директорго айтыңыз'))
                 else
                   AnimatedOpacity(opacity: _busy ? .5 : 1, duration: const Duration(milliseconds: 150), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _cards(d))),
               ]),
@@ -125,7 +131,7 @@ class _PayScreenState extends State<PayScreen> {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(tw('Қалдық', 'Остаток', 'Balance', 'Qoldiq', 'Калдык'), style: TextStyle(fontSize: 14, color: kMuted)),
-                  Text(tw('бүгінге дейін сізге берілетіні', 'к выдаче на сегодня', 'due to you as of today', 'bugungacha sizga beriladi', 'бүгүнкү күнгө сизге берилет'), style: TextStyle(fontSize: 13, color: kMuted)),
+                  Text(_boss ? tw('бүгінге дейін берілетіні', 'к выдаче на сегодня', 'to pay as of today', 'bugungacha beriladi', 'бүгүнкү күнгө берилет') : tw('бүгінге дейін сізге берілетіні', 'к выдаче на сегодня', 'due to you as of today', 'bugungacha sizga beriladi', 'бүгүнкү күнгө сизге берилет'), style: TextStyle(fontSize: 13, color: kMuted)),
                 ]),
               ),
               Text(money(_n(s['bal'])), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: _n(s['bal']) < 0 ? kRed : kGreenInk)),
@@ -133,12 +139,21 @@ class _PayScreenState extends State<PayScreen> {
           ),
         ),
       ],
+      if (_can(d)) ...[
+        const SizedBox(height: 10),
+        Row(children: [
+          for (final (i, k) in const ['p', 'a', 'b', 'f'].indexed) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(child: OutlinedButton(style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)), onPressed: () => _add(d, k), child: FittedBox(child: Text(payKind(k))))),
+          ],
+        ]),
+      ],
       for (var i = 0; i < tiles.length; i += 2)
         Padding(
           padding: const EdgeInsets.only(top: 10),
           child: Row(children: [Expanded(child: tiles[i]), const SizedBox(width: 10), Expanded(child: i + 1 < tiles.length ? tiles[i + 1] : const SizedBox.shrink())]),
         ),
-      if (fact)
+      if (fact && !_boss)
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
           child: Text(tw('Жеткізу ақыңыз кассаға тапсыратын сомадан шегеріледі', 'Оплата за доставку вычитается из суммы, которую вы сдаёте в кассу', 'Your delivery pay is deducted from the cash you hand to the till', 'Yetkazish haqingiz kassaga topshiradigan summadan ayriladi', 'Жеткирүү акыңыз кассага тапшыруучу суммадан кармалат'), style: TextStyle(fontSize: 13, color: kMuted)),
@@ -150,13 +165,35 @@ class _PayScreenState extends State<PayScreen> {
     ];
   }
 
+  /// Жалақы тізіміндегі адамға ғана жазылады
+  bool _can(Map<String, dynamic> d) => _boss && d['who'] is Map && (_n((d['who'] as Map)['t']) > 0 || _n((d['who'] as Map)['u']) == 0);
+
+  Future<void> _add(Map<String, dynamic> d, String k) async {
+    final w = d['who'] as Map;
+    final ok = await showSheet<bool>(context, (_) => PayAddSheet(kind: k, t: _n(w['t']), name: '${w['name']}', day: '${d['day']}', bal: d['sum']['bal'] as num?));
+    if (ok == true && mounted) await _load();
+  }
+
+  Future<void> _del(Map<String, dynamic> o) async {
+    final ok = await askSheet(context, title: tw('Жазбаны өшіру керек пе?', 'Удалить запись?', 'Delete this entry?', 'Yozuv o‘chirilsinmi?', 'Жазууну өчүрөсүзбү?'), text: '${payKind('${o['why']}' == 'Аванс' && o['k'] == 'p' ? 'a' : '${o['k']}')} · ${money(_n(o['v']))} · ${dmy('${o['d']}')}', ok: tw('Өшіру', 'Удалить', 'Delete', 'O‘chirish', 'Өчүрүү'), danger: true);
+    if (!ok) return;
+    try {
+      await Api.i.post('pay_del', {'kind': o['k'], 'id': o['id']});
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errText(e))));
+    }
+    if (mounted) await _load();
+  }
+
   /// Бүгін қанша болып жатыр
   String _now(Map<String, dynamic> d) {
+    if (_boss) return d['today'] != null ? '${tw('Бүгін', 'Сегодня', 'Today', 'Bugun', 'Бүгүн')}: ${money(_n(d['today']))}' : rateText('${d['fmt']}', _n(d['rate']));
     if (d['today'] != null) return '${tw('Бүгін', 'Сегодня', 'Today', 'Bugun', 'Бүгүн')}: ${money(_n(d['today']))}';
     if (d['fact'] == true) return tw('Бүгін әлі жеткізу жоқ', 'Сегодня доставок ещё нет', 'No deliveries yet today', 'Bugun hali yetkazish yo‘q', 'Бүгүн али жеткирүү жок');
     final r = money(_n(d['rate']));
     if (_n(d['rate']) == 0) return tw('Бүгінгі сома әлі жазылмаған', 'Сумма за сегодня ещё не записана', 'Today’s amount is not recorded yet', 'Bugungi summa hali yozilmagan', 'Бүгүнкү сумма али жазыла элек');
     return switch (d['fmt']) {
+      'h' => tw('Сағатына $r. Сома «Кеттім» басылғанда жазылады', 'Ставка $r в час. Сумма запишется после «Ушёл»', '$r per hour. The amount is recorded after “I’m leaving”', 'Soatiga $r. Summa «Ketdim» bosilganda yoziladi', 'Саатына $r. Сумма «Кеттим» басылганда жазылат'),
       'w' => tw('Апталық жалақыңыз $r', 'Ваша зарплата в неделю $r', 'Your weekly salary is $r', 'Haftalik ish haqingiz $r', 'Апталык айлыгыңыз $r'),
       'm' => tw('Айлық жалақыңыз $r', 'Ваша зарплата в месяц $r', 'Your monthly salary is $r', 'Oylik ish haqingiz $r', 'Айлык акыңыз $r'),
       _ => tw('Бүгінгі сома әлі жазылмаған, күндік ставкаңыз $r', 'Сумма за сегодня ещё не записана, ваша ставка $r в день', 'Today’s amount is not recorded yet, your daily rate is $r', 'Bugungi summa hali yozilmagan, kunlik stavkangiz $r', 'Бүгүнкү сумма али жазыла элек, күндүк ставкаңыз $r'),
@@ -236,13 +273,13 @@ class _PayScreenState extends State<PayScreen> {
                         Expanded(
                           child: Text(
                               [
-                                switch (o['k']) { 'b' => tw('Бонус', 'Бонус', 'Bonus', 'Bonus', 'Бонус'), 'f' => tw('Штраф', 'Штраф', 'Fine', 'Jarima', 'Айып'), _ => tw('Берілді', 'Выдано', 'Paid out', 'Berildi', 'Берилди') },
-                                if ('${o['why']}'.isNotEmpty) '${o['why']}',
+                                if (o['k'] == 'p' && o['why'] == 'Аванс') payKind('a') else ...[payKind('${o['k']}'), if ('${o['why']}'.isNotEmpty) '${o['why']}'],
                               ].join(' · '),
                               style: TextStyle(fontSize: 13, color: kMuted)),
                         ),
                         Text('${o['k'] == 'b' ? '+' : (o['k'] == 'f' ? '−' : '')}${money(_n(o['v']))}',
                             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: o['k'] == 'b' ? kGreenInk : (o['k'] == 'f' ? kRed : kText2))),
+                        if (_boss) IconButton(tooltip: tw('Өшіру', 'Удалить', 'Delete', 'O‘chirish', 'Өчүрүү'), onPressed: () => _del(o), icon: Ico(Far.trash, size: 15, color: kMuted)),
                       ]),
                     ),
               ]),

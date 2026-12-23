@@ -146,6 +146,8 @@
 			$now = date('Y-m-d H:i:s'); $pl = $n[2] ? "'{$n[0]['id']}'" : 'NULL';
 			db::query("update company_staff_att set out_dt = '$now', out_place = $pl, out_dist = '{$n[1]}', out_cos = '$c' where id = '".(int)$s['id']."' and out_dt is null");
 			att::ev($company, $user_id, 'out', ['att' => $s['id'], 'dist' => $n[1], 'cos' => $c, 'dt' => $now] + ($n[2] ? ['place' => $n[0]['id']] : []));
+			require_once __DIR__.'/../team/tabel_lib.php';
+			try { tabel::hourly($company, $user_id, $s['day'], $user_id); } catch (Throwable $e) { error_log('hourly: '.$e->getMessage()); } // жалақысы жазылмаса да, кеткені сақталады
 			out(['ok' => true, 'at' => strtotime($now)]);
 
 		// Шығып бара жатыр: себебін белгілейді. Сыртта тұрғаны белгілі болса — сол шығуға жазылады. id берілсе — бұрынғы шығудың себебі
@@ -220,6 +222,7 @@
 				if ($hit['d_uid']) fail('task_other', 409);
 				$nt = att::esc(mb_substr(trim(strip_tags(in_s('note'))), 0, 300));
 				db::query("insert ignore into company_staff_task_done (task_id, day, user_id, note, dt) values ('$id', '$d', '$user_id', '$nt', '".date('Y-m-d H:i:s')."')");
+				if (mysqli_affected_rows(db::$connect) > 0) { require_once __DIR__.'/../config/push.php'; push::task_done($company, $user_id, $me_w['name'], $hit, mb_substr(trim(strip_tags(in_s('note'))), 0, 300)); }
 			}
 			out(['ok' => true]);
 	}

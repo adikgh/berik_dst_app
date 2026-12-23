@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../native.dart';
 import '../notify.dart';
+import '../push.dart';
 import '../shift.dart';
 import '../t.dart';
 import '../widgets/fa.dart';
@@ -14,6 +17,13 @@ import '../widgets/ui.dart';
 import 'account.dart';
 import 'all_orders.dart';
 import 'courier.dart';
+import 'health.dart';
+import 'notes.dart';
+import 'order_detail.dart';
+import 'payall.dart';
+import 'reqs.dart';
+import 'tabel.dart';
+import 'work.dart';
 import 'duty.dart';
 import 'kitchen.dart';
 import 'orders.dart';
@@ -79,6 +89,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _load();
     Notifier.i.addListener(_onPoll);
+    Notifier.i.onGo = _go;
     Shift.i.addListener(_onPoll);
   }
 
@@ -86,6 +97,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     Notifier.i.removeListener(_onPoll);
+    Notifier.i.onGo = null;
     Shift.i.removeListener(_onPoll);
     Shift.i.stop();
     _mini.dispose();
@@ -111,7 +123,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   static const _known = ['stat', 'team', 'orders', 'dist', 'kitchen', 'courier', 'tasks'];
   List<String> get _types => List<String>.from((_me?['types'] as List?) ?? const []);
-  bool get _polls => _secs.any((s) => s != 'team' && s != 'stat' && s != 'tasks');
+  /// 1.5.0 сервері: хабарлама мен өтініш бар, сондықтан әр 15 секундтағы тексеру барлық рөлге керек
+  bool get _new => _me?.containsKey('notes') == true;
+  bool get _polls => _new || _secs.any((s) => s != 'team' && s != 'stat' && s != 'tasks');
 
   /// Директордан бет те, локация да сұралмайды
   bool get _att => _me?['att'] != false;
@@ -146,6 +160,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         return (BarItem(tw('Отчет', 'Отчёт', 'Report', 'Hisobot', 'Отчет'), Fal.clipboardListCheck), () => ReportScreen(key: key));
       case 'pay':
         return (BarItem(tw('Жалақы', 'Зарплата', 'Salary', 'Ish haqi', 'Айлык'), Fal.wallet), () => PayScreen(key: key));
+      case 'pay_all':
+        return (BarItem(tw('Жалақы', 'Зарплата', 'Salaries', 'Ish haqi', 'Айлык'), Fal.wallet), () => PayAllScreen(key: key));
+      case 'health':
+        return (BarItem(tw('Денсаулық', 'Здоровье', 'Health', 'Salomatlik', 'Ден соолук'), Fal.heart), () => HealthScreen(key: key));
+      case 'reqs':
+        return (BarItem(tw('Өтініштер', 'Заявки', 'Requests', 'Arizalar', 'Арыздар'), Fal.inbox, c['req'] ?? 0), () => ReqsScreen(key: key));
+      case 'notes':
+        return (BarItem(tw('Хабарламалар', 'Уведомления', 'Notifications', 'Xabarlar', 'Билдирүүлөр'), Far.bell, Notifier.i.notes), () => NotesScreen(key: key));
       case 'dist':
         final n = ['new', 'myself', 'service', 'coffee'].fold(0, (a, k) => a + (c[k] ?? 0));
         return (BarItem(tw('Раздача', 'Раздача', 'Dispatch', 'Tarqatish', 'Таратуу'), Fal.conciergeBell, n), () => RazdachaScreen(key: key, types: _types));
@@ -178,8 +200,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<String> get _more => [
         for (final s in _web != null || _admin ? _secs : _split(_secs.where((s) => s != 'tasks').toList()))
           if (s != 'tasks' && !_tabs.contains(s)) s,
+        if (_new && _secs.contains('team')) 'health',
         if (_me?['pay'] == true) 'pay',
+        if (_me?['pay_all'] == true) 'pay_all',
         if (_secs.contains('tasks') && !_courierOnly) 'tasks',
+        if (_new && (_att || _me?['pay_all'] == true)) 'reqs',
+        if (_new) 'notes',
       ];
 
   /// Директордың вебтегі мәзірі (1.4.0). Ескі сервер жібермейді, онда бұрынғыдай бөлімдер шығады
@@ -190,6 +216,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// Курьерге тапсырма берілмейді (user 2026-12-23)
   bool get _courierOnly => _secs.where((s) => s != 'tasks').join() == 'courier';
+
+  /// Хабарлама басылғанда оның беті ашылады (berik_adm: config/push.php go)
+  void _go() {
+    final go = Notifier.i.go;
+    if (go == null || _me == null || !mounted) return;
+    Notifier.i.go = null;
+    final p = go.split(':'), id = p.length > 1 ? int.tryParse(p[1]) ?? 0 : 0;
+    final Widget? w = switch (p[0]) {
+      'order' when id > 0 && _secs.any((s) => s == 'orders' || s == 'dist' || s == 'kitchen') => OrderDetailScreen(id: id),
+      'courier' => const CourierScreen(),
+      'tabel' when id > 0 && _secs.contains('team') => PersonScreen(id: id),
+      'health' when _secs.contains('team') => const HealthScreen(),
+      'reqs' => const ReqsScreen(),
+      'tasks' => const TasksScreen(),
+      'team' when _secs.contains('team') => const TeamScreen(),
+      'pay' when _me?['pay'] == true => const PayScreen(),
+      // Смена басталмаған болса, бастау беті онсыз да ашық тұр
+      'att' => _att && Shift.i.on ? const WorkScreen() : null,
+      _ => null,
+    };
+    if (w != null) Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
+  }
 
   void _onPoll() {
     if (mounted) setState(() {});
@@ -214,6 +262,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final add = _pop == 'add';
     if (_pop != null) _setPop(null);
     if (x.key == 'stat') return setState(() => _idx = 0);
+    // Жалақының өз беті бар: іздеу, қосынды, әр адамдыкі
+    if (x.key == 'zp' && _me?['pay_all'] == true) {
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PayAllScreen()));
+      return;
+    }
     await WebScreen.open(context, x.key, x.title, add: add);
     // Санауыштар (Закуп, Себес) сол бетте өзгерген болуы мүмкін
     try {
@@ -236,7 +289,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         Api.i.onShift.value = false;
         await Native.clear();
       }
+      Notifier.i.notes = (d['notes'] as num?)?.toInt() ?? 0;
       if (_polls) Notifier.i.start();
+      if (_new) unawaited(Push.i.start(d['push']));
+      unawaited(Notifier.i.channels().catchError((_) {})); // тіл ауысса, атауы да ауысады
+      _go();
     } catch (e) {
       if (mounted) setState(() => _err = e);
     }
@@ -288,7 +345,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         Shift.i.skip(false);
       },
     );
-    final left = web == null && !_admin ? more.fold(0, (a, s) => a + s.$1.badge) : (_att ? Shift.i.tasksLeft : 0);
+    final left = web == null && !_admin ? more.fold(0, (a, s) => a + s.$1.badge) : (_att ? Shift.i.tasksLeft : 0) + Notifier.i.notes + (_new ? Notifier.i.counts['req'] ?? 0 : 0);
     final items = [
       for (final t in tabs) t.$1,
       if (web != null) BarItem(tw('Отчет', 'Отчёт', 'Report', 'Hisobot', 'Отчет'), Far.poll),
