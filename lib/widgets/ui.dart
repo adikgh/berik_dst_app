@@ -86,6 +86,26 @@ class SubMenu extends StatelessWidget {
   }
 }
 
+/// Вебтегі ақ қорап: жиегі жоқ, бұрышы 14, көлеңкесі әрең байқалады. ring: таңдалған кездегі жасыл жиек
+class Panel extends StatelessWidget {
+  final Widget child;
+  final EdgeInsets pad;
+  final Color? color, ring;
+  final VoidCallback? onTap;
+  const Panel({super.key, required this.child, this.pad = const EdgeInsets.all(16), this.color, this.ring, this.onTap});
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        decoration: BoxDecoration(color: color ?? kCard, borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: Color(0x0F1C1F1D), spreadRadius: 1), BoxShadow(color: Color(0x0A000000), blurRadius: 2, offset: Offset(0, 1))]),
+        foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(width: 2, color: ring ?? const Color(0x000C8F59))),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(borderRadius: BorderRadius.circular(14), onTap: onTap, child: Padding(padding: pad, child: child)),
+        ),
+      );
+}
+
 /// Бір күн, ‹ › батырмаларымен. Болашақ күн жоқ
 class DayNav extends StatelessWidget {
   final String day, today;

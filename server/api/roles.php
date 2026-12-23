@@ -15,6 +15,30 @@
 	switch ($a) {
 		// ---------- Тапсырыстар: бүгінгі бәрі, тек қарау (толығы a=order) ----------
 		case 'all':
+			// 1.4.0: вебтегі Тапсырыстар беті. Күні, түрі, ашық / жабық, іздеу; карточкалар 30-дан келеді
+			if (isset($_GET['full'])) {
+				$dy = (string)@$_GET['day']; if (!preg_match('/^20\d{2}-\d{2}-\d{2}$/', $dy) || !strtotime($dy)) $dy = substr($start_cdate, 0, 10);
+				$w = "company_id = '$company' and number is not null and ins_dt >= '$dy 06:00:00' and ins_dt < '".date('Y-m-d', strtotime("$dy +1 day"))." 06:00:00'";
+				$tp = (int)@$_GET['type']; if (in_array($tp, [1, 2, 3, 4], true)) $w .= " and order_type = '$tp'";
+				$s = null;
+				if (api_boss()) { // ақша жиыны тек директорға; «Отказ» (5) кірмейді, 6 мен 10 — тек бізде қалған ақша (orders/index.php сияқты)
+					$f = function ($c, $n) { return sch::col('retail_orders', $c) ? "COALESCE(SUM(IF(order_status in (5, 6, 10), 0, `$c`)), 0) `$n`" : "0 `$n`"; };
+					$s = array_map('intval', mysqli_fetch_assoc(db::query("select SUM(order_status not in (5, 6, 10)) n, COALESCE(SUM(IF(order_status in (6, 10), kept_sum, IF(order_status = 5, 0, total))), 0) total, ".$f('pay_qr', 'qr').", ".$f('pay_cash', 'cash').", ".$f('pay_transfer', 'transfer').", ".$f('pay_delivery', 'delivery').", ".$f('pay_red', 'red').", ".$f('promo_discount', 'promo').", ".$f('pay_prepay', 'prepay')." from retail_orders where $w")) ?: []);
+				}
+				$cl = "order_status in (4, 5, 6, 10)";
+				$c = array_map('intval', mysqli_fetch_assoc(db::query("select COUNT(*) `all`, SUM($cl) closed from retail_orders where $w")) ?: []);
+				$q = mb_strtolower(trim((string)@$_GET['q'])); $st = (string)@$_GET['st'];
+				if ($q !== '') {
+					$lk = "'%".esc(addcslashes($q, '%_\\'))."%'"; $ph = preg_replace('/\D/', '', $q); $wn = ["number like $lk", "address like $lk"];
+					if (strlen($ph) >= 3) $wn[] = "phone like '%".esc($ph)."%'";
+					$w .= ' and ('.implode(' or ', $wn).')';
+				} elseif ($st == 'open') $w .= " and not $cl"; elseif ($st == 'closed') $w .= " and $cl";
+				$from = max(0, (int)@$_GET['from']); $l = [];
+				$oq = db::query("select * from retail_orders where $w order by number desc, id desc limit $from, 31");
+				while ($oq && $o = mysqli_fetch_assoc($oq)) $l[] = $o;
+				$tn = type_names(); $tl = []; foreach ([1 => 'delivery', 2 => 'yourself', 4 => 'coffee', 3 => 'service'] as $i => $k) if (!empty($company_d[$k])) $tl[] = ['id' => $i, 'name' => $tn[$i]];
+				out(['ok' => true, 'day' => $dy, 'today' => substr($start_cdate, 0, 10), 'sum' => $s, 'open' => $c['all'] - $c['closed'], 'closed' => $c['closed'], 'types' => $tl, 'more' => count($l) > 30, 'orders' => array_map('order_json', array_slice($l, 0, 30))]);
+			}
 			$q = db::query("select * from retail_orders where $rl_day and `paid` = 1 order by ins_dt desc, id desc limit 1000");
 			$l = []; $tn = type_names(); $sn = st_names(); $sc = st_colors(); $sum = 0; $open = 0;
 			while ($o = mysqli_fetch_assoc($q)) {
@@ -136,32 +160,24 @@
 
 		// ---------- Статистика (Директор): stats/index.php-тағы негізгі сандар, формуласы сол ----------
 		case 'stat':
-			$m = in_array(@$_GET['mode'], ['d', 'w', 'm', 'y'], true) ? $_GET['mode'] : 'd'; $td = date('Y-m-d', time() - 6 * 3600);
-			$d = preg_match('/^20\d{2}-\d{2}-\d{2}$/', (string)@$_GET['day']) && strtotime($_GET['day']) ? $_GET['day'] : $td;
-			if ($m == 'w') $d = date('Y-m-d', strtotime($d.' 12:00') - (date('N', strtotime($d)) - 1) * 86400); elseif ($m == 'm') $d = substr($d, 0, 7).'-01'; elseif ($m == 'y') $d = substr($d, 0, 4).'-01-01';
-			$sp = ['d' => '1 day', 'w' => '7 day', 'm' => '1 month', 'y' => '1 year'][$m];
-			$de = date('Y-m-d', strtotime("$d +$sp")); $dp = date('Y-m-d', strtotime("$d -$sp")); $now = $datetime; $cur = $now >= "$d 06:00:00" && $now < "$de 06:00:00";
-			$pt = $cur ? $now : "$de 06:00:00"; $ct = $cur ? min(date('Y-m-d H:i:s', strtotime("$now -$sp")), "$d 06:00:00") : "$d 06:00:00";
-			require_once __DIR__.'/../kassa/ksnap_lib.php'; require_once __DIR__.'/../opiu/lib.php';
-			$snap = ksnap::ready(); $ls = $snap ? max("$d 06:00:00", "$td 06:00:00") : "$d 06:00:00";
-			$k = $snap && $d < $td ? ksnap::agg($company, 0, $d, min($de, $td), 'all') : []; $k = $k['all'] ?? ksnap::empty_day(); $all = $k['f']['all'];
-			$ok = 'order_status in (1, 8, 2, 11, 3, 9, 4)'; $bs = "company_id = '$company' and number is not null";
-			$row = function ($sql) { $q = db::query($sql); return $q ? array_map('intval', mysqli_fetch_assoc($q) ?: []) : []; };
-			$rq = sch::col('retail_orders', 'pay_red') ? 'COALESCE(SUM(IF(pay_red > 0, IF(prepay_method = \'red\' and pay_prepay > 0, pay_prepay, LEAST(pay_qr, total)), 0)), 0)' : '0';
-			$x = $row("select COUNT(*) n, COALESCE(SUM(total), 0) s, COALESCE(SUM(pay_qr), 0) qr, COALESCE(SUM(pay_cash), 0) cash, COALESCE(SUM(pay_transfer), 0) tr, $rq red, COALESCE(SUM(pay_prepay), 0) pre from retail_orders where $bs and $ok and ins_dt >= '$ls' and ins_dt < '$pt'");
-			$of = $row("select COUNT(*) n, COALESCE(SUM(IF(order_status in (6, 10), kept_sum, 0)), 0) kept from retail_orders where $bs and order_status in (5, 6, 10) and ins_dt >= '$ls' and ins_dt < '$pt'");
-			$n = $x['n'] + $all['number']; $s = $x['s'] + $of['kept'] + $all['total'] - $all['kept'] + $k['f']['otk']['kept'];
-			$pv = $row("select COALESCE(SUM(IF($ok, 1, 0)), 0) n, COALESCE(SUM(IF($ok, total, 0)), 0) s from retail_orders where $bs and ins_dt >= '$dp 06:00:00' and ins_dt < '$ct'");
-			$tp = []; $tn = type_names(); foreach ([1 => 'dl', 2 => 'yo', 4 => 'cf', 3 => 'sv'] as $i => $fk) $tp[$i] = ['name' => $tn[$i], 'n' => $k['f'][$fk]['number'], 's' => $k['f'][$fk]['total'] - $k['f'][$fk]['kept']];
-			$q = db::query("select order_type t, COUNT(*) n, COALESCE(SUM(total), 0) s from retail_orders where $bs and $ok and ins_dt >= '$ls' and ins_dt < '$pt' group by t");
-			while ($q && $r = mysqli_fetch_assoc($q)) { $i = isset($tp[$r['t']]) ? $r['t'] : 1; $tp[$i]['n'] += (int)$r['n']; $tp[$i]['s'] += (int)$r['s']; }
-			$pays = [['name' => 'Kaspi QR', 's' => $x['qr'] + $all['pay_qr']], ['name' => t::w('Cash', 'Қолма-қол'), 's' => $x['cash'] + $all['pay_cash']], ['name' => t::w('Transfer', 'Аударым'), 's' => $x['tr'] + $all['pay_transfer']],
-				['name' => 'RED', 's' => $x['red'] + $all['pay_red']], ['name' => 'Предоплата', 's' => $x['pre'] + $all['pay_prepay']]];
-			$br = []; $q = db::query("select id, name from company_branch where company_id = '$company' order by number"); while ($q && $r = mysqli_fetch_assoc($q)) $br[(int)$r['id']] = $r['name'];
-			$net = $now >= "$d 06:00:00" ? rnp_net($company, 0, $br, $d, $de, "$d 06:00:00", $pt) : null;
-			out(['ok' => true, 'mode' => $m, 'from' => $d, 'to' => date('Y-m-d', strtotime("$de -1 day")), 'cur' => $cur, 'n' => $n, 'sum' => $s, 'avg' => $n ? intdiv($s, $n) : 0, 'prev' => ['n' => $pv['n'], 'sum' => $pv['s']],
-				'off' => $of['n'] + $k['f']['otk']['number'], 'types' => array_values(array_filter($tp, function ($t) { return $t['n'] > 0; })), 'pays' => array_values(array_filter($pays, function ($p) { return $p['s'] > 0; })),
-				'net' => $net ? ['sales' => $net['sales'], 'cost' => $net['cost'], 'net' => $net['net'], 'pct' => $net['net_p'], 'filled' => $net['filled']] : null]);
+			$m = in_array(@$_GET['mode'], ['d', 'w', 'm', 'y'], true) ? $_GET['mode'] : 'd';
+			$dy = preg_match('/^20\d{2}-\d{2}-\d{2}$/', (string)@$_GET['day']) && strtotime($_GET['day']) ? $_GET['day'] : '';
+			$_GET = ['mode' => $m, 'branch' => (int)@$_GET['branch']] + ($dy === '' ? [] : [$m => substr($dy, 0, ['d' => 10, 'w' => 10, 'm' => 7, 'y' => 4][$m])]);
+			include __DIR__.'/../stats/calc.php'; // вебтегі Статистикамен бір есеп
+			$tn = type_names(); $pn = [t::w('Cash', 'Қолма-қол'), t::w('Transfer', 'Аударым')];
+			$ps = []; foreach ($pays as $i => $p) $ps[] = ['name' => $i == 1 ? $pn[0] : ($i == 2 ? $pn[1] : $p['name']), 's' => $p['val'], 'c' => $p['clr']];
+			$ts = []; foreach ($types as $i => $x) $ts[] = ['id' => $i, 'name' => $tn[$i], 'n' => (int)$x['cnt'], 's' => (int)$x['total']];
+			$sr = []; foreach ($series as $k => $x) $sr[] = ['k' => (string)$k, 'n' => (int)$x['cnt'], 's' => (int)$x['total'], 'o' => (int)@$x['otk'], 'on' => (bool)$x['today'], 'wk' => (bool)$x['wk']];
+			$tl = []; foreach ($top as $x) $tl[] = ['name' => trim(strip_tags(html_entity_decode((string)(((t::lang() == 'ru' ? $x['name_ru'] : $x['name_kz']) ?: $x['name_kz']) ?: ($x['name_ru'] ?: '#'.$x['product_id']))))).pbr::lbl('', @$x['br'], $f_branch), 'n' => (float)$x['qty'], 's' => (int)$x['total']];
+			out(['ok' => true, 'mode' => $m, 'from' => $p_start_d, 'to' => date('Y-m-d', strtotime("$p_end_d -1 day")), 'cur' => $is_current, 'n' => $cnt, 'sum' => $total, 'avg' => $avg,
+				'prev' => ['n' => (int)@$prv['cnt'], 'sum' => (int)@$prv['total'], 'avg' => $prv_avg, 'off' => (int)@$otk_prv['cnt']], 'per_day' => $per_day,
+				'off' => (int)@$otk['cnt'], 'off_sum' => (int)@$otk['total'], 'kept' => (int)@$otk['kept'], 'delivery' => (int)@$cur['pay_delivery'],
+				'types' => array_values(array_filter($ts, function ($x) { return $x['n'] > 0; })), 'pays' => array_values(array_filter($ps, function ($x) { return $x['s'] > 0; })),
+				'net' => $pnl ? ['sales' => $pnl['sales'], 'cost' => $pnl['cost'], 'net' => $pnl['net'], 'pct' => $pnl['net_p'], 'filled' => $pnl['filled'], 'cost_p' => (int)@$pnl['cost_p'], 'prev_sales' => (int)@$pnl_prv['sales'], 'prev_net' => (int)@$pnl_prv['net']] : null,
+				// 1.4.0: вебтегі беттің қалған бөлігі
+				'full' => ['pays' => $ps, 'types' => $ts, 'series' => $sr, 'trend' => $trend ? ['y1' => round($trend['y1'], 2), 'y2' => round($trend['y2'], 2), 'pct' => $trend['pct']] : null, 'top' => $tl,
+					'wd' => $m == 'd' ? [] : array_values(array_map(function ($x) { return (int)$x['avg']; }, $wdays)), 'future' => ['n' => (int)@$future['cnt'], 's' => (int)@$future['total']],
+					'branch' => $f_branch, 'branches' => count($branches) > 1 ? array_map(function ($i) use ($branches, $by_branch) { return ['id' => $i, 'name' => (string)$branches[$i], 'n' => (int)@$by_branch[$i]['cnt'], 's' => (int)@$by_branch[$i]['total']]; }, array_keys($branches)) : []]]);
 
 		// ---------- Команда: кім жұмыста (team/att.php «Күн» көрінісі) және тапсырма беру ----------
 		case 'team': case 'team_task': case 'team_task_del':

@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -14,15 +14,12 @@ import '../widgets/live/card.dart';
 import '../widgets/live/data.dart';
 import '../widgets/ui.dart';
 
-/// Аватар мен фон таңдау терезесі, вебтегі Аккаунт терезесінің «Аватар» мен «Фон» бөлімдері (user 2026-12-23).
-/// Сақталса жаңа таңдауды қайтарады
+/// «Жеке деректер», вебтегі Аккаунт терезесі (acp): Профиль, Аватар, Фон, Пароль (user 2026-12-23).
+/// Сақталса a=me ішіндегі user-дің өзгерген өрістерін қайтарады
 class AvatarSheet extends StatefulWidget {
   final Ava ava;
-  final String name;
-
-  /// Аты, лауазымы, нөмірі: карточканың жазуы «Аккаунт» бетіндегідей
-  final Widget head;
-  const AvatarSheet({super.key, required this.ava, required this.name, required this.head});
+  final Map<String, dynamic> user;
+  const AvatarSheet({super.key, required this.ava, required this.user});
 
   @override
   State<AvatarSheet> createState() => _AvatarSheetState();
@@ -31,7 +28,7 @@ class AvatarSheet extends StatefulWidget {
 class _AvatarSheetState extends State<AvatarSheet> {
   late final Ava _a = {...widget.ava};
   final _ctl = LiveCtl();
-  late int _grp = max(0, avaGroups.indexWhere((g) => g.contains(_a['id'])));
+  late int _grp = math.max(0, avaGroups.indexWhere((g) => g.contains(_a['id'])));
   int _tab = 0;
   bool _busy = false;
   String? _err;
@@ -43,6 +40,30 @@ class _AvatarSheetState extends State<AvatarSheet> {
   String get _id => '${_a['id']}';
   String get _hat => '${_a['hat']}';
   bool get _icon => _id.isNotEmpty;
+  /// Ескі сервер аты мен тегін бөлек жібермейді, онда «Профиль» шықпайды
+  late final bool _named = widget.user['first'] is String;
+  late final _first = TextEditingController(text: '${widget.user['first'] ?? ''}'), _last = TextEditingController(text: '${widget.user['last'] ?? ''}');
+  final _pass = TextEditingController();
+  bool _hide = true;
+  static const _min = 4;
+
+  String get _key => _named ? const ['me', 'ava', 'bg', 'pass'][_tab] : const ['ava', 'bg', 'pass'][_tab];
+
+  @override
+  void dispose() {
+    _first.dispose();
+    _last.dispose();
+    _pass.dispose();
+    super.dispose();
+  }
+
+  /// Осы бөлімде сақтайтын нәрсе бар ма
+  bool get _dirty => switch (_key) {
+        'me' => _first.text.trim() != '${widget.user['first']}'.trim() || _last.text.trim() != '${widget.user['last']}'.trim(),
+        'pass' => _pass.text.trim().isNotEmpty,
+        _ => _changed,
+      };
+
   bool get _changed => const ['kind', 'id', 'hat', 'mood', 'bg', 'img', 'bgimg'].any((k) => _a[k] != widget.ava[k]);
 
   @override
@@ -101,11 +122,29 @@ class _AvatarSheetState extends State<AvatarSheet> {
       };
 
   Future<void> _save() async {
+    final key = _key, p = _pass.text.trim();
+    if (key == 'me' && _first.text.trim().isEmpty) return setState(() => _err = tw('Атыңызды жазыңыз', 'Напишите имя', 'Enter your name', 'Ismingizni yozing', 'Атыңызды жазыңыз'));
+    if (key == 'pass' && p.length < _min) return setState(() => _err = tw('Кемінде $_min таңба керек', 'Нужно не менее $_min символов', 'At least $_min characters', 'Kamida $_min ta belgi kerak', 'Кеминде $_min белги керек'));
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _busy = true;
       _err = null;
     });
     try {
+      if (key == 'pass') {
+        final bar = ScaffoldMessenger.of(context);
+        await Api.i.changePassword(p);
+        if (!mounted) return;
+        Navigator.pop(context);
+        bar.showSnackBar(SnackBar(content: Text(tw('Құпиясөз ауысты', 'Пароль изменён', 'Password changed', 'Parol o‘zgartirildi', 'Сырсөз алмашты'))));
+        return;
+      }
+      if (key == 'me') {
+        final f = _first.text.trim(), l = _last.text.trim();
+        final d = await Api.i.post('name', {'name': f, 'surname': l});
+        if (mounted) Navigator.pop(context, {'name': d['name'], 'first': f, 'last': l});
+        return;
+      }
       final kind = '${_a['kind']}';
       // Тізімдерде иконканың қозғалмайтын суреті тұрады
       final img = _icon ? await _ctl.still() : (kind == 'photo' ? _photo : null);
@@ -116,23 +155,23 @@ class _AvatarSheetState extends State<AvatarSheet> {
         if (img != null) 'img': img,
         if (_a['bg'] == 'own' && _cover != null) 'bgimg': _cover!,
       });
-      if (mounted) Navigator.pop(context, d['ava']);
+      if (mounted) Navigator.pop(context, {'ava': d['ava'], 'img': (d['ava'] as Map)['img']});
     } catch (e) {
       if (!mounted) return;
       final c = e is ApiError ? e.code : '';
       setState(() {
         _busy = false;
-        _err = c == 'network' ? errText(e) : _word(c);
+        _err = c == 'network' || key == 'pass' ? errText(e) : _word(c);
       });
     }
   }
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        height: MediaQuery.sizeOf(context).height * .9,
+        height: math.max(420, MediaQuery.sizeOf(context).height * .9 - MediaQuery.viewInsetsOf(context).bottom),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Stack(children: [
-            GestureDetector(onTap: _ctl.poke, child: ClipRect(child: LiveCard(ava: {..._a}, name: widget.name, height: 236, ctl: _ctl, child: widget.head))),
+            GestureDetector(onTap: _ctl.poke, child: ClipRect(child: LiveCard(ava: {..._a}, name: '${widget.user['name']}', height: 236, ctl: _ctl, child: _head()))),
             Positioned(
               left: 0,
               right: 0,
@@ -155,7 +194,23 @@ class _AvatarSheetState extends State<AvatarSheet> {
           ]),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-            child: SubMenu([(tw('Аватар', 'Аватар', 'Avatar', 'Avatar', 'Аватар'), 0), (tw('Фон', 'Фон', 'Cover', 'Fon', 'Фон'), 0)], _tab, (i) => setState(() => _tab = i), gray: true),
+            child: SubMenu(
+              [
+                if (_named) (tw('Профиль', 'Профиль', 'Profile', 'Profil', 'Профиль'), 0),
+                (tw('Аватар', 'Аватар', 'Avatar', 'Avatar', 'Аватар'), 0),
+                (tw('Фон', 'Фон', 'Cover', 'Fon', 'Фон'), 0),
+                (tw('Пароль', 'Пароль', 'Password', 'Parol', 'Сырсөз'), 0),
+              ],
+              _tab,
+              (i) {
+                FocusManager.instance.primaryFocus?.unfocus();
+                setState(() {
+                  _tab = i;
+                  _err = null;
+                });
+              },
+              gray: true,
+            ),
           ),
           Expanded(
             child: AnimatedSwitcher(
@@ -163,14 +218,14 @@ class _AvatarSheetState extends State<AvatarSheet> {
               child: ListView(
                 key: ValueKey(_tab),
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
-                children: _tab == 0 ? _avatars() : _covers(),
+                children: switch (_key) { 'me' => _profile(), 'ava' => _avatars(), 'bg' => _covers(), _ => _password() },
               ),
             ),
           ),
           AnimatedSize(
             duration: const Duration(milliseconds: 220),
             curve: Curves.easeOut,
-            child: !_changed && _err == null
+            child: !_dirty && _err == null
                 ? SizedBox(width: double.infinity, height: MediaQuery.paddingOf(context).bottom)
                 : Padding(
                     padding: EdgeInsets.fromLTRB(16, 10, 16, 14 + MediaQuery.paddingOf(context).bottom),
@@ -178,7 +233,7 @@ class _AvatarSheetState extends State<AvatarSheet> {
                       if (_err != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(_err!, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: kRed))),
                       FilledButton(
                         style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
-                        onPressed: _busy || !_changed ? null : _save,
+                        onPressed: _busy || !_dirty ? null : _save,
                         child: _busy
                             ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
                             : Text(tw('Сақтау', 'Сохранить', 'Save', 'Saqlash', 'Сактоо'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
@@ -188,6 +243,59 @@ class _AvatarSheetState extends State<AvatarSheet> {
           ),
         ]),
       );
+
+  /// Аты, лауазымы, нөмірі. Жазылып жатқан аты бірден көрінеді
+  Widget _head() {
+    final n = _named ? '${_first.text.trim()} ${_last.text.trim()}'.trim() : '${widget.user['name']}';
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Text(n, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 20, height: 1.2, fontWeight: FontWeight.w600)),
+      const SizedBox(height: 2),
+      Text('${widget.user['position']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: kGreenH)),
+      Text(phoneFmt('${widget.user['phone']}'), style: TextStyle(fontSize: 14, color: kText2)),
+    ]);
+  }
+
+  Widget _label(String s) => Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(s, style: TextStyle(fontSize: 13, color: kText2)));
+
+  void _typed(String _) => setState(() => _err = null);
+
+  List<Widget> _profile() => [
+        _label(tw('Аты', 'Имя', 'First name', 'Ism', 'Аты')),
+        TextField(controller: _first, onChanged: _typed, maxLength: 50, textCapitalization: TextCapitalization.words, textInputAction: TextInputAction.next, decoration: const InputDecoration(counterText: '')),
+        const SizedBox(height: 14),
+        _label(tw('Тегі', 'Фамилия', 'Last name', 'Familiya', 'Фамилиясы')),
+        TextField(controller: _last, onChanged: _typed, maxLength: 50, textCapitalization: TextCapitalization.words, textInputAction: TextInputAction.done, decoration: const InputDecoration(counterText: '')),
+        const SizedBox(height: 14),
+        _label(tw('Телефон (кіру логині)', 'Телефон (логин для входа)', 'Phone (your login)', 'Telefon (kirish logini)', 'Телефон (кирүү логини)')),
+        Container(
+          height: 56,
+          alignment: Alignment.centerLeft,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(color: kPill, borderRadius: BorderRadius.circular(12), border: Border.all(color: kLine)),
+          child: Text(phoneFmt('${widget.user['phone']}'), style: TextStyle(fontSize: 16, color: kMuted)),
+        ),
+      ];
+
+  List<Widget> _password() => [
+        _label(tw('Жаңа пароль', 'Новый пароль', 'New password', 'Yangi parol', 'Жаңы сырсөз')),
+        TextField(
+          controller: _pass,
+          obscureText: _hide,
+          autocorrect: false,
+          enableSuggestions: false,
+          textInputAction: TextInputAction.done,
+          onChanged: _typed,
+          onSubmitted: (_) => _busy || !_dirty ? null : _save(),
+          decoration: InputDecoration(
+            helperText: tw('Келесі жолы осымен кіресіз', 'В следующий раз входите с ним', 'Use it the next time you log in', 'Keyingi safar shu bilan kirasiz', 'Кийинки жолу ушуну менен киресиз'),
+            suffixIcon: IconButton(
+              tooltip: _hide ? tw('Көрсету', 'Показать', 'Show', 'Ko‘rsatish', 'Көрсөтүү') : tw('Жасыру', 'Скрыть', 'Hide', 'Yashirish', 'Жашыруу'),
+              icon: Ico(_hide ? Far.eye : Far.eyeSlash),
+              onPressed: () => setState(() => _hide = !_hide),
+            ),
+          ),
+        ),
+      ];
 
   List<Widget> _avatars() {
     final names = [
@@ -201,7 +309,7 @@ class _AvatarSheetState extends State<AvatarSheet> {
     final hats = avaHats(_id), moods = _icon ? avaMoods(_id, _hat) : const <String>[], p = _pics['$_id|$_hat'];
     return [
       Row(children: [
-        _wide(Far.user, tw('Өз фотом', 'Своё фото', 'My photo', 'O‘z rasmim', 'Өз сүрөтүм'), _a['kind'] == 'photo', () => _own(false)),
+        _wide(Far.camera, tw('Өз фотом', 'Своё фото', 'My photo', 'O‘z rasmim', 'Өз сүрөтүм'), _a['kind'] == 'photo', () => _own(false)),
         const SizedBox(width: 8),
         _wide(Far.times, tw('Аватарсыз', 'Без аватара', 'No avatar', 'Avatarsiz', 'Аватарсыз'), _a['kind'] == 'none', () => _pick({'kind': 'none', 'id': '', 'hat': 'none', 'mood': 'idle', 'img': ''})),
       ]),
@@ -237,7 +345,7 @@ class _AvatarSheetState extends State<AvatarSheet> {
 
   List<Widget> _covers() => [
         Row(children: [
-          _wide(Far.user, tw('Өз фотом', 'Своё фото', 'My photo', 'O‘z rasmim', 'Өз сүрөтүм'), _a['bg'] == 'own', () => _own(true)),
+          _wide(Far.camera, tw('Өз фотом', 'Своё фото', 'My photo', 'O‘z rasmim', 'Өз сүрөтүм'), _a['bg'] == 'own', () => _own(true)),
           const SizedBox(width: 8),
           _wide(Far.times, tw('Фонсыз', 'Без фона', 'No cover', 'Fonsiz', 'Фонсуз'), _a['bg'] == '', () => _pick({'bg': '', 'bgimg': ''})),
         ]),

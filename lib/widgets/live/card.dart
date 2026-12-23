@@ -53,10 +53,16 @@ class LiveCard extends StatefulWidget {
 
   /// Аватар орнының оң жағындағы жазу
   final Widget child;
-  const LiveCard({super.key, required this.ava, required this.name, required this.height, required this.child, this.ctl});
 
-  /// Аватар шеңбері: сол жақтан, астынан, өлшемі (card.html .avx)
-  static const left = 16.0, bottom = 14.0, size = 104.0;
+  /// Аватар шеңбері: өлшемі мен астынан биіктігі. «Аккаунт» бетінде 60, таңдау терезесінде 104 (вебтегідей)
+  final double size, bottom;
+
+  /// Жазудың оң жағындағы бос орын
+  final double right;
+  const LiveCard({super.key, required this.ava, required this.name, required this.height, required this.child, this.ctl, this.size = full, this.bottom = 14, this.right = 14});
+
+  /// Сол жақтан және беттегі толық өлшемі (card.html .avx)
+  static const left = 16.0, full = 104.0;
 
   static bool alive(Ava a) => const ['live', 'look', 'film'].contains(a['kind']) || '${a['bg']}' != '';
 
@@ -157,7 +163,7 @@ class _LiveCardState extends State<LiveCard> {
         _opening = false;
         return;
       }
-      setState(() => _view = LiveView.open('$page<script>A.boot($s)</script></body></html>', _msg));
+      setState(() => _view = LiveView.open('$page<style>.avx{bottom:${widget.bottom}px;transform:scale(${widget.size / LiveCard.full});transform-origin:0 100%}</style><script>A.boot($s)</script></body></html>', _msg));
     } catch (_) {
       _html = null; // қозғалмайтын сурет қала береді
     }
@@ -207,17 +213,23 @@ class _LiveCardState extends State<LiveCard> {
             ),
           Positioned(
             left: LiveCard.left,
-            bottom: LiveCard.bottom,
+            bottom: widget.bottom,
             child: '${a['img']}'.startsWith('data:')
-                ? ClipOval(child: Image.memory(base64Decode('${a['img']}'.split(',').last), width: LiveCard.size, height: LiveCard.size, fit: BoxFit.cover))
+                ? ClipOval(child: Image.memory(base64Decode('${a['img']}'.split(',').last), width: widget.size, height: widget.size, fit: BoxFit.cover))
                 : a['kind'] != 'photo' && a['kind'] != 'none' && '${a['img']}'.isEmpty
                     ? const SizedBox()
-                    : Avatar(widget.name, img: '${a['img']}', size: LiveCard.size),
+                    : Avatar(widget.name, img: '${a['img']}', size: widget.size),
           ),
         ],
         // Таңдау фонсыз фото не әріпке ауысса да бет ашық қалады, тек жасырылады
         if (_view != null) Positioned.fill(child: Offstage(offstage: !LiveCard.alive(a), child: IgnorePointer(child: _view!.widget))),
-        Positioned(left: LiveCard.left + LiveCard.size + 14, right: 14, bottom: 26, child: widget.child),
+        Positioned(
+          left: LiveCard.left + widget.size + (widget.size < 80 ? 12 : 14),
+          right: widget.right,
+          bottom: widget.bottom,
+          height: widget.size,
+          child: Align(alignment: widget.size < 80 ? Alignment.centerLeft : const Alignment(-1, .7), child: widget.child),
+        ),
       ]),
     );
   }

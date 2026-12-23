@@ -1,7 +1,7 @@
 name: berik_dst
 description: 'Berik POS: жұмысшылар программасы'
 publish_to: 'none'
-version: 1.3.7+14
+version: 1.4.0+15
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -48,11 +48,11 @@ flutter:
     # Тек «Жұмысты бастау» бетінде: Inter мен Montserrat Alternates (OFL)
     - family: StartRound
       fonts: [{asset: assets/fonts/StartRound.ttf}]
-    # tools/fonts.sh жүктейді
-    - family: FaLight
-      fonts: [{asset: assets/fa/fa-light-300.ttf}]
-    - family: FaRegular
-      fonts: [{asset: assets/fa/fa-regular-400.ttf}]
+    # Вебтегі Berik иконкалары (berik_adm: tools/berik_icons), лицензиясы assets/icons/LICENSE
+    - family: BerikLight
+      fonts: [{asset: assets/icons/berik-icons-300.otf}]
+    - family: BerikRegular
+      fonts: [{asset: assets/icons/berik-icons-400.otf}]
 
 flutter_launcher_icons:
   android: true
