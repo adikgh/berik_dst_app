@@ -240,7 +240,7 @@ class _ShiftCardState extends State<ShiftCard> with ShiftActions {
       if (Native.supported)
         SwipeButton(text: tw('Кеттім', 'Ушёл', 'I’m leaving', 'Ketdim', 'Кеттим'), kind: Bye.mine, step: step, onDone: _out)
       else
-        Text(tw('Бетпен белгілеу әзірге тек iPhone-да бар', 'Отметка по лицу пока только на iPhone', 'Face check-in works only on iPhone for now', 'Yuz bilan belgilash hozircha faqat iPhone’da bor', 'Бет менен белгилөө азырынча iPhone’до гана бар'), style: TextStyle(color: kAmber, fontWeight: FontWeight.w600)),
+        Text(tw('Бетпен белгілеу тек телефондағы программада бар', 'Отметка по лицу есть только в приложении на телефоне', 'Face check-in works only in the phone app', 'Yuz bilan belgilash faqat telefondagi ilovada bor', 'Бет менен белгилөө телефондогу программада гана бар'), style: TextStyle(color: kAmber, fontWeight: FontWeight.w600)),
       if (s.d!['face'] == 'wait') ...[
         const SizedBox(height: 8),
         Row(children: [
@@ -253,7 +253,9 @@ class _ShiftCardState extends State<ShiftCard> with ShiftActions {
         Row(children: [
           Expanded(
               child: Text(
-                  s.queue
+                  Native.android && s.precise
+                      ? tw('Телефон батареяны үнемдеп, программаны жауып тастауы мүмкін', 'Телефон может закрыть приложение ради экономии батареи', 'The phone may close the app to save battery', 'Telefon batareyani tejab, ilovani yopib qo‘yishi mumkin', 'Телефон батареяны үнөмдөп, программаны жаап салышы мүмкүн')
+                      : s.queue
                       ? tw('Локация толық қосылмаған, қайтқанда кезекке өзіңіз батырмамен тұрасыз', 'Геолокация включена не полностью, в очередь вставайте кнопкой', 'Location is not fully on, join the queue with the button when you are back', 'Joylashuv to‘liq yoqilmagan, qaytganda navbatga tugma bilan turasiz', 'Локация толук күйгүзүлгөн эмес, кайтканда кезекке баскыч менен турасыз')
                       : tw('Локация толық қосылмаған, Бастыққа «локациясы өшік» деп көрінеді', 'Геолокация включена не полностью, руководитель это видит', 'Location is not fully on, the boss sees this', 'Joylashuv to‘liq yoqilmagan, rahbar buni ko‘radi', 'Локация толук күйгүзүлгөн эмес, жетекчи муну көрөт'),
                   style: TextStyle(color: kRed))),

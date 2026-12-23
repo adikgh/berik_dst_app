@@ -200,6 +200,9 @@ class _LiveCardState extends State<LiveCard> {
     return SizedBox(
       height: widget.height,
       child: Stack(clipBehavior: Clip.none, children: [
+        // Таңдау фонсыз фото не әріпке ауысса да бет ашық қалады, тек жасырылады
+        if (_view != null) Positioned.fill(child: Offstage(offstage: !LiveCard.alive(a), child: IgnorePointer(child: _view!.widget))),
+        // Бет дайын болғанша қозғалмайтын сурет үстінде тұрады: Android-та ашылып жатқан WebView ақ болып көрінеді
         if (!live) ...[
           if (bg.isNotEmpty)
             Positioned.fill(
@@ -221,8 +224,6 @@ class _LiveCardState extends State<LiveCard> {
                     : Avatar(widget.name, img: '${a['img']}', size: widget.size),
           ),
         ],
-        // Таңдау фонсыз фото не әріпке ауысса да бет ашық қалады, тек жасырылады
-        if (_view != null) Positioned.fill(child: Offstage(offstage: !LiveCard.alive(a), child: IgnorePointer(child: _view!.widget))),
         Positioned(
           left: LiveCard.left + widget.size + (widget.size < 80 ? 12 : 14),
           right: widget.right,

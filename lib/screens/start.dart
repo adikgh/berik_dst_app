@@ -38,7 +38,7 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
   late final _wave = AnimationController(vsync: this, duration: Duration(milliseconds: (_Beat.loop * 1000).round()))..repeat();
   bool _busy = false;
   Timer? _noteOff;
-  (String, bool)? _note; // хабар, баптауға өту керек пе
+  (String, bool, bool)? _note; // хабар, баптауға өту керек пе, жақсы хабар ма
   Offset _down = Offset.zero;
 
   @override
@@ -64,11 +64,11 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
 
   /// Қате хабары жоғарыда шығады: астында батырма мен «Өткізіп жіберуді» жауып қалады екен
   @override
-  void msg(String s, {bool settings = false, bool done = false}) {
+  void msg(String s, {bool settings = false, bool done = false, bool good = false}) {
     if (done) return super.msg(s, done: true);
     _noteOff?.cancel();
     _noteOff = Timer(const Duration(seconds: 8), () => setState(() => _note = null));
-    setState(() => _note = (s, settings));
+    setState(() => _note = (s, settings, good));
   }
 
   Rect? _words() {
@@ -161,7 +161,7 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
             ? tw('Қайырлы күн', 'Добрый день', 'Good afternoon', 'Xayrli kun', 'Кутман күн')
             : tw('Қайырлы кеш', 'Добрый вечер', 'Good evening', 'Xayrli kech', 'Кутман кеч');
     final title = !Native.supported
-        ? tw('Бетпен белгілеу әзірге тек iPhone-да бар', 'Отметка по лицу пока только на iPhone', 'Face check-in works only on iPhone for now', 'Yuz bilan belgilash hozircha faqat iPhone’da bor', 'Бет менен белгилөө азырынча iPhone’до гана бар')
+        ? tw('Бетпен белгілеу тек телефондағы программада бар', 'Отметка по лицу есть только в приложении на телефоне', 'Face check-in works only in the phone app', 'Yuz bilan belgilash faqat telefondagi ilovada bor', 'Бет менен белгилөө телефондогу программада гана бар')
         : pl.isEmpty
             ? tw('Бастық жұмыс орнын әлі белгілемеген', 'Руководитель ещё не указал рабочее место', 'The boss has not set the work place yet', 'Rahbar ish joyini hali belgilamagan', 'Жетекчи жумуш ордун али белгилей элек')
             : '${d['face']}' == 'none'
@@ -317,7 +317,7 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
                                 padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
                                 decoration: BoxDecoration(color: const Color(0xFFFFFFFF), borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x331A2238), blurRadius: 24, offset: Offset(0, 8))]),
                                 child: Row(children: [
-                                  const Ico(Far.infoCircle, size: 20, color: Color(0xFFD2452B)),
+                                  _note!.$3 ? const Ico(Far.checkCircle, size: 20, color: Color(0xFF0EA768)) : const Ico(Far.infoCircle, size: 20, color: Color(0xFFD2452B)),
                                   const SizedBox(width: 12),
                                   Expanded(child: Text(_note!.$1, style: _small.copyWith(height: 1.35, color: const Color(0xFF2A2438)))),
                                   if (_note!.$2) TextButton(onPressed: Native.openSettings, child: Text(tw('Баптау', 'Настройки', 'Settings', 'Sozlamalar', 'Жөндөөлөр'))),

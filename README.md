@@ -34,13 +34,22 @@ Berik POS жұмысшыларының мобильді программасы, 
 - Сол файлдағы `NearWatch`: смена кезінде әр 2-3 минутта 15 секунд дәл өлшеп, жақын жерге (~50 м) шыққанды байқайды. Курьерде қосылмайды.
 - `.github/workflows/face_model.yml`: модельді айналдырады және FaceEngine-ді LFW суреттерімен тексереді.
 
+### Android
+`android/app/src/main/kotlin/kz/berikpos/berik_dst/`: командалары iPhone-мен бір (`lib/native.dart`), сондықтан Dart жағы ортақ.
+- `FaceActivity.kt`, `FaceFlow.kt`, `FaceEngine.kt`: бет тексеру. Модель сол SFace, сондықтан iPhone-да тіркелген бет Android-та да танылады. Бетті YuNet табады (OpenCV).
+- `ShiftService.kt`, `Geo.kt`: смена ашық кезде ғана жүреді, жоғарыда «Смена ашық» хабарламасы тұрады (Android-тың талабы). «Әрдайым» рұқсаты керек емес, оның орнына батарея үнемдеуден шығару сұралады.
+- iPhone-нан айырмасы: сменадан тыс «Жұмыс орнына келдіңіз» деген ескерту жоқ; телефон өшіп қосылса, программаны ашу керек, ол туралы хабарлама шығады.
+- `Calm.kt`: бастау бетінің әуені. Веб беттегі файл өрісі: `lib/widgets/web/files.dart`.
+- Тексеру: `face_android.yml` (нақты суреттер, iPhone-мен салыстыру), `android_check.yml` (эмулятор: Android 9 және 15).
+
 ## Сервер бөлігі
 API админ сайтында тұр: `berik_adm` репосы, `api/` папкасы, тек Раздача хостында ашылады (live: `https://dstb.gprog.kz/api/`).
 `server/api/` — соның көшірмесі, өзгерісті `berik_adm`-да жасаңыз. SQL: `berik_adm/team/att.sql`, `team/app_only.sql`.
 Қаласаңыз `config/secret.php` ішіне `'api_key' => 'ұзын-кездейсоқ-сөз'` қосыңыз (токен қолтаңбасы үшін).
 
 ## Жинау
-GitHub → **Actions** → **build**. **Run workflow** (main). Push болғанда өзі жиналмайды.
+GitHub → **Actions** → **build**. **Run workflow** (main). `what`: екеуі, тек Android не тек iPhone. Push болғанда өзі жиналмайды.
+Android-тың CI жинаған файлын таратпас бұрын `tools/sign_apk.sh` арқылы өз кілтімізбен қол қою керек (кілт репода емес, жобаның файлдарында: `berik-pos-android/kilt`).
 Дайын файлдар **Releases** бөлімінде: `berikpos.ipa` (iPhone), `berikpos.apk` (Android).
 
 Сервер мекенжайы стандарт бойынша `https://dstb.gprog.kz`. Ауыстыру: репо баптауларында **Settings → Secrets and variables → Actions → Variables** ішіне `API_URL` қосыңыз (мысалы `https://example.kz`).

@@ -1,0 +1,97 @@
+# Android-тың бет тану моделдерін дайындап (YuNet, SFace), нақты суреттермен тексереді және iPhone-ның үлгілерімен салыстырады.
+# Модель репода жоқ болса ғана жасалып, сол branch-ке commit болады. Нәтижесі: Releases → face-android
+name: face-android
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['tools/face_model/android.py', 'tools/face_model/dump.swift', '.github/workflows/face_android.yml']
+  workflow_dispatch:
+
+jobs:
+  iphone:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -fsSL -o lfw.tgz https://ndownloader.figshare.com/files/5976018
+          curl -fsSL -o pairs.txt https://ndownloader.figshare.com/files/5976006
+          mkdir lfw_all && tar xzf lfw.tgz -C lfw_all
+          xcrun coremlc compile ios/Runner/SFace.mlpackage .
+          mkdir dump && cp tools/face_model/dump.swift dump/main.swift
+          swiftc -O -o facedump ios/Runner/FaceEngine.swift dump/main.swift
+          ./facedump SFace.mlmodelc lfw_all/lfw pairs.txt 300 iphone.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iphone
+          path: iphone.txt
+
+  models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Модельдер
+        run: |
+          pip install -q "numpy<2.3" opencv-python-headless==4.13.0.92 onnx==1.16.2 onnxconverter-common==1.14.0 "protobuf<5"
+          D=android/app/src/main/assets/face; mkdir -p $D
+          Z=https://github.com/opencv/opencv_zoo/raw/main/models
+          [ -f $D/yunet.onnx ] || curl -fsSL -o $D/yunet.onnx $Z/face_detection_yunet/face_detection_yunet_2023mar.onnx
+          if [ ! -f $D/sface.onnx ]; then
+            curl -fsSL -o sface.onnx $Z/face_recognition_sface/face_recognition_sface_2021dec.onnx
+            python tools/face_model/android.py half sface.onnx $D/sface.onnx
+          fi
+          ls -l $D
+      - name: Модельді репоға қосу
+        run: |
+          (git add android/app/src/main/assets/face
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Android бет тану моделдері: YuNet (MIT), SFace (Apache-2.0), OpenCV Zoo"
+          git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: models
+          path: android/app/src/main/assets/face
+
+  compare:
+    needs: [iphone, models]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: iphone
+      - uses: actions/download-artifact@v4
+        with:
+          name: models
+          path: models
+      - run: pip install -q "numpy<2.3" opencv-python-headless==4.13.0.92
+      - name: Нақты суреттермен тексеру
+        run: |
+          curl -fsSL -o lfw.tgz https://ndownloader.figshare.com/files/5976018
+          curl -fsSL -o pairs.txt https://ndownloader.figshare.com/files/5976006
+          mkdir lfw_all && tar xzf lfw.tgz -C lfw_all
+          D=models
+          set -o pipefail
+          python tools/face_model/android.py test $D/yunet.onnx $D/sface.onnx lfw_all/lfw pairs.txt 300 iphone.txt 2>&1 | tee result.txt
+      - if: always()
+        run: |
+          touch result.txt
+          gh release delete face-android --yes --cleanup-tag || true
+          gh release create face-android --prerelease --target "$GITHUB_SHA" --title "Android бет тану тексерісі" --notes-file result.txt
+        env:
+          GH_TOKEN: ${{ github.token }}

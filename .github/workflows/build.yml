@@ -1,4 +1,4 @@
-# Программаны жинау: Android .apk және iPhone .ipa (қолтаңбасыз, Sideloadly арқылы орнатуға).
+# Программаны жинау: Android .apk (таратпас бұрын tools/sign_apk.sh арқылы өз кілтімізбен қол қойылады) және iPhone .ipa (қолтаңбасыз, Sideloadly арқылы орнатуға).
 # Дайын файлдар: GitHub → Releases (немесе Actions → соңғы жинау → Artifacts).
 name: build
 
@@ -6,6 +6,11 @@ name: build
 on:
   workflow_dispatch:
     inputs:
+      what:
+        description: 'Не жиналады'
+        type: choice
+        options: [all, android, ios]
+        default: all
       api_url:
         description: 'Сервер мекенжайы (бос болса — стандарт)'
         required: false
@@ -20,6 +25,7 @@ env:
 
 jobs:
   android:
+    if: inputs.what != 'ios'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,7 +41,7 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      - run: flutter build apk --release --dart-define=API_URL=$API_URL
+      - run: flutter build apk --release --target-platform android-arm,android-arm64 --dart-define=API_URL=$API_URL
       - run: cp build/app/outputs/flutter-apk/app-release.apk berikpos.apk
       - uses: actions/upload-artifact@v4
         with:
@@ -43,6 +49,7 @@ jobs:
           path: berikpos.apk
 
   ios:
+    if: inputs.what != 'android'
     runs-on: ${{ github.event.inputs.mac_runner || 'macos-26-intel' }}
     timeout-minutes: 60
     steps:
@@ -80,7 +87,7 @@ jobs:
   # Екі файлды да GitHub Release-ке салады: Actions артефактісінен гөрі жүктеу оңай
   release:
     needs: [android, ios]
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !cancelled() && !failure()
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -89,6 +96,6 @@ jobs:
         with:
           merge-multiple: true
       - run: >-
-          gh release create "build-${{ github.run_number }}" berikpos.ipa berikpos.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Berik POS build-${{ github.run_number }}" --notes "Сервер: $API_URL"
+          gh release create "build-${{ github.run_number }}" $(ls berikpos.*) --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Berik POS build-${{ github.run_number }}" --notes "Сервер: $API_URL"
         env:
           GH_TOKEN: ${{ github.token }}
