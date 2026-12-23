@@ -251,6 +251,7 @@ switch ($a) {
 	case 'me':
 		require_once __DIR__.'/../team/lib.php';
 		require_once __DIR__.'/../acc/ava_lib.php';
+		$user = ava::gift($user);
 		$pn = array_filter(array_map('pos_name', $api_roles));
 		$types = []; // бос = Раздача бөлімі жоқ
 		$tq = db::query("select nms from retail_orders_type order by number asc");
