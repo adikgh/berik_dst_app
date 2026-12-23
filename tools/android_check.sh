@@ -16,7 +16,7 @@ fix() { adb emu geo fix "$2" "$1" > /dev/null; }
 
 adb root > /dev/null; sleep 3; adb wait-for-device
 adb shell settings put global window_animation_scale 1
-adb logcat -c; adb logcat -v time flutter:V berik:V AndroidRuntime:E ActivityManager:E '*:S' > out/app.log & LOGCAT=$!
+adb logcat -c; adb logcat -v time flutter:V berik:V chromium:V cr_*:W AndroidRuntime:E ActivityManager:E '*:S' > out/app.log & LOGCAT=$!
 log "Android $(adb shell getprop ro.build.version.release), жинақ $APK"
 adb install -r -g "$APK" | tee -a out/check.log
 adb shell appops set $P android:mock_location deny 2> /dev/null
@@ -52,6 +52,7 @@ adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard
 adb shell am start -n $P/.MainActivity > /dev/null; sleep 3
 adb shell touch $F/go
 until_seen "жұмысшының Аккаунты" 60; shot 10_akkaunt
+until_seen "аватар" 40; shot 10_avatar
 until_seen "Директор: Статистика" 60; shot 11_statistika
 until_seen "Директор: «+»" 30; shot 12_qosu
 until_seen "ВЕБ БЕТ" 40; shot 13_veb

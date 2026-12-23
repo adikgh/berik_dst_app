@@ -12,8 +12,8 @@ mixin ShiftActions<T extends StatefulWidget> on State<T> {
   /// Батырмада тұратын қадам аты; null болса бос
   String? step;
 
-  /// [done]: іс бітті, бет ауысқалы тұр
-  void msg(String s, {bool settings = false, bool done = false}) {
+  /// [done]: іс бітті, бет ауысқалы тұр; [good]: қате емес, жақсы хабар
+  void msg(String s, {bool settings = false, bool done = false, bool good = false}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
@@ -57,7 +57,7 @@ mixin ShiftActions<T extends StatefulWidget> on State<T> {
         if (!mounted) return;
         msg(r['face'] == 'ok'
             ? tw('Бетіңіз тіркелді', 'Лицо зарегистрировано', 'Your face is registered', 'Yuzingiz ro‘yxatga olindi', 'Бетиңиз катталды')
-            : tw('Тіркелді. Бастық растайды, оған дейін де белгілей бересіз', 'Готово. Руководитель подтвердит, отмечаться можно уже сейчас', 'Registered. The boss will confirm it, you can check in already', 'Ro‘yxatga olindi. Rahbar tasdiqlaydi, ungacha ham belgilayverasiz', 'Катталды. Жетекчи ырастайт, ага чейин да белгилей бересиз'));
+            : tw('Тіркелді. Бастық растайды, оған дейін де белгілей бересіз', 'Готово. Руководитель подтвердит, отмечаться можно уже сейчас', 'Registered. The boss will confirm it, you can check in already', 'Ro‘yxatga olindi. Rahbar tasdiqlaydi, ungacha ham belgilayverasiz', 'Катталды. Жетекчи ырастайт, ага чейин да белгилей бересиз'), good: true);
       });
 
   Future<void> mark(bool come) => run(() async {

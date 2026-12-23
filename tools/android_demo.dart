@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:berik_dst/screens/home.dart';
+import 'package:berik_dst/screens/web_page.dart';
 import 'package:berik_dst/api.dart';
 import 'package:berik_dst/look.dart';
 import 'package:berik_dst/main.dart' as app;
@@ -112,7 +113,7 @@ Future<void> _server() async {
       case 'web_file':
         _log('СЕРВЕР файл ${r.uri.queryParameters['n']} байт');
       case 'all':
-        o = {'ok': true, 'orders': <Object>[], 'total': 0};
+        o = {'ok': true, 'orders': [_order(1, 'Дайын', '#0EA768'), _order(2, 'Дайындалып жатыр', '#E8A23D')], 'types': <Object>[], 'open': 2, 'closed': 0, 'day': '2026-12-23', 'today': '2026-12-23', 'total': 2};
       case 'couriers':
         o = {'ok': true, 'couriers': <Object>[]};
     }
@@ -198,6 +199,8 @@ Future<void> main() async {
   _bar().onTap(_bar().items.length - 1);
   await _w(6);
   _log('жұмысшының Аккаунты');
+  await _w(20);
+  _log('аватар');
   await _w(3);
   _boss = true;
   _in = 0;
@@ -215,7 +218,7 @@ Future<void> main() async {
   _tap('Накладной');
   await _w(8);
   _log('ВЕБ БЕТ');
-  await _until('веб бет жабылды', () => WidgetsBinding.instance.rootElement != null && !_has('Накладной'), 90);
+  await _until('веб бет жабылды', () => !_webOpen(), 90);
   await Look.i.set('dark');
   await _w(3);
   _bar().onTap(2);
@@ -229,6 +232,12 @@ Future<void> main() async {
   } catch (e) {
     _log('КАМЕРА ҚАТЕ $e');
   }
+}
+
+bool _webOpen() {
+  var y = false;
+  _walk((e) => e.widget is WebScreen ? y = true : null);
+  return y;
 }
 
 bool _has(String s) {
