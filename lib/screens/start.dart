@@ -317,7 +317,7 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
                                 padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
                                 decoration: BoxDecoration(color: const Color(0xFFFFFFFF), borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x331A2238), blurRadius: 24, offset: Offset(0, 8))]),
                                 child: Row(children: [
-                                  _note!.$3 ? const Ico(Far.checkCircle, size: 20, color: kGreen) : const Ico(Far.infoCircle, size: 20, color: Color(0xFFD2452B)),
+                                  _note!.$3 ? const Ico(Far.checkCircle, size: 20, color: Color(0xFF0EA768)) : const Ico(Far.infoCircle, size: 20, color: Color(0xFFD2452B)),
                                   const SizedBox(width: 12),
                                   Expanded(child: Text(_note!.$1, style: _small.copyWith(height: 1.35, color: const Color(0xFF2A2438)))),
                                   if (_note!.$2) TextButton(onPressed: Native.openSettings, child: Text(tw('Баптау', 'Настройки', 'Settings', 'Sozlamalar', 'Жөндөөлөр'))),
