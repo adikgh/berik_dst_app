@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:berik_dst/look.dart';
 import 'package:berik_dst/native.dart';
 import 'package:berik_dst/widgets/fa.dart';
 import 'package:berik_dst/widgets/glass_bar.dart';
@@ -7,6 +10,7 @@ import 'package:flutter/material.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   GlassBar.native = await Native.glass();
+  await Look.i.set('dark');
   runApp(const MaterialApp(debugShowCheckedModeBanner: false, home: _Demo()));
 }
 
@@ -17,57 +21,33 @@ class _Demo extends StatefulWidget {
 }
 
 class _DemoState extends State<_Demo> {
-  int _i = 0;
-  bool _mini = false, _open = false;
+  int _n = 0;
+  static const _steps = [(1, false), (2, false), (0, false), (3, false), (1, true), (2, true)];
 
   @override
   void initState() {
     super.initState();
-    // Алдымен қалыпты, 45 секундта кішірейген күйі
-    Future.delayed(const Duration(seconds: 45), () {
-      if (mounted) setState(() => _mini = true);
-    });
-    // 90 секундтан кейін Директордың мәзіріне ауысып, үшінші бетті таңдайды: атаулар мен таңдау Flutter жағынан өтетінін көрсетеді
-    Future.delayed(const Duration(seconds: 90), () {
-      if (mounted) setState(() => _i = 2);
-    });
+    Timer.periodic(const Duration(seconds: 22), (_) => mounted ? setState(() => _n++) : null);
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        extendBody: true,
-        backgroundColor: const Color(0xFFF4F5F7),
-        appBar: AppBar(title: Text('native: ${GlassBar.native}, tab: $_i')),
-        body: ListView(padding: listPad(context), children: [
-          for (var i = 0; i < 14; i++)
-            Container(
-              height: 76,
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: i.isEven ? Colors.white : const Color(0xFF0EA768), borderRadius: BorderRadius.circular(16)),
-              child: Text('A$i   Филадельфия, Калифорния сет', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-            ),
-        ]),
-        bottomNavigationBar: GlassBar(
-          index: _i,
-          mini: _mini,
-          onTap: (i) => setState(() => _i = i),
-          onPlus: _i == 2 ? () => setState(() => _open = !_open) : null,
-          plusOpen: _open,
-          items: _i == 2
-              ? const [
-                  BarItem('Analitika', Fal.chartPie),
-                  BarItem('Buyurtma', Fal.receipt, 12),
-                  BarItem('Hisobot', Far.poll),
-                  BarItem('Hisob', Far.user),
-                ]
-              : const [
-                  BarItem('Жеткізу', Fal.motorcycle, 8),
-                  BarItem('Кезек', Fal.listOl),
-                  BarItem('Тарих', Fal.history),
-                  BarItem('Жалақы', Fal.wallet),
-                  BarItem('Тағы', Fal.bars),
-                ],
-        ),
-      );
+  Widget build(BuildContext context) {
+    final (i, uz) = _steps[_n % _steps.length];
+    Widget bar(int v) => GlassBar(
+          key: ValueKey('$v$uz'),
+          variant: v,
+          index: i,
+          onTap: (_) {},
+          onPlus: () {},
+          items: uz
+              ? const [BarItem('Аналитика', Far.chartPie), BarItem('Буйрутма', Far.receipt, 12), BarItem('Отчет', Far.poll), BarItem('Аккаунт', Far.user)]
+              : const [BarItem('Аналитика', Far.chartPie), BarItem('Тапсырыс', Far.receipt, 3), BarItem('Отчет', Far.poll), BarItem('Аккаунт', Far.user)],
+        );
+    return Scaffold(
+      backgroundColor: const Color(0xFF151917),
+      body: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+        for (final v in const [0, 1, 2, 3]) ...[Text('v$v', style: const TextStyle(color: Colors.white54)), bar(v), const SizedBox(height: 30)],
+      ]),
+    );
+  }
 }

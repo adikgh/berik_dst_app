@@ -87,6 +87,7 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
       plus = p
     }
     fit(b)
+    if hasPlus { even(b) }
     bar = b
     update()
     box.addSubview(b)
@@ -104,6 +105,45 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
       t.setTitleTextAttributes([.font: font], for: .normal)
       t.setTitleTextAttributes([.font: font], for: .selected)
     }
+  }
+
+  /// Жүйе батырманың енін жазуының ұзындығына қарай береді: «Тапсырыс» «+»-ке тығылып, «Отчет» алыс қалады.
+  /// Жазулардың екі жағына көрінбейтін бос орын қосып, бәрін бірдей енге келтіреміз, сонда екі жағы «+»-ке қатысты тең
+  private func even(_ b: UITabBar) {
+    let mode = data["variant"] as? Int ?? 1
+    guard let l = b.items, mode > 0 else { return }
+    let font = l[0].titleTextAttributes(for: .selected)?[.font] as? UIFont ?? UIFont.systemFont(ofSize: 10, weight: .semibold)
+    func width(_ s: String) -> CGFloat { (s as NSString).size(withAttributes: [.font: font]).width }
+    let wide = titles.map(width).max() ?? 0
+    if mode == 3 {
+      b.itemPositioning = .centered
+      b.itemWidth = floor((b.bounds.width - 60) / 5)
+      b.itemSpacing = 0
+      return
+    }
+    for t in l {
+      var s = t.title ?? "", extra = 0
+      if t.tag >= 0 { t.accessibilityLabel = s }
+      let to = t.tag < 0 && mode == 2 ? wide + 10 : wide
+      while width("\u{200A}" + s + "\u{200A}") <= to + 0.5, extra < 120 {
+        s = "\u{200A}" + s + "\u{200A}"
+        extra += 1
+      }
+      t.title = s
+    }
+  }
+
+  private func dump() {
+    guard let bar else { return }
+    func go(_ v: UIView) {
+      let n = String(describing: type(of: v))
+      if n.contains("Button") || n.contains("Label") || n.contains("Selection") || n.contains("Lens") || n.contains("Platter") {
+        let f = v.convert(v.bounds, to: box)
+        NSLog("BAR v%d i%d %@ x%.1f w%.1f mid%.1f", data["variant"] as? Int ?? 1, (data["index"] as? NSNumber)?.intValue ?? -1, n, f.minX, f.width, f.midX)
+      }
+      v.subviews.forEach(go)
+    }
+    go(bar)
   }
 
   /// Астыңғы шетіне қарай кішірейген күйі
@@ -137,6 +177,7 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
     }
     let i = (data["index"] as? NSNumber)?.intValue ?? 0
     if items.indices.contains(i), bar.selectedItem !== items[i] { bar.selectedItem = items[i] }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?.dump() }
   }
 
   /// Батырма ауысқандағы iPhone-ның жеңіл «тық» дірілі (user 2026-12-23)
