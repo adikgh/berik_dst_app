@@ -10,6 +10,7 @@ import '../t.dart';
 import '../widgets/order_card.dart';
 import '../widgets/ui.dart';
 import '../widgets/fa.dart';
+import '../widgets/bye.dart';
 
 /// «Жұмыс»: Бүгін (смена, «Кеттім») және Күндер
 class WorkScreen extends StatefulWidget {
@@ -237,7 +238,7 @@ class _ShiftCardState extends State<ShiftCard> with ShiftActions {
     final s = Shift.i;
     return [
       if (Native.supported)
-        SwipeButton(text: tw('Кеттім', 'Ушёл', 'I’m leaving', 'Ketdim', 'Кеттим'), img: 'assets/img/bye.webp', color: kDark, step: step, onDone: _out)
+        SwipeButton(text: tw('Кеттім', 'Ушёл', 'I’m leaving', 'Ketdim', 'Кеттим'), kind: Bye.mine, step: step, onDone: _out)
       else
         Text(tw('Бетпен белгілеу әзірге тек iPhone-да бар', 'Отметка по лицу пока только на iPhone', 'Face check-in works only on iPhone for now', 'Yuz bilan belgilash hozircha faqat iPhone’da bor', 'Бет менен белгилөө азырынча iPhone’до гана бар'), style: TextStyle(color: kAmber, fontWeight: FontWeight.w600)),
       if (s.d!['face'] == 'wait') ...[

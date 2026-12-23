@@ -5,12 +5,14 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../music.dart';
 import '../native.dart';
 import '../shift.dart';
 import '../shift_actions.dart';
 import '../t.dart';
 import '../widgets/bubbles.dart';
 import '../widgets/fa.dart';
+import '../widgets/sea.dart';
 
 /// Кірген соң бірінші шығатын бет: тек жұмысты бастау. Мәзір жоқ, басталған не өткізілген соң қалған беттер ашылады
 class StartScreen extends StatefulWidget {
@@ -43,10 +45,15 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
   void initState() {
     super.initState();
     _tick = Timer.periodic(const Duration(seconds: 5), (_) => setState(() {}));
+    Music.i.start(() => _at);
   }
+
+  /// Тыныс айналымының қазіргі секунды
+  double get _at => _wave.value * _Beat.loop;
 
   @override
   void dispose() {
+    Music.i.stop();
     _tick?.cancel();
     _noteOff?.cancel();
     _pull.dispose();
@@ -79,7 +86,7 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
     final where = [if (place.isNotEmpty) place, if (from.isNotEmpty) from].join(', ');
     Widget chip(IconData i, String s) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(color: const Color(0x24FFFFFF), borderRadius: BorderRadius.circular(20)),
+          decoration: BoxDecoration(color: const Color(0x422B2546), borderRadius: BorderRadius.circular(20)),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Ico(i, size: 15, color: Colors.white),
             const SizedBox(width: 8),
@@ -112,7 +119,7 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
     if (_pull.value >= .6 || (_pull.value > .2 && speed < -900)) {
       _go();
     } else {
-      _pull.animateTo(0, curve: Curves.easeOutBack);
+      _pull.animateTo(0, duration: const Duration(milliseconds: 700), curve: Curves.easeInOutCubic);
     }
   }
 
@@ -123,7 +130,7 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
       _note = null;
     });
     HapticFeedback.mediumImpact();
-    await _pull.animateTo(1, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+    await _pull.animateTo(1, duration: const Duration(milliseconds: 600), curve: Curves.easeOutCubic);
     if (!mounted) return;
     _wave.stop();
     _open.forward();
@@ -135,7 +142,7 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
     if (!mounted || Shift.i.on) return;
     await _open.reverse();
     if (!mounted) return;
-    await _pull.animateTo(0, duration: const Duration(milliseconds: 420), curve: Curves.easeInOut);
+    await _pull.animateTo(0, duration: const Duration(milliseconds: 700), curve: Curves.easeInOutCubic);
     if (!mounted) return;
     _wave.repeat();
     setState(() => _busy = false);
@@ -162,7 +169,7 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: const Color(0xFF042B29),
+        backgroundColor: const Color(0xFF1C3F4B),
         body: LayoutBuilder(builder: (context, box) {
           final h = box.maxHeight, w = box.maxWidth, low = MediaQuery.paddingOf(context).bottom, up = MediaQuery.paddingOf(context).top;
           // Батырма ортадан сәл төмен, бас бармақ еркін жетеді; сағат тұрған шар одан жоғары, жазудың астында
@@ -182,12 +189,8 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
               onVerticalDragEnd: _busy || !_ready ? null : (e) => _release(e.primaryVelocity ?? 0),
               onVerticalDragCancel: _busy || !_ready ? null : () => _release(0),
               child: Stack(fit: StackFit.expand, children: [
-                const _Sky([Color(0xFF0C8A5E), Color(0xFF08694F), Color(0xFF064A40), Color(0xFF042B29)], [0, .32, .66, 1]),
-                // Тек Berik жасылы (user 2026-12-23): басында ашық, тартқан сайын қоюланады
-                FadeTransition(
-                  opacity: ReverseAnimation(_pull),
-                  child: const _Sky([Color(0xFF1CC480), Color(0xFF0EA768), Color(0xFF088A5B), Color(0xFF056A4C)], [0, .36, .7, 1]),
-                ),
+                // Теңізде күн шығады; ашылғанда да сол көрініс қалады (user 2026-12-23)
+                Sea(pull: _pull, top: mid / h, breath: () => _Beat.push(_at) * (1 - _pull.value.clamp(0.0, 1.0))),
                 IgnorePointer(child: Bubbles(key: _bub, clear: _words, at: mid / h, pull: _pull, open: _open, text: '${n.hour.toString().padLeft(2, '0')}:${n.minute.toString().padLeft(2, '0')}')),
                 AnimatedBuilder(
                   animation: Listenable.merge([_pull, _open, _wave]),
@@ -195,15 +198,14 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
                     final p = _pull.value.clamp(0.0, 1.0), o = _open.value;
                     final rest = (1 - p * 4).clamp(0.0, 1.0);
                     return Stack(children: [
-                      Positioned.fill(child: CustomPaint(painter: _Glow(from - way * p, (_ready ? 1 : .45) * (1 - Curves.easeIn.transform(p))))),
                       if (_ready && o < .3)
                         Positioned(
-                          left: w / 2 - 60,
-                          top: from - way * p - 60,
+                          left: w / 2 - 80,
+                          top: from - way * p - 80,
                           child: Opacity(
                             // Ортадағы сағатқа жеткенде мөлдірленіп, шарға айналады
                             opacity: (1 - .8 * ((p - .75) / .25).clamp(0.0, 1.0)) * (1 - o / .3),
-                            child: CustomPaint(size: const Size(120, 120), painter: _Beat(_knob, _wave.value * _Beat.loop, rest)),
+                            child: CustomPaint(size: const Size(160, 160), painter: _Beat(_knob, _at, 1 - p, rest)),
                           ),
                         ),
                       if (rest > 0) ...[
@@ -217,11 +219,11 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
                               button: _ready,
                               onTap: _ready ? _go : null,
                               child: Column(children: [
-                                Text(title, textAlign: TextAlign.center, style: _round.copyWith(fontSize: _ready ? 28 : 18, letterSpacing: -.4)),
+                                Text(title, textAlign: TextAlign.center, style: _round.copyWith(shadows: _shade, fontSize: _ready ? 28 : 18, letterSpacing: -.4)),
                                 if (_ready) ...[
                                   const SizedBox(height: 6),
                                   Text(tw('Батырманы жоғары тартыңыз', 'Потяните кнопку вверх', 'Swipe the button up', 'Tugmani yuqoriga torting', 'Баскычты өйдө тартыңыз'),
-                                      textAlign: TextAlign.center, style: _small.copyWith(color: const Color(0xE6FFFFFF))),
+                                      textAlign: TextAlign.center, style: _small.copyWith(shadows: _shade)),
                                 ],
                               ]),
                             ),
@@ -237,7 +239,7 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
                               child: TextButton(
                                 style: TextButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size(160, 50)),
                                 onPressed: _busy ? null : Shift.i.skip,
-                                child: Text(tw('Өткізіп жіберу', 'Пропустить', 'Skip', 'O‘tkazib yuborish', 'Өткөрүп жиберүү'), style: _small.copyWith(color: const Color(0xE6FFFFFF))),
+                                child: Text(tw('Өткізіп жіберу', 'Пропустить', 'Skip', 'O‘tkazib yuborish', 'Өткөрүп жиберүү'), style: _small.copyWith(shadows: _shade)),
                               ),
                             ),
                           ),
@@ -266,6 +268,15 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
                     ),
                   ),
                 ),
+                if (Native.supported)
+                  Positioned(
+                    right: 12,
+                    top: up + 8,
+                    child: FadeTransition(
+                      opacity: ReverseAnimation(CurvedAnimation(parent: _pull, curve: const Interval(0, .5))),
+                      child: _MusicButton(onTap: _busy ? null : () => Music.i.toggle(_at)),
+                    ),
+                  ),
                 // Қазір не тексеріліп жатыр
                 Positioned(
                   left: 24,
@@ -280,9 +291,9 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(28)),
                         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2, color: Color(0xFF0EA768))),
+                          const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2, color: Color(0xFFE2701A))),
                           const SizedBox(width: 12),
-                          Flexible(child: Text(step ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: _small.copyWith(color: const Color(0xFF0B2A22)))),
+                          Flexible(child: Text(step ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: _small.copyWith(color: const Color(0xFF2A2438)))),
                         ]),
                       ),
                     ),
@@ -303,11 +314,11 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
                               child: Container(
                                 key: ValueKey(_note),
                                 padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
-                                decoration: BoxDecoration(color: const Color(0xFFFFFFFF), borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x33012A20), blurRadius: 24, offset: Offset(0, 8))]),
+                                decoration: BoxDecoration(color: const Color(0xFFFFFFFF), borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x331A2238), blurRadius: 24, offset: Offset(0, 8))]),
                                 child: Row(children: [
                                   const Ico(Far.infoCircle, size: 20, color: Color(0xFFD2452B)),
                                   const SizedBox(width: 12),
-                                  Expanded(child: Text(_note!.$1, style: _small.copyWith(height: 1.35, color: const Color(0xFF0B2A22)))),
+                                  Expanded(child: Text(_note!.$1, style: _small.copyWith(height: 1.35, color: const Color(0xFF2A2438)))),
                                   if (_note!.$2) TextButton(onPressed: Native.openSettings, child: Text(tw('Баптау', 'Настройки', 'Settings', 'Sozlamalar', 'Жөндөөлөр'))),
                                 ]),
                               ),
@@ -324,95 +335,126 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
   }
 
   /// Көпіршік мәтіннің артынан өткенде жазу оқылып тұрсын
-  static const _shade = [Shadow(color: Color(0x59012A20), blurRadius: 10)];
+  static const _shade = [Shadow(color: Color(0x8C1A2238), blurRadius: 12), Shadow(color: Color(0x591A2238), blurRadius: 3)];
 }
 
-class _Sky extends StatelessWidget {
-  final List<Color> colors;
-  final List<double> stops;
-  const _Sky(this.colors, this.stops);
+/// Әуенді өшіріп қосу: белгісі ойнату мен тоқтатудың арасында жайлап ауысады
+class _MusicButton extends StatefulWidget {
+  final VoidCallback? onTap;
+  const _MusicButton({required this.onTap});
+
   @override
-  Widget build(BuildContext context) =>
-      DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors, stops: stops)));
+  State<_MusicButton> createState() => _MusicButtonState();
 }
 
-/// Батырманың артындағы жұмсақ ашық жарық
-class _Glow extends CustomPainter {
-  final double y;
-  final double a;
-  const _Glow(this.y, this.a);
+class _MusicButtonState extends State<_MusicButton> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 450), value: Music.i.on.value ? 1 : 0);
+
+  void _sync() => _c.animateTo(Music.i.on.value ? 1 : 0, curve: Curves.easeInOutCubic);
 
   @override
-  void paint(Canvas canvas, Size size) {
-    if (a <= 0) return;
-    final c = Offset(size.width / 2, y), r = size.width * .62;
-    canvas.drawCircle(c, r, Paint()..shader = ui.Gradient.radial(c, r, [for (final k in const [.42, .24, .08, 0.0]) const Color(0xFF7DFFC4).withValues(alpha: k * a)], const [0, .35, .7, 1]));
+  void initState() {
+    super.initState();
+    Music.i.on.addListener(_sync);
   }
 
   @override
-  bool shouldRepaint(_Glow o) => o.a != a || o.y != y;
+  void dispose() {
+    Music.i.on.removeListener(_sync);
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: tw('Әуен', 'Музыка', 'Music', 'Musiqa', 'Обон'),
+        onPressed: widget.onTap,
+        style: IconButton.styleFrom(backgroundColor: const Color(0x422B2546), disabledBackgroundColor: const Color(0x422B2546), fixedSize: const Size(46, 46)),
+        icon: AnimatedIcon(icon: AnimatedIcons.play_pause, progress: _c, color: Colors.white, size: 24),
+      );
 }
 
-/// Бастау батырмасы: жүректей екі рет соғып, әр соққыда айналасына жұмсақ толқын жібереді. Ырғағы бірдей емес: баяу, жиі, қатты
+/// Бастау батырмасы: судағы кішкентай күн (user 2026-12-23: баяу, бірақ тірі). Тыныс алғандай кеңейіп жиналады,
+/// айналасына жарық толқын тарайды, іші жылтырап, жебелер жоғары ағады. Бәрі баяу
 class _Beat extends CustomPainter {
-  static const loop = 7.4;
+  static const loop = 22.0;
 
-  /// Соққының уақыты (секунд) мен күші
-  static const _beats = [(.2, .8), (1.4, .8), (2.5, 1.0), (3.25, .7), (3.95, .85), (4.6, 1.15), (6.0, .7)];
-  static const _lit = [Color(0xFF22CE8A), Color(0xFF0EA768), Color(0xFF067A5A)];
+  /// Тыныстың басталатын уақыты (секунд) мен күші: 22 секундта төрт рет, әуен де осымен бірге тыныстайды
+  static const _beats = [(0.0, .8), (5.2, 1.0), (11.2, .75), (16.6, .95)];
+  static const _warm = Color(0xFFFFD68C);
 
   final double knob;
   final double t;
 
-  /// 1 тұрғанда, тартқан сайын 0-ге кемиді
-  final double rest;
-  const _Beat(this.knob, this.t, this.rest);
+  /// 1 тұрғанда, тартып болғанда 0
+  final double calm;
 
-  /// Жұмсақ көтеріліп, баяу басылатын бір соққы
-  static double _hit(double x) => x <= 0 || x > .72 ? 0 : x < .17 ? (1 - cos(x / .17 * pi)) / 2 : (1 + cos((x - .17) / .55 * pi)) / 2;
+  /// Жазулар сияқты: тарта бастағанда-ақ сөнеді
+  final double rest;
+  const _Beat(this.knob, this.t, this.calm, this.rest);
+
+  /// Бір тыныс: 2,6 секунд көтеріліп, 3,4 секунд басылады
+  static double _hit(double x) => x <= 0 || x >= 6 ? 0 : x < 2.6 ? (1 - cos(x / 2.6 * pi)) / 2 : (1 + cos((x - 2.6) / 3.4 * pi)) / 2;
+
+  /// [t] секундтағы тыныс, 0..1
+  static double push(double t) {
+    var v = 0.0;
+    for (final (at, k) in _beats) {
+      v = max(v, k * _hit((t - at) % loop));
+    }
+    return v;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
-    var push = 0.0;
-    for (final (at, k) in _beats) {
-      final x = t - at;
-      push = max(push, k * max(_hit(x), .6 * _hit(x - .3)));
-      final w = x / 1.25;
-      if (rest <= 0 || w <= 0 || w >= 1) continue;
-      final r = knob / 2 + (20 + 16 * k) * Curves.easeOut.transform(w);
-      canvas.drawCircle(c, r, Paint()..color = Colors.white.withValues(alpha: (.30 * k * rest * (1 - w) * (1 - w)).clamp(0, 1)));
-    }
-    final r = knob / 2 * (1 + .13 * push * rest);
-    canvas.drawCircle(
-        c,
-        r + 12,
-        Paint()
-          ..shader = ui.Gradient.radial(c, r + 12, [Colors.white.withValues(alpha: .5 + .25 * push * rest), Colors.white.withValues(alpha: 0)], [r / (r + 12) - .06, 1]));
-    canvas.drawCircle(c, r, Paint()..shader = ui.Gradient.radial(c - Offset(r * .3, r * .45), r * 1.7, const [Colors.white, Color(0xFFF8FFFB), Color(0xFFDFF5E9)], const [0, .55, 1]));
-    if (rest <= 0) return;
-    // Жұмыр ұшты екі жебе, жоғары қарай ағып тұрады
-    final s = r / 31;
-    for (var i = 0; i < 2; i++) {
-      final flow = .5 + .5 * sin((t / loop * 6 - i * .22) * 2 * pi);
-      final y = c.dy + (i == 0 ? 8.5 : -4.5) * s - 1.6 * flow * s;
-      final a = Path()
-        ..moveTo(c.dx - 9.5 * s, y + 4 * s)
-        ..lineTo(c.dx - 1.8 * s, y - 3.4 * s)
-        ..quadraticBezierTo(c.dx, y - 5 * s, c.dx + 1.8 * s, y - 3.4 * s)
-        ..lineTo(c.dx + 9.5 * s, y + 4 * s);
-      final f = rest * (i == 0 ? .35 + .35 * flow : .75 + .25 * flow);
-      canvas.drawPath(
-          a,
+    final b = push(t);
+    final r = knob / 2 * (1 + .24 * b * calm);
+    final far = min(r * (1.9 + 1.5 * b), size.width);
+    Color warm(double a) => _warm.withValues(alpha: (a * calm).clamp(0, 1));
+    canvas.drawCircle(c, far, Paint()..shader = ui.Gradient.radial(c, far, [warm(.38 + .42 * b), warm(.38 + .42 * b), warm(.12 + .20 * b), warm(0)], [0, r * .8 / far, .62, 1]));
+    // Бірінен соң бірі тарайтын үш шеңбер; айналым соңында үзілмей жалғасады (22 = 3 × 7,33)
+    for (var i = 0; i < 3; i++) {
+      final p = (t / (loop / 3) + i / 3) % 1;
+      canvas.drawCircle(
+          c,
+          r * (1.02 + 1.7 * p),
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 5 * s
+            ..strokeWidth = r * (.09 - .05 * p)
+            ..color = warm(.5 * sin(p * pi) * (1 - p)));
+    }
+    canvas.drawCircle(c, r, Paint()..shader = ui.Gradient.radial(c - Offset(r * .3, r * .4), r * 1.3, const [Colors.white, Color(0xFFFFE9BD)]));
+    // Ішіндегі жарық баяу айналып жүреді
+    canvas.save();
+    canvas.clipPath(Path()..addOval(Rect.fromCircle(center: c, radius: r)));
+    for (final (turn, from, col) in const [(1, 0.0, Color(0xFFFFBE60)), (-1, 2.4, Color(0xFFFFE296))]) {
+      final a = t / loop * 2 * pi * turn + from;
+      final o = c + Offset(cos(a), sin(a)) * r * .55;
+      canvas.drawCircle(o, r * .95, Paint()..shader = ui.Gradient.radial(o, r * .95, [col.withValues(alpha: .55), col.withValues(alpha: 0)]));
+    }
+    canvas.restore();
+    if (rest <= 0) return;
+    // Жұмыр ұшты жебелер бірінен соң бірі жоғары ағады
+    final s = r / 31;
+    for (var i = 0; i < 3; i++) {
+      final p = (t / (loop / 5) + i / 3) % 1;
+      final y = c.dy + (17 - 34 * p) * s;
+      canvas.drawPath(
+          Path()
+            ..moveTo(c.dx - 9 * s, y + 4 * s)
+            ..lineTo(c.dx - 1.8 * s, y - 2.8 * s)
+            ..quadraticBezierTo(c.dx, y - 4.4 * s, c.dx + 1.8 * s, y - 2.8 * s)
+            ..lineTo(c.dx + 9 * s, y + 4 * s),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 4.6 * s
             ..strokeCap = StrokeCap.round
             ..strokeJoin = StrokeJoin.round
-            ..shader = ui.Gradient.linear(c - Offset(12 * s, 12 * s), c + Offset(12 * s, 14 * s), [for (final k in _lit) k.withValues(alpha: f)], const [0, .5, 1]));
+            ..color = const Color(0xFFE2701A).withValues(alpha: rest * pow(sin(p * pi), 1.3)));
     }
   }
 
   @override
-  bool shouldRepaint(_Beat o) => o.t != t || o.rest != rest || o.knob != knob;
+  bool shouldRepaint(_Beat o) => o.t != t || o.rest != rest || o.calm != calm || o.knob != knob;
 }
