@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -164,8 +166,9 @@ class _AccountScreenState extends State<AccountScreen> {
     Future<void> edit() async {
       _live.sleep(true);
       final r = await showSheet<Object?>(context, (_) => AvatarSheet(ava: ava, name: name, head: head), grab: false);
+      // Терезе жабылып болған соң ғана оянады
+      unawaited(Future<void>.delayed(const Duration(milliseconds: 400), () => mounted ? _live.sleep(false) : null));
       if (!mounted) return;
-      _live.sleep(false);
       if (r is! Map) return;
       setState(() {
         u['ava'] = r;
