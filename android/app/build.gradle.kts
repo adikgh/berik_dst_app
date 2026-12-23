@@ -39,6 +39,11 @@ android {
         noCompress.add("mp3") // әуен APK ішінен тікелей оқылады
     }
 
+    // x86_64 тек эмуляторға керек: таратылатын APK-да OpenCV-дің 60 МБ артық көшірмесі болып жүрмесін
+    if (findProperty("faceTest") != "true") {
+        packaging.jniLibs.excludes += "lib/x86*/**"
+    }
+
     buildTypes {
         release {
             // CI-да уақытша кілт. Таратылатын APK-ға өз кілтіміз tools/sign_apk.sh арқылы қойылады: репо ашық, кілт мұнда тұрмайды
