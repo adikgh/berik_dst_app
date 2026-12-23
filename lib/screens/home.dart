@@ -12,9 +12,11 @@ import '../widgets/ui.dart';
 import 'account.dart';
 import 'all_orders.dart';
 import 'courier.dart';
+import 'duty.dart';
 import 'kitchen.dart';
 import 'orders.dart';
 import 'pay.dart';
+import 'report.dart';
 import 'start.dart';
 import 'stat.dart';
 import 'tasks.dart';
@@ -131,6 +133,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         return (BarItem(tw('Кезек', 'Очередь', 'Queue', 'Navbat', 'Кезек'), Fal.listOl), () => CourierScreen(key: key, page: CourierPage.queue));
       case 'courier_done':
         return (BarItem(tw('Тарих', 'История', 'History', 'Tarix', 'Тарых'), Fal.history), () => CourierScreen(key: key, page: CourierPage.history));
+      case 'duty':
+        return (BarItem(tw('Смена', 'Смена', 'Shift', 'Smena', 'Смена'), Fal.userClock), () => DutyScreen(key: key));
+      case 'report':
+        return (BarItem(tw('Отчет', 'Отчёт', 'Report', 'Hisobot', 'Отчет'), Fal.clipboardListCheck), () => ReportScreen(key: key));
       case 'pay':
         return (BarItem(tw('Жалақы', 'Зарплата', 'Salary', 'Ish haqi', 'Айлык'), Fal.wallet), () => PayScreen(key: key));
       case 'dist':
@@ -156,12 +162,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// Мәзірде 5 батырма, соңғысы «Аккаунт» (user 2026-12-23). Алдымен адамның өз бөлімдері, бос орынға Жалақы, Тапсырма шығады,
   /// сыймағаны «Аккаунт» ішінде тұрады. «Жұмыс» батырма емес, «Аккаунт» басында ашық блок (WorkBlock)
-  static const _slots = 4;
+  int get _slots => _admin ? _main.length : 4;
+
+  /// Админ (user 2026-12-23): мәзірінде тек негізгі жұмысы, бірінші болып Раздача ашылады. Тапсырыстар, Кухня, Команда «Аккаунт» ішінде
+  bool get _admin => _me?['admin'] == true;
+  List<String> get _main => [if (_secs.contains('dist')) 'dist', 'duty', 'report'];
 
   /// Курьерге тапсырма берілмейді (user 2026-12-23)
   bool get _courierOnly => _secs.where((s) => s != 'tasks').join() == 'courier';
   List<String> get _keys => [
-        ..._split(_secs.where((s) => s != 'tasks').toList()),
+        if (_admin) ..._main,
+        if (_admin) ..._secs.where((s) => s != 'tasks' && s != 'dist') else ..._split(_secs.where((s) => s != 'tasks').toList()),
         if (_me?['pay'] == true) 'pay',
         if (_secs.contains('tasks') && !_courierOnly) 'tasks',
       ];
@@ -242,7 +253,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       bottomNavigationBar: ValueListenableBuilder<bool>(
         valueListenable: _mini,
         builder: (_, mini, __) => GlassBar(
-          items: [for (final t in tabs) t.$1, BarItem(tw('Аккаунт', 'Аккаунт', 'Account', 'Akkaunt', 'Аккаунт'), Fal.user, more.fold(0, (a, s) => a + s.$1.badge))],
+          items: [for (final t in tabs) t.$1, BarItem(tw('Аккаунт', 'Аккаунт', 'Account', 'Akkaunt', 'Аккаунт'), Fal.user, _admin ? Shift.i.tasksLeft : more.fold(0, (a, s) => a + s.$1.badge))],
           index: _idx,
           mini: mini,
           onTap: (i) {
