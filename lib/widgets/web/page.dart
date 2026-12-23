@@ -12,6 +12,9 @@ abstract class WebPage {
   void reload();
   void dispose();
 
+  /// Беттегі микрофон батырмасы шықсын ба (Расходты айтып жазу). Android-та рұқсат сұрауы жоқ, әзірге тек iPhone
+  static bool get mic => impl.mic;
+
   /// onReady: бет көрінетін болды; onMsg: беттен келген белгі (app_add.php → Port); onFail: ашылмады;
   /// onAsk: беттің confirm / alert терезесі, программаның өз терезесімен; onFile: беттегі файл өрісі (тек Android)
   static WebPage open(

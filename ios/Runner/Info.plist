@@ -9,9 +9,11 @@
 		<string>whatsapp</string>
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Профиліңізге өз фотоңызды қою үшін. Тек өзіңіз таңдаған фото алынады.</string>
+	<string>Профиліңізге өз фотоңызды қою, накладной мен чектің фотосын қосу үшін. Тек өзіңіз таңдаған фото алынады.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Жұмысқа келгеніңізді бетіңізбен растау үшін. Бейне жазылмайды.</string>
+	<string>Жұмысқа келгеніңізді бетіңізбен растау, накладной мен чекті фотоға түсіру үшін. Бейне жазылмайды.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Расходты айтып жазу үшін. Тек микрофон батырмасын басқанда тыңдайды.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>«Келдім» басқанда жұмыс орнында екеніңізді тексеру үшін.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
