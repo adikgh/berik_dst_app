@@ -25,25 +25,33 @@ jobs:
           cache: false
       - run: bash tools/fonts.sh
       - run: flutter pub get
+      # Симулятор алғаш ашылғанда бірнеше минут дайындалады, сондықтан жинаумен қатар ашылады
+      - name: Симуляторды ашу
+        run: |
+          xcrun simctl list devices available | grep -A30 "iOS 26" | head -40
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];l=[x for k in sorted(d) if 'iOS-26' in k for x in d[k] if 'iPhone' in x['name']];print(([x['udid'] for x in l if x['name'] in ('iPhone 17','iPhone 16')] or [l[-1]['udid']])[-1])")
+          echo "ID=$ID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$ID"
       - run: flutter build ios --simulator --debug -t tools/${{ inputs.demo }}_demo.dart --dart-define=API_URL=http://127.0.0.1:8124
       - name: Сурет
         run: |
-          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS-26' in k for x in d[k] if 'iPhone' in x['name']][-1])")
-          # Симулятор кейде қатып қалады: әр қадамға уақыт шегі, app.log қатесін көрсетеді
+          # Симулятор кейде қатып қалады: әр қадамға уақыт шегі, журналы бәрібір сақталады
           t() { perl -e 'alarm shift; exec @ARGV' "$@"; }
-          xcrun simctl boot "$ID" || true; t 420 xcrun simctl bootstatus "$ID" || true
-          t 180 xcrun simctl install "$ID" build/ios/iphonesimulator/Runner.app || t 180 xcrun simctl install "$ID" build/ios/iphonesimulator/Runner.app
+          log() { echo "$(date +%H:%M:%S) $*" | tee -a shots.log; }
+          t 600 xcrun simctl bootstatus "$ID" > boot.log 2>&1 || true; log "ашылды: $(tail -1 boot.log)"
+          t 240 xcrun simctl install "$ID" build/ios/iphonesimulator/Runner.app || log "орнатылмады"
+          log "орнатылды"
           t 400 xcrun simctl launch --console-pty "$ID" kz.berikpos.berikDst > app.log 2>&1 &
           # Әр 5 секунд сайын бір сурет, demo «БІТТІ» дегенше
           for n in $(seq -w 1 60); do
-            sleep 4; t 30 xcrun simctl io "$ID" screenshot --type=jpeg "glass$n.jpg" >/dev/null 2>&1 || true
-            echo "СУРЕТ $(date +%H:%M:%S) $n" >> shots.log
+            sleep 4; if t 40 xcrun simctl io "$ID" screenshot --type=jpeg "glass$n.jpg" > /dev/null 2> shot.err; then log "сурет $n"; else log "сурет $n шықпады: $(tail -1 shot.err)"; fi
             if grep -q "БІТТІ" app.log; then break; fi
             if [ "${{ inputs.demo }}" = glass ] && [ "$n" -ge 25 ]; then break; fi
           done
-          cat shots.log >> app.log; zip -q shots.zip glass*.jpg
-          echo end >> app.log
-      - run: |
+          cat shots.log >> app.log; echo "$(uptime)" >> app.log
+      - if: always()
+        run: |
+          touch app.log; zip -q shots.zip app.log glass*.jpg || zip -q shots.zip app.log
           gh release delete ${{ inputs.demo }}-check --yes --cleanup-tag || true
           gh release create ${{ inputs.demo }}-check shots.zip app.log --prerelease --target "$GITHUB_SHA" --title "iOS 26 симуляторы: ${{ inputs.demo }}" --notes ""
         env:
