@@ -12,6 +12,9 @@ import '../widgets/fa.dart';
 
 const _stClr = {'on': kGreen, 'away': kAmber, 'out': kText2, 'miss': kRed, 'none': Color(0xFF8A908C)};
 
+/// Курьерге тапсырма берілмейді, оның программасында «Тапсырма» жоқ (user 2026-12-23)
+const _courier = 'Курьер';
+
 /// Команда: бүгін кім жұмыста, кім сыртта, және адамдарға тапсырма беру (админдегі Келу-кету мен Тапсырма)
 class TeamScreen extends StatefulWidget {
   const TeamScreen({super.key});
@@ -190,8 +193,10 @@ class _TeamScreenState extends State<TeamScreen> {
               dur((((o['to'] as num) > 0 ? o['to'] as num : _d!['now'] as num? ?? DateTime.now().millisecondsSinceEpoch ~/ 1000) - (o['from'] as num)) ~/ 60)),
         if (came > 0 && outs.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(tw('Бүгін орнынан шықпады', 'Сегодня не выходил', 'Has not gone out today', 'Bugun joyidan chiqmadi', 'Бүгүн ордунан чыккан жок'), style: const TextStyle(color: kMuted))),
         if (left > 0) row(Far.signOut, kText2, hm(left), tw('кетті', 'ушёл', 'left', 'ketdi', 'кетти')),
-        const SizedBox(height: 14),
-        FilledButton.icon(onPressed: () => Navigator.pop(ctx, true), icon: const Ico(Far.plus, size: 16), label: Text(tw('Тапсырма беру', 'Дать задачу', 'Give a task', 'Vazifa berish', 'Тапшырма берүү'))),
+        if (p['role'] != _courier) ...[
+          const SizedBox(height: 14),
+          FilledButton.icon(onPressed: () => Navigator.pop(ctx, true), icon: const Ico(Far.plus, size: 16), label: Text(tw('Тапсырма беру', 'Дать задачу', 'Give a task', 'Vazifa berish', 'Тапшырма берүү'))),
+        ],
       ]),
     );
     if (task == true) await _add('u:${p['id']}');
@@ -275,8 +280,8 @@ class _TaskFormState extends State<_TaskForm> {
 
   @override
   Widget build(BuildContext context) {
-    final groups = List<Map<String, dynamic>>.from(widget.d['groups'] as List);
-    final people = List<Map<String, dynamic>>.from(widget.d['people'] as List);
+    final groups = List<Map<String, dynamic>>.from(widget.d['groups'] as List).where((g) => g['name'] != _courier);
+    final people = List<Map<String, dynamic>>.from(widget.d['people'] as List).where((p) => p['role'] != _courier);
     return SheetBox(title: tw('Тапсырма беру', 'Дать задачу', 'Give a task', 'Vazifa berish', 'Тапшырма берүү'), children: [
       TextField(controller: _title, maxLength: 200, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: tw('Не істеу керек', 'Что сделать', 'What to do', 'Nima qilish kerak', 'Эмне кылуу керек'), counterText: '')),
       const SizedBox(height: 10),

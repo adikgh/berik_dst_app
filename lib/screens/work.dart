@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../main.dart' show kGreen;
 import '../native.dart';
 import '../shift.dart';
 import '../shift_actions.dart';
@@ -12,14 +13,16 @@ import '../widgets/fa.dart';
 
 /// «Жұмыс»: Бүгін (смена, «Кеттім») және Күндер
 class WorkScreen extends StatefulWidget {
-  const WorkScreen({super.key});
+  /// Бірден «Күндер» ашылсын
+  final bool days;
+  const WorkScreen({super.key, this.days = false});
 
   @override
   State<WorkScreen> createState() => _WorkScreenState();
 }
 
 class _WorkScreenState extends State<WorkScreen> {
-  int _tab = 0;
+  late int _tab = widget.days ? 1 : 0;
 
   @override
   void initState() {
@@ -148,7 +151,9 @@ Widget shiftFact(String k, String v) => Expanded(
 
 /// Ашық смена: неше сағат жұмыста, келген уақыты және «Кеттім»
 class ShiftCard extends StatefulWidget {
-  const ShiftCard({super.key});
+  /// «Аккаунт» ішіндегі түрі: ықшам жасыл блок, толық бетке өтетін сілтемесі бар
+  final VoidCallback? onMore;
+  const ShiftCard({super.key, this.onMore});
 
   @override
   State<ShiftCard> createState() => _ShiftCardState();
@@ -182,6 +187,31 @@ class _ShiftCardState extends State<ShiftCard> with ShiftActions {
     final s = Shift.i;
     final sh = s.shift;
     if (sh == null) return const SizedBox.shrink();
+    final came = hm((sh['in'] as num).toInt());
+    if (widget.onMore != null) {
+      return WorkBox(
+        on: true,
+        onMore: widget.onMore!,
+        children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(dur(s.min), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, height: 1.15, letterSpacing: -.6, color: kGreenInk)),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text(tw('Келдім', 'Пришёл', 'Arrived', 'Keldim', 'Келдим'), style: const TextStyle(fontSize: 13, color: kText2)),
+              Text(came, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            ]),
+          ]),
+          const SizedBox(height: 14),
+          ..._actions(),
+        ],
+      );
+    }
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
@@ -194,33 +224,107 @@ class _ShiftCardState extends State<ShiftCard> with ShiftActions {
             child: Text(dur(s.min), style: const TextStyle(fontSize: 48, fontWeight: FontWeight.w600, height: 1.1, letterSpacing: -1, color: kGreenInk)),
           ),
           const SizedBox(height: 16),
-          Row(children: [shiftFact(tw('Келдім', 'Пришёл', 'Arrived', 'Keldim', 'Келдим'), hm((sh['in'] as num).toInt()))]),
+          Row(children: [shiftFact(tw('Келдім', 'Пришёл', 'Arrived', 'Keldim', 'Келдим'), came)]),
           const SizedBox(height: 20),
-          if (Native.supported)
-            SwipeButton(text: tw('Кеттім', 'Ушёл', 'I’m leaving', 'Ketdim', 'Кеттим'), icon: Far.signOut, color: kInk, step: step, onDone: _out)
-          else
-            Text(tw('Бетпен белгілеу әзірге тек iPhone-да бар', 'Отметка по лицу пока только на iPhone', 'Face check-in works only on iPhone for now', 'Yuz bilan belgilash hozircha faqat iPhone’da bor', 'Бет менен белгилөө азырынча iPhone’до гана бар'), style: const TextStyle(color: kAmber, fontWeight: FontWeight.w600)),
-          if (s.d!['face'] == 'wait') ...[
-            const SizedBox(height: 8),
-            Row(children: [
-              Expanded(child: Text(tw('Бетіңізді Бастық әлі растаған жоқ', 'Лицо ещё не подтверждено руководителем', 'The boss has not confirmed your face yet', 'Yuzingizni rahbar hali tasdiqlamagan', 'Бетиңизди жетекчи али ырастай элек'), style: const TextStyle(color: kAmber))),
-              TextButton(onPressed: step == null ? enroll : null, child: Text(tw('Қайта түсу', 'Переснять', 'Retake', 'Qayta olish', 'Кайра тартуу'))),
-            ]),
-          ],
-          if (Native.supported && s.watch && (!s.always || !s.precise)) ...[
-            const SizedBox(height: 8),
-            Row(children: [
-              Expanded(
-                  child: Text(
-                      s.queue
-                          ? tw('Локация толық қосылмаған, қайтқанда кезекке өзіңіз батырмамен тұрасыз', 'Геолокация включена не полностью, в очередь вставайте кнопкой', 'Location is not fully on, join the queue with the button when you are back', 'Joylashuv to‘liq yoqilmagan, qaytganda navbatga tugma bilan turasiz', 'Локация толук күйгүзүлгөн эмес, кайтканда кезекке баскыч менен турасыз')
-                          : tw('Локация толық қосылмаған, Бастыққа «локациясы өшік» деп көрінеді', 'Геолокация включена не полностью, руководитель это видит', 'Location is not fully on, the boss sees this', 'Joylashuv to‘liq yoqilmagan, rahbar buni ko‘radi', 'Локация толук күйгүзүлгөн эмес, жетекчи муну көрөт'),
-                      style: const TextStyle(color: kRed))),
-              TextButton(onPressed: permit, child: Text(tw('Қосу', 'Включить', 'Turn on', 'Yoqish', 'Күйгүзүү'))),
-            ]),
-          ],
+          ..._actions(),
         ]),
       ),
     );
   }
+
+  /// «Кеттім» және бет пен локация туралы ескерту
+  List<Widget> _actions() {
+    final s = Shift.i;
+    return [
+      if (Native.supported)
+        SwipeButton(text: tw('Кеттім', 'Ушёл', 'I’m leaving', 'Ketdim', 'Кеттим'), icon: Far.signOut, color: kInk, step: step, onDone: _out)
+      else
+        Text(tw('Бетпен белгілеу әзірге тек iPhone-да бар', 'Отметка по лицу пока только на iPhone', 'Face check-in works only on iPhone for now', 'Yuz bilan belgilash hozircha faqat iPhone’da bor', 'Бет менен белгилөө азырынча iPhone’до гана бар'), style: const TextStyle(color: kAmber, fontWeight: FontWeight.w600)),
+      if (s.d!['face'] == 'wait') ...[
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(child: Text(tw('Бетіңізді Бастық әлі растаған жоқ', 'Лицо ещё не подтверждено руководителем', 'The boss has not confirmed your face yet', 'Yuzingizni rahbar hali tasdiqlamagan', 'Бетиңизди жетекчи али ырастай элек'), style: const TextStyle(color: kAmber))),
+          TextButton(onPressed: step == null ? enroll : null, child: Text(tw('Қайта түсу', 'Переснять', 'Retake', 'Qayta olish', 'Кайра тартуу'))),
+        ]),
+      ],
+      if (Native.supported && s.watch && (!s.always || !s.precise)) ...[
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(
+              child: Text(
+                  s.queue
+                      ? tw('Локация толық қосылмаған, қайтқанда кезекке өзіңіз батырмамен тұрасыз', 'Геолокация включена не полностью, в очередь вставайте кнопкой', 'Location is not fully on, join the queue with the button when you are back', 'Joylashuv to‘liq yoqilmagan, qaytganda navbatga tugma bilan turasiz', 'Локация толук күйгүзүлгөн эмес, кайтканда кезекке баскыч менен турасыз')
+                      : tw('Локация толық қосылмаған, Бастыққа «локациясы өшік» деп көрінеді', 'Геолокация включена не полностью, руководитель это видит', 'Location is not fully on, the boss sees this', 'Joylashuv to‘liq yoqilmagan, rahbar buni ko‘radi', 'Локация толук күйгүзүлгөн эмес, жетекчи муну көрөт'),
+                  style: const TextStyle(color: kRed))),
+          TextButton(onPressed: permit, child: Text(tw('Қосу', 'Включить', 'Turn on', 'Yoqish', 'Күйгүзүү'))),
+        ]),
+      ],
+    ];
+  }
+}
+
+/// «Аккаунт» бетінің басында ашық тұратын «Жұмыс» блогы (user 2026-12-23: батырма емес, бірден блок болсын)
+class WorkBlock extends StatelessWidget {
+  final VoidCallback onMore;
+
+  /// Бастау бетіне өту
+  final VoidCallback onStart;
+  const WorkBlock({super.key, required this.onMore, required this.onStart});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Shift.i,
+        builder: (_, __) => Shift.i.on
+            ? ShiftCard(onMore: onMore)
+            : WorkBox(on: false, onMore: onMore, children: [
+                if (Shift.i.d == null)
+                  Text(errText(Shift.i.err ?? 'network'), style: const TextStyle(color: kText2))
+                else
+                  FilledButton(
+                    style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
+                    onPressed: onStart,
+                    child: Text(tw('Жұмысты бастау', 'Начать работу', 'Start work', 'Ishni boshlash', 'Ишти баштоо'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  ),
+              ]),
+      );
+}
+
+/// Блоктың сырты: күйі сол жақта, толық бетке өту оң жақта
+class WorkBox extends StatelessWidget {
+  final bool on;
+  final VoidCallback onMore;
+  final List<Widget> children;
+  const WorkBox({super.key, required this.on, required this.onMore, required this.children});
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: on ? kGreenBg : kPill,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Semantics(
+              button: true,
+              child: InkWell(
+                onTap: onMore,
+                child: SizedBox(
+                  height: 44,
+                  child: Row(children: [
+                    Container(width: 9, height: 9, decoration: BoxDecoration(shape: BoxShape.circle, color: on ? kGreen : const Color(0xFFA9B0AB))),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(on ? tw('Жұмыста', 'На работе', 'At work', 'Ishda', 'Жумушта') : tw('Смена басталмаған', 'Смена не начата', 'Shift not started', 'Smena boshlanmagan', 'Смена баштала элек'),
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                    ),
+                    Text(tw('Күндер', 'Дни', 'Days', 'Kunlar', 'Күндөр'), style: const TextStyle(fontSize: 14, color: kText2)),
+                    const SizedBox(width: 6),
+                    const Ico(Far.chevronRight, size: 12, color: kText2),
+                  ]),
+                ),
+              ),
+            ),
+            ...children,
+          ]),
+        ),
+      );
 }
