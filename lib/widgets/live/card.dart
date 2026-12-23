@@ -17,6 +17,10 @@ class LiveCtl {
   _LiveCardState? _s;
   void poke() => _s?._view?.js('A.poke()');
 
+  /// Терезе ашылғанда астындағы бет WebView-ін жабады. Әйтпесе iOS-та терезенің ортасы аппақ болады: Flutter астындағы
+  /// екі native көріністің (осы карточка мен шыны мәзір) арасын бір қабатқа біріктіреді де, терезенің ақ түсі өз мазмұнын жауып қалады
+  void sleep(bool v) => _s?._sleep(v);
+
   Future<Map<String, dynamic>?> _ask(String key, String code) async {
     final s = _s;
     if (s == null || !await s._ready.future.timeout(const Duration(seconds: 12), onTimeout: () => false) || s._view == null) return null;
@@ -65,7 +69,7 @@ class _LiveCardState extends State<LiveCard> {
   static final _films = <String, Future<String>>{};
 
   LiveView? _view;
-  bool _opening = false, _on = false, _shown = false;
+  bool _opening = false, _on = false, _shown = false, _asleep = false;
   Completer<bool> _ready = Completer();
   final _wait = <String, Completer<Map<String, dynamic>?>>{};
 
@@ -114,6 +118,24 @@ class _LiveCardState extends State<LiveCard> {
     _sync();
   }
 
+  void _sleep(bool v) {
+    _asleep = v;
+    if (!v) return _sync();
+    if (_view == null) return;
+    final old = _view!;
+    for (final c in _wait.values) {
+      c.complete(null);
+    }
+    _wait.clear();
+    if (!_ready.isCompleted) _ready.complete(false);
+    setState(() {
+      _view = null;
+      _shown = false;
+      _ready = Completer();
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+  }
+
   Future<void> _set() async {
     final v = _view;
     if (v == null) return;
@@ -123,7 +145,7 @@ class _LiveCardState extends State<LiveCard> {
 
   void _sync() {
     if (_view != null) return _view!.js('window.A&&A.go($_on)');
-    if (_on && !_opening && LiveCard.alive(widget.ava)) unawaited(_open());
+    if (_on && !_opening && !_asleep && LiveCard.alive(widget.ava)) unawaited(_open());
   }
 
   Future<void> _open() async {
@@ -131,7 +153,10 @@ class _LiveCardState extends State<LiveCard> {
     try {
       final page = await (_html ??= _page());
       final s = await _json();
-      if (!mounted) return;
+      if (!mounted || _asleep) {
+        _opening = false;
+        return;
+      }
       setState(() => _view = LiveView.open('$page<script>A.boot($s)</script></body></html>', _msg));
     } catch (_) {
       _html = null; // қозғалмайтын сурет қала береді

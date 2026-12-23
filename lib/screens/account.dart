@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../look.dart';
 import '../api.dart';
@@ -41,7 +44,14 @@ class AccountScreen extends StatefulWidget {
 
 class _AccountScreenState extends State<AccountScreen> {
   final _live = LiveCtl();
+  final _sc = ScrollController();
   static const _looks = ['auto', 'light', 'dark'];
+
+  @override
+  void dispose() {
+    _sc.dispose();
+    super.dispose();
+  }
 
   Future<void> _password() async {
     final ok = await showSheet<bool>(context, (_) => const _PasswordSheet());
@@ -62,10 +72,11 @@ class _AccountScreenState extends State<AccountScreen> {
         _row(Fal.motorcycle, tw('Курьерлер', 'Курьеры', 'Couriers', 'Kuryerlar', 'Курьерлер'), () => _open(const CouriersScreen())),
       ],
     ];
-    return Scaffold(
-      appBar: AppBar(title: Text(tw('Аккаунт', 'Аккаунт', 'Account', 'Akkaunt', 'Аккаунт'))),
-      body: ListView(padding: EdgeInsets.fromLTRB(16, 12, 16, 24 + MediaQuery.paddingOf(context).bottom), children: [
-        u['ava'] is Map ? _me(u, name, cmp) : _box(_old(u, name, cmp)),
+    final full = u['ava'] is Map, pad = MediaQuery.paddingOf(context);
+    final list = ListView(controller: _sc, padding: EdgeInsets.only(bottom: 24 + pad.bottom), children: [
+      if (full) _me(u, name, cmp),
+      Padding(padding: EdgeInsets.fromLTRB(16, full ? 0 : 12, 16, 0), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (!full) _box(_old(u, name, cmp)),
         if (widget.att) Padding(padding: const EdgeInsets.only(bottom: 14), child: WorkBlock(onMore: () => _open(const WorkScreen(days: true)), onStart: widget.onStart)),
         if (own.isNotEmpty) _list(own),
         _list([
@@ -103,9 +114,31 @@ class _AccountScreenState extends State<AccountScreen> {
             ),
           ),
         ),
-      ]),
+      ])),
+    ]);
+    if (!full) return Scaffold(appBar: AppBar(title: Text(tw('Аккаунт', 'Аккаунт', 'Account', 'Akkaunt', 'Аккаунт'))), body: list);
+    // Фон экранның жоғарғы шетінен басталады (вебтегідей). Төмен сырғытқанда сағат астына беттің өз түсі баяу шығады
+    return Scaffold(
+      body: AnimatedBuilder(
+        animation: _sc,
+        child: list,
+        builder: (_, w) {
+          final k = !_sc.hasClients ? 0.0 : ((_sc.offset - 90) / 60).clamp(0.0, 1.0);
+          final light = Look.i.dark || k < .5 && _night.contains((u['ava'] as Map)['bg']);
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: light ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+            child: Stack(children: [
+              w!,
+              if (k > 0) Positioned(left: 0, right: 0, top: 0, height: pad.top, child: IgnorePointer(child: ColoredBox(color: kBg.withValues(alpha: k * .94)))),
+            ]),
+          );
+        },
+      ),
     );
   }
+
+  /// Аспаны қараңғы фондар: сағат пен батарея ақ болады
+  static const _night = {'city', 'yurt', 'cmoon', 'snow', 'space', 'earth', 'lamp'};
 
   /// Сервер аватар мен фонды әлі білмесе, бұрынғы түрі
   Widget _old(Map<String, dynamic> u, String name, String cmp) => Row(children: [
@@ -121,7 +154,7 @@ class _AccountScreenState extends State<AccountScreen> {
         ),
       ]);
 
-  /// Тірі аватар, артында қозғалатын фон, астында жазуы бар батырма (user 2026-12-23: вебтегідей)
+  /// Тірі аватар, артында экранның шетінен шетіне қозғалатын фон, астында жазуы бар батырма (user 2026-12-23: вебтегідей)
   Widget _me(Map<String, dynamic> u, String name, String cmp) {
     final ava = Map<String, dynamic>.from(u['ava'] as Map);
     final head = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -131,45 +164,23 @@ class _AccountScreenState extends State<AccountScreen> {
       Text(phoneFmt('${u['phone']}'), style: TextStyle(fontSize: 14, color: kText2)),
     ]);
     Future<void> edit() async {
+      _live.sleep(true);
       final r = await showSheet<Object?>(context, (_) => AvatarSheet(ava: ava, name: name, head: head), grab: false);
-      if (r is! Map || !mounted) return;
+      // Терезе жабылып болған соң ғана оянады
+      unawaited(Future<void>.delayed(const Duration(milliseconds: 400), () => mounted ? _live.sleep(false) : null));
+      if (!mounted) return;
+      if (r is! Map) return;
       setState(() {
         u['ava'] = r;
         u['img'] = r['img'];
       });
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          GestureDetector(onTap: _live.poke, child: LiveCard(ava: ava, name: name, height: '${ava['bg']}'.isEmpty ? 140 : 236, ctl: _live, child: head)),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            child: Material(
-              color: kPill,
-              borderRadius: BorderRadius.circular(12),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: edit,
-                child: SizedBox(
-                  height: 48,
-                  child: Row(children: [
-                    const SizedBox(width: 14),
-                    Ico(Far.smile, size: 17, color: kGreenT),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text(tw('Аватар мен фон', 'Аватар и фон', 'Avatar and cover', 'Avatar va fon', 'Аватар жана фон'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
-                    Ico(Far.chevronRight, size: 13, color: kFaint),
-                    const SizedBox(width: 14),
-                  ]),
-                ),
-              ),
-            ),
-          ),
-        ]),
-      ),
-    );
+    final top = MediaQuery.paddingOf(context).top;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      GestureDetector(onTap: _live.poke, child: LiveCard(ava: ava, name: name, height: top + ('${ava['bg']}'.isEmpty ? 132 : 210), ctl: _live, child: head)),
+      Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 0), child: _list([_row(Far.smile, tw('Аватар мен фон', 'Аватар и фон', 'Avatar and cover', 'Avatar va fon', 'Аватар жана фон'), edit)])),
+    ]);
   }
 
   Widget _box(Widget w) => Padding(padding: const EdgeInsets.only(bottom: 14), child: Card(child: Padding(padding: const EdgeInsets.all(16), child: w)));
