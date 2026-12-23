@@ -45,8 +45,9 @@ until_seen "оқиға exit" 420 && log "«шықты» жазылды"
 fix 42.3417 69.5901; log "қайтты"
 until_seen "оқиға enter" 200 && log "«кірді» жазылды"
 # Локация өшіріліп, қосылады
-adb shell cmd location set-location-enabled false; until_seen "geo_off" 60 && log "«локация өшті» жазылды"
-adb shell cmd location set-location-enabled true; until_seen "geo_on" 60 && log "«локация қосылды» жазылды"
+geo() { if [ "$(adb shell getprop ro.build.version.sdk)" -ge 30 ]; then adb shell cmd location set-location-enabled "$1"; else adb shell settings put secure location_mode "$2"; fi; }
+geo false 0; until_seen "geo_off" 60 && log "«локация өшті» жазылды"
+geo true 3; until_seen "geo_on" 60 && log "«локация қосылды» жазылды"
 adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard
 adb shell am start -n $P/.MainActivity > /dev/null; sleep 3
 adb shell touch $F/go

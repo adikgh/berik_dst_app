@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: android-check-${{ github.sha }}
+  group: android-check-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

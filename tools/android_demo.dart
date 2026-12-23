@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:berik_dst/screens/home.dart';
 import 'package:berik_dst/api.dart';
 import 'package:berik_dst/look.dart';
 import 'package:berik_dst/main.dart' as app;
@@ -202,11 +203,11 @@ Future<void> main() async {
   _in = 0;
   Shift.i.stop();
   await Native.clear();
-  app.navKey.currentState!.pushAndRemoveUntil(MaterialPageRoute<void>(builder: (_) => const SizedBox()), (_) => false);
-  runApp(app.DstApp(key: UniqueKey()));
+  app.navKey.currentState!.pushAndRemoveUntil(MaterialPageRoute<void>(builder: (_) => HomeScreen(key: UniqueKey())), (_) => false);
   await _w(8);
   _log('Директор: Статистика');
   await _w(5);
+  await _until('директор мәзірі', () => _bar().onPlus != null, 20);
   _bar().onPlus!();
   await _w(3);
   _log('Директор: «+»');
