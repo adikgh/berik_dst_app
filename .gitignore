@@ -46,6 +46,3 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
-
-# Font Awesome Pro (ақылы қаріп): tools/fonts.sh өзі жүктейді
-/assets/fa/

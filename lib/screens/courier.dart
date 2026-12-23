@@ -156,7 +156,7 @@ class _MyListState extends State<_MyList> {
         ? null
         : take.isNotEmpty
             ? _big(Far.checkDouble, tw('Барлығын қабылдау', 'Принять все', 'Accept all', 'Hammasini qabul qilish', 'Баарын кабыл алуу'), take.length, () => _post('my_take', {'ids': take}))
-            : (route.length > 1 ? _big(Far.route, tw('Маршрут құру', 'Построить маршрут', 'Build route', 'Marshrut tuzish', 'Маршрут түзүү'), route.length, () => _route(route)) : null);
+            : (route.length > 1 ? _big(Far.mapMarkedAlt, tw('Маршрут құру', 'Построить маршрут', 'Build route', 'Marshrut tuzish', 'Маршрут түзүү'), route.length, () => _route(route)) : null);
     return Stack(children: [
       RefreshIndicator(
         onRefresh: _load,

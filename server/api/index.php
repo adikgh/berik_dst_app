@@ -243,7 +243,7 @@ if (in_array($a, ['att', 'att_face', 'att_in', 'att_out', 'att_ev', 'att_brk', '
 if ($a == 'pay') { include __DIR__.'/pay.php'; exit; } // Жалақы: әр адам тек өзінікін көреді
 if (in_array($a, ['duty', 'duty_set', 'report', 'report_save'], true)) { include __DIR__.'/admin.php'; exit; } // Админ: смена қою, отчет қабылдау
 if (isset(API_NEED[$a])) { if (!has_sec(...API_NEED[$a])) fail('no_access', 403); }
-elseif (!in_array($a, ['me', 'password', 'avatar'], true)) fail('action', 404);
+elseif (!in_array($a, ['me', 'password', 'avatar', 'name', 'web'], true)) fail('action', 404);
 include __DIR__.'/roles.php';
 
 switch ($a) {
@@ -252,23 +252,41 @@ switch ($a) {
 	case 'me':
 		require_once __DIR__.'/../team/lib.php';
 		require_once __DIR__.'/../acc/ava_lib.php';
+		require_once __DIR__.'/../config/app_web.php';
 		$user = ava::gift($user);
 		$pn = array_filter(array_map('pos_name', $api_roles));
 		$types = []; // бос = Раздача бөлімі жоқ
 		$tq = db::query("select nms from retail_orders_type order by number asc");
 		while ($t = mysqli_fetch_assoc($tq)) if (has_sec('dist') && in_array($t['nms'], ['delivery', 'yourself', 'service', 'coffee']) && !empty($company_d[$t['nms']])) $types[] = $t['nms'];
 		out(['ok' => true,
-			'user' => ['id' => $user_id, 'name' => trim($user['name'].' '.$user['surname']), 'phone' => (string)$user['phone'], 'img' => $user['img'] ? '/assets/uploads/users/'.$user['img'] : '', 'position' => implode(', ', $pn), 'ava' => ava::get($user)],
+			'user' => ['id' => $user_id, 'name' => trim($user['name'].' '.$user['surname']), 'first' => (string)$user['name'], 'last' => (string)$user['surname'], 'phone' => (string)$user['phone'], 'img' => $user['img'] ? '/assets/uploads/users/'.$user['img'] : '', 'position' => implode(', ', $pn), 'ava' => ava::get($user)],
 			'sections' => $api_secs,
 			'att' => !api_boss(),
 			'pay' => !api_boss(), // «Жалақы» беті (1.3.2-ден бастап; ескі программа sections-тан бейтаныс бөлімді күтпейді)
 			'admin' => api_admin(), // Админ мәзірі: Раздача, Смена, Отчет; қалғаны «Аккаунт» ішінде (1.3.7-ден бастап)
 			'queue' => $api_queue && has_sec('courier'), // курьер кезегі қосулы ма
+			'web' => api_boss() ? app_web_menu($company, $branch ?: 1) : null, // Директор: вебтегі мәзір (1.4.0-ден бастап)
 			'company' => ['id' => $company, 'name' => (string)@$company_d['name'], 'city' => trim((string)@$company_d['city']) ?: 'shymkent'],
 			'types' => $types,
 			'whatsapp' => (string)@$site['whatsapp'],
 			'lang' => t::lang(),
 		]);
+
+	// Вебтегі бөлімді программа ішінде ашатын сілтеме (60 секунд жарамды): key = config/app_web.php тізіміндегі кілт, look = light | dark
+	case 'web':
+		if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail('method', 405);
+		require_once __DIR__.'/../config/app_web.php';
+		if (!api_boss()) fail('no_access', 403);
+		if (!isset(APP_WEB[in_s('key')])) fail('not_found', 404);
+		out(['ok' => true, 'url' => app_web_url($user_id, $company, in_s('key'), in_s('look'), t::lang())]);
+
+	// Аты, тегі (acc/get.php?profile сияқты)
+	case 'name':
+		if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail('method', 405);
+		$name = mb_substr(trim(strip_tags(in_s('name'))), 0, 50); $surname = mb_substr(trim(strip_tags(in_s('surname'))), 0, 50);
+		if ($name === '') fail('name');
+		db::query("UPDATE `user` SET `name` = '".esc($name)."', `surname` = '".esc($surname)."', `upd_dt` = '$datetime' WHERE id = '$user_id'");
+		out(['ok' => true, 'name' => trim($name.' '.$surname)]);
 
 	// Аватар мен фон (1.3.6): multipart, өрістері вебтегі acc/get.php?ava сияқты
 	case 'avatar':

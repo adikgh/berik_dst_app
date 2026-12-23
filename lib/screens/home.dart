@@ -8,6 +8,8 @@ import '../t.dart';
 import '../widgets/fa.dart';
 import '../widgets/bye.dart';
 import '../widgets/glass_bar.dart';
+import '../widgets/live/card.dart';
+import '../widgets/menu_pop.dart';
 import '../widgets/ui.dart';
 import 'account.dart';
 import 'all_orders.dart';
@@ -21,6 +23,7 @@ import 'start.dart';
 import 'stat.dart';
 import 'tasks.dart';
 import 'team.dart';
+import 'web_page.dart';
 
 /// Раздача ішіндегі тапсырыс түрлері
 class Section {
@@ -65,6 +68,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Object? _err;
   int _idx = 0;
   final _mini = ValueNotifier(false);
+
+  /// Мәзір үстіндегі ашық терезе: an (Аналитика), rep (Отчет), add («+»). Тек директорда
+  String? _pop;
+  final _live = LiveCtl();
 
   @override
   void initState() {
@@ -160,25 +167,59 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     };
   }
 
-  /// Мәзірде 5 батырма, соңғысы «Аккаунт» (user 2026-12-23). Алдымен адамның өз бөлімдері, бос орынға Жалақы, Тапсырма шығады,
-  /// сыймағаны «Аккаунт» ішінде тұрады. «Жұмыс» батырма емес, «Аккаунт» басында ашық блок (WorkBlock)
-  int get _slots => _admin ? _main.length : 4;
+  /// Мәзірде тек адамның негізгі жұмысы, соңғысы «Аккаунт». Жалақы, Тапсырма, қалған бөлімдер «Аккаунт» ішінде (user 2026-12-23).
+  /// Директор: вебтегідей Аналитика, Тапсырыс, «+», Отчет, Аккаунт
+  List<String> get _tabs {
+    if (_web != null) return [for (final s in const ['stat', 'orders']) if (_secs.contains(s)) s];
+    if (_admin) return [if (_secs.contains('dist')) 'dist', 'duty', 'report'];
+    return _split(_secs.where((s) => s != 'tasks').toList()).take(4).toList();
+  }
 
-  /// Админ (user 2026-12-23): мәзірінде тек негізгі жұмысы, бірінші болып Раздача ашылады. Тапсырыстар, Кухня, Команда «Аккаунт» ішінде
-  bool get _admin => _me?['admin'] == true;
-  List<String> get _main => [if (_secs.contains('dist')) 'dist', 'duty', 'report'];
-
-  /// Курьерге тапсырма берілмейді (user 2026-12-23)
-  bool get _courierOnly => _secs.where((s) => s != 'tasks').join() == 'courier';
-  List<String> get _keys => [
-        if (_admin) ..._main,
-        if (_admin) ..._secs.where((s) => s != 'tasks' && s != 'dist') else ..._split(_secs.where((s) => s != 'tasks').toList()),
+  List<String> get _more => [
+        for (final s in _web != null || _admin ? _secs : _split(_secs.where((s) => s != 'tasks').toList()))
+          if (s != 'tasks' && !_tabs.contains(s)) s,
         if (_me?['pay'] == true) 'pay',
         if (_secs.contains('tasks') && !_courierOnly) 'tasks',
       ];
 
+  /// Директордың вебтегі мәзірі (1.4.0). Ескі сервер жібермейді, онда бұрынғыдай бөлімдер шығады
+  Map<String, dynamic>? get _web => _me?['web'] is Map && _secs.contains('stat') && _secs.contains('orders') ? Map<String, dynamic>.from(_me!['web'] as Map) : null;
+
+  /// Админ (user 2026-12-23): бірінші болып Раздача ашылады, қасында Смена мен Отчет
+  bool get _admin => _me?['admin'] == true;
+
+  /// Курьерге тапсырма берілмейді (user 2026-12-23)
+  bool get _courierOnly => _secs.where((s) => s != 'tasks').join() == 'courier';
+
   void _onPoll() {
     if (mounted) setState(() {});
+  }
+
+  /// Терезе ашық кезде аватар карточкасының WebView-і ұйықтайды (card.dart LiveCtl.sleep)
+  void _setPop(String? v) {
+    if (_pop == v) v = null;
+    _mini.value = false;
+    _live.sleep(v != null);
+    setState(() => _pop = v);
+  }
+
+  Pop? _popOf(Map<String, dynamic> w) => switch (_pop) {
+        'an' => Pop(tw('Аналитика', 'Аналитика', 'Analytics', 'Analitika', 'Аналитика'), [WebItem('stat', tw('Статистика', 'Статистика', 'Statistics', 'Statistika', 'Статистика'), Fal.chartLine), null, ...WebItem.list(w['an'])], on: _idx == 0 ? 'stat' : ''),
+        'rep' => Pop(tw('Отчет', 'Отчёт', 'Report', 'Hisobot', 'Отчет'), WebItem.list(w['rep'])),
+        'add' => Pop('', WebItem.list(w['add']), add: true),
+        _ => null,
+      };
+
+  Future<void> _openWeb(WebItem x) async {
+    final add = _pop == 'add';
+    if (_pop != null) _setPop(null);
+    if (x.key == 'stat') return setState(() => _idx = 0);
+    await WebScreen.open(context, x.key, x.title, add: add);
+    // Санауыштар (Закуп, Себес) сол бетте өзгерген болуы мүмкін
+    try {
+      final d = await Api.i.get('me');
+      if (mounted) setState(() => _me = d);
+    } catch (_) {}
   }
 
   Future<void> _load() async {
@@ -229,13 +270,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (w.d == null && w.err == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
       if (w.d != null && !w.on && w.skipAt == null) return StartScreen(key: ValueKey('start-${Api.i.lang}'), me: _me!);
     }
-    final all = [for (final s in _keys) _sec(s)];
-    final tabs = all.take(_slots).toList();
-    final more = all.skip(_slots).toList();
+    final web = _web;
+    final tabs = [for (final s in _tabs) _sec(s)], more = [for (final s in _more) _sec(s)];
     if (_idx > tabs.length) _idx = 0;
     final account = AccountScreen(
       me: _me!,
+      live: _live,
       more: more,
+      dish: WebItem.list(web?['dish']).whereType<WebItem>().toList(),
+      set: WebItem.list(web?['set']).whereType<WebItem>().toList(),
+      onWeb: _openWeb,
       dist: _types.isNotEmpty && _secs.contains('dist'),
       att: _att,
       onLang: _load,
@@ -244,22 +288,41 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         Shift.i.skip(false);
       },
     );
-    return Scaffold(
-      extendBody: true,
-      body: NotificationListener<ScrollNotification>(
-        onNotification: _onScroll,
-        child: IndexedStack(index: _idx, children: [for (final (i, w) in [for (final t in tabs) t.$2(), account].indexed) TickerMode(enabled: i == _idx, child: w)]),
-      ),
-      bottomNavigationBar: ValueListenableBuilder<bool>(
-        valueListenable: _mini,
-        builder: (_, mini, __) => GlassBar(
-          items: [for (final t in tabs) t.$1, BarItem(tw('Аккаунт', 'Аккаунт', 'Account', 'Akkaunt', 'Аккаунт'), Fal.user, _admin ? Shift.i.tasksLeft : more.fold(0, (a, s) => a + s.$1.badge))],
-          index: _idx,
-          mini: mini,
-          onTap: (i) {
-            _mini.value = false;
-            setState(() => _idx = i);
-          },
+    final left = web == null && !_admin ? more.fold(0, (a, s) => a + s.$1.badge) : (_att ? Shift.i.tasksLeft : 0);
+    final items = [
+      for (final t in tabs) t.$1,
+      if (web != null) BarItem(tw('Отчет', 'Отчёт', 'Report', 'Hisobot', 'Отчет'), Far.poll),
+      BarItem(tw('Аккаунт', 'Аккаунт', 'Account', 'Akkaunt', 'Аккаунт'), Fal.user, left),
+    ];
+    return PopScope(
+      canPop: _pop == null,
+      onPopInvokedWithResult: (done, _) => done || _pop == null ? null : _setPop(null),
+      child: Scaffold(
+        extendBody: true,
+        body: Stack(fit: StackFit.expand, children: [
+          NotificationListener<ScrollNotification>(
+            onNotification: _onScroll,
+            child: IndexedStack(index: _idx, children: [for (final (i, w) in [for (final t in tabs) t.$2(), account].indexed) TickerMode(enabled: i == _idx, child: w)]),
+          ),
+          if (web != null) PopLayer(pop: _popOf(web), onTap: _openWeb, onClose: () => _setPop(null)),
+        ]),
+        bottomNavigationBar: ValueListenableBuilder<bool>(
+          valueListenable: _mini,
+          builder: (_, mini, __) => GlassBar(
+            items: items,
+            // Отчет өз беті жоқ, тек терезе: ашық тұрғанда ғана белгіленеді
+            index: switch (_pop) { 'an' => 0, 'rep' => 2, _ => web != null && _idx == tabs.length ? items.length - 1 : _idx },
+            mini: mini,
+            onPlus: web == null ? null : () => _setPop('add'),
+            plusOpen: _pop == 'add',
+            onTap: (i) {
+              if (web != null && i == 0) return _setPop('an');
+              if (web != null && i == tabs.length) return _setPop('rep');
+              _mini.value = false;
+              if (_pop != null) _setPop(null);
+              setState(() => _idx = i > tabs.length ? tabs.length : i);
+            },
+          ),
         ),
       ),
     );

@@ -18,7 +18,7 @@ class _Demo extends StatefulWidget {
 
 class _DemoState extends State<_Demo> {
   int _i = 0;
-  bool _mini = false;
+  bool _mini = false, _open = false;
 
   @override
   void initState() {
@@ -52,13 +52,14 @@ class _DemoState extends State<_Demo> {
           index: _i,
           mini: _mini,
           onTap: (i) => setState(() => _i = i),
+          onPlus: _i == 2 ? () => setState(() => _open = !_open) : null,
+          plusOpen: _open,
           items: _i == 2
               ? const [
-                  BarItem('Statistika', Fal.chartPie),
-                  BarItem('Jamoa', Fal.users),
+                  BarItem('Analitika', Fal.chartPie),
                   BarItem('Buyurtma', Fal.receipt, 12),
-                  BarItem('Yetkazish', Fal.motorcycle),
-                  BarItem('Yana', Fal.bars),
+                  BarItem('Hisobot', Far.poll),
+                  BarItem('Hisob', Far.user),
                 ]
               : const [
                   BarItem('Жеткізу', Fal.motorcycle, 8),
