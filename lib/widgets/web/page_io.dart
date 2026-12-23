@@ -25,7 +25,8 @@ WebPage open(
 class _Io implements WebPage {
   final _c = WebViewController();
   final String _host;
-  bool _off = false;
+  bool _off = false, _seen = false;
+  Timer? _look;
 
   _Io(String url, Color bg, VoidCallback onReady, VoidCallback onFail, ValueChanged<String> onMsg, Future<bool> Function(String, bool) onAsk) : _host = Uri.parse(url).host {
     unawaited(_start(url, bg, onReady, onFail, onMsg, onAsk));
@@ -47,7 +48,8 @@ class _Io implements WebPage {
           unawaited(launchUrl(u, mode: LaunchMode.externalApplication).catchError((_) => false));
           return NavigationDecision.prevent;
         },
-        onPageFinished: (_) => _off ? null : onReady(),
+        onPageStarted: (_) => _watch(onReady),
+        onPageFinished: (_) => _show(onReady),
         onWebResourceError: (e) {
           if (_off) return;
           if (e.errorType == WebResourceErrorType.webContentProcessTerminated) return unawaited(_c.reload());
@@ -60,6 +62,26 @@ class _Io implements WebPage {
     } catch (_) {
       if (!_off) onFail();
     }
+  }
+
+  /// onPageFinished соңғы суретке (сыртқы картаға, қаріпке) дейін күтеді, ал бет одан көп бұрын дайын болады:
+  /// мазмұны шыққан бойда көрсетеміз
+  void _watch(VoidCallback onReady) {
+    _look?.cancel();
+    if (_seen || _off) return;
+    _look = Timer.periodic(const Duration(milliseconds: 300), (_) async {
+      try {
+        final s = await _c.runJavaScriptReturningResult("document.readyState != 'loading' && location.protocol != 'about:' ? 1 : 0");
+        if ('$s' == '1' || '$s' == '1.0') _show(onReady);
+      } catch (_) {}
+    });
+  }
+
+  void _show(VoidCallback onReady) {
+    _look?.cancel();
+    if (_off || _seen) return;
+    _seen = true;
+    onReady();
   }
 
   @override
@@ -82,6 +104,7 @@ class _Io implements WebPage {
   @override
   void dispose() {
     _off = true;
+    _look?.cancel();
     unawaited(_c.loadHtmlString('').catchError((_) {}));
   }
 }

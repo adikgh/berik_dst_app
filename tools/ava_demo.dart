@@ -115,27 +115,28 @@ Future<void> main() async {
 
   _log('Статистика, мәзір native=${GlassBar.native}');
   await w(12);
-  bar().onTap(2);
-  _log('Отчет');
-  await w(20);
-  bar().onTap(3);
-  _log('Аккаунт');
-  await w(35);
-  _tap('Жеке деректер');
-  await w(25);
-  _tap('Фон');
-  await w(15);
-  app.navKey.currentState!.pop();
-  await w(10);
+  await w(40); // симулятор ашылған бойда қатты жүктеулі тұрады
   bar().onPlus!();
   _log('«+»');
   await w(10);
   _tap('Расход');
-  await w(60);
+  await w(110);
   app.navKey.currentState!.pop();
+  await w(10);
+  bar().onTap(2);
+  _log('Отчет');
   await w(12);
+  bar().onTap(3);
+  _log('Аккаунт');
+  await w(25);
+  _tap('Жеке деректер');
+  await w(20);
+  _tap('Фон');
+  await w(12);
+  app.navKey.currentState!.pop();
+  await w(8);
   await Look.i.set('dark');
   _log('қараңғы');
-  await w(15);
+  await w(12);
   _log('БІТТІ');
 }
