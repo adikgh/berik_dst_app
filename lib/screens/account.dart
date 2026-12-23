@@ -9,16 +9,29 @@ import '../widgets/fa.dart';
 import '../widgets/order_card.dart';
 import '../widgets/ui.dart';
 import 'couriers.dart';
+import 'home.dart';
 import 'login.dart';
-import 'more.dart';
+import 'orders.dart';
+import 'work.dart';
 
-/// Аккаунт беті, вебтегідей (orders/dist/acc.php): профиль, тіл, жұмысшылар, құпиясөз, көмек, шығу
+/// «Аккаунт»: төменгі мәзірдің соңғы батырмасы (user 2026-12-23, бұрынғы «Тағы» терезесі осыған қосылды).
+/// Аты, ашық «Жұмыс» блогы, мәзірге сыймаған бөлімдер, құпиясөз, тіл, шығу
 class AccountScreen extends StatefulWidget {
   final Map<String, dynamic> me;
+
+  /// Төменгі мәзірге сыймаған бөлімдер
+  final List<Entry> more;
+
+  /// Раздача бөлімі ашық адам ба (Бас тарту, Курьерлер тек соларға)
   final bool dist;
+
+  /// Келу-кету белгілейтін адам ба (Директор белгілемейді)
   final bool att;
+
+  /// Бастау бетіне өту
+  final VoidCallback onStart;
   final Future<void> Function() onLang;
-  const AccountScreen({super.key, required this.me, required this.dist, required this.att, required this.onLang});
+  const AccountScreen({super.key, required this.me, required this.more, required this.dist, required this.att, required this.onStart, required this.onLang});
 
   @override
   State<AccountScreen> createState() => _AccountScreenState();
@@ -36,6 +49,14 @@ class _AccountScreenState extends State<AccountScreen> {
     final cmp = '${(widget.me['company'] as Map)['name']}';
     final wa = '${widget.me['whatsapp'] ?? ''}';
     final name = '${u['name']}'.trim();
+    final own = [
+      for (final m in widget.more) _row(m.$1.icon, m.$1.label, () => _open(m.$2()), badge: m.$1.badge),
+      if (widget.dist) ...[
+        _row(Fal.ban, tw('Бас тарту', 'Отказы', 'Refused', 'Rad etilgan', 'Баш тартуу'),
+            () => _open(Scaffold(appBar: AppBar(title: Text(tw('Бас тарту', 'Отказы', 'Refused', 'Rad etilgan', 'Баш тартуу'))), body: const OrdersList(sort: 'none')))),
+        _row(Fal.motorcycle, tw('Курьерлер', 'Курьеры', 'Couriers', 'Kuryerlar', 'Курьерлер'), () => _open(const CouriersScreen())),
+      ],
+    ];
     return Scaffold(
       appBar: AppBar(title: Text(tw('Аккаунт', 'Аккаунт', 'Account', 'Akkaunt', 'Аккаунт'))),
       body: ListView(padding: EdgeInsets.fromLTRB(16, 12, 16, 24 + MediaQuery.paddingOf(context).bottom), children: [
@@ -51,25 +72,17 @@ class _AccountScreenState extends State<AccountScreen> {
             ]),
           ),
         ])),
+        if (widget.att) Padding(padding: const EdgeInsets.only(bottom: 14), child: WorkBlock(onMore: () => _open(const WorkScreen(days: true)), onStart: widget.onStart)),
+        if (own.isNotEmpty) _list(own),
+        _list([
+          _row(Far.key, tw('Құпиясөзді өзгерту', 'Сменить пароль', 'Change password', 'Parolni o‘zgartirish', 'Сырсөздү өзгөртүү'), _password),
+          if (wa.isNotEmpty) _row(Far.commentAltLines, tw('Көмек (WhatsApp)', 'Помощь (WhatsApp)', 'Help (WhatsApp)', 'Yordam (WhatsApp)', 'Жардам (WhatsApp)'), () => openUrl('https://wa.me/$wa')),
+        ]),
         _box(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _h(Far.globe, tw('Тіл', 'Язык', 'Language', 'Til', 'Тил')),
           const SizedBox(height: 12),
-          LangRow(() async {
-            await widget.onLang();
-            if (mounted) setState(() {});
-          }),
+          LangRow(widget.onLang),
         ])),
-        Card(
-          child: Column(children: [
-            if (widget.dist) ...[
-              _row(Far.motorcycle, tw('Курьерлер', 'Курьеры', 'Couriers', 'Kuryerlar', 'Курьерлер'), () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CouriersScreen()))),
-              const Divider(height: 1, color: kLine),
-            ],
-            _row(Far.key, tw('Құпиясөзді өзгерту', 'Сменить пароль', 'Change password', 'Parolni o‘zgartirish', 'Сырсөздү өзгөртүү'), _password),
-            if (wa.isNotEmpty) ...[const Divider(height: 1, color: kLine), _row(Far.commentAltLines, tw('Көмек (WhatsApp)', 'Помощь (WhatsApp)', 'Help (WhatsApp)', 'Yordam (WhatsApp)', 'Жардам (WhatsApp)'), () => openUrl('https://wa.me/$wa'))],
-          ]),
-        ),
-        const SizedBox(height: 14),
         Material(
           color: kRedBg,
           borderRadius: BorderRadius.circular(16),
@@ -94,7 +107,18 @@ class _AccountScreenState extends State<AccountScreen> {
 
   Widget _h(IconData i, String s) => Row(children: [Ico(i, size: 15, color: kMuted), const SizedBox(width: 8), Text(s, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))]);
 
-  Widget _row(IconData i, String s, VoidCallback onTap) => InkWell(
+  void _open(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
+
+  Widget _list(List<Widget> rows) => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Card(
+          child: Column(children: [
+            for (final (i, r) in rows.indexed) ...[if (i > 0) const Divider(height: 1, indent: 66, color: kLine), r],
+          ]),
+        ),
+      );
+
+  Widget _row(IconData i, String s, VoidCallback onTap, {int badge = 0}) => InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Padding(
@@ -103,6 +127,16 @@ class _AccountScreenState extends State<AccountScreen> {
             Container(width: 38, height: 38, decoration: BoxDecoration(color: kPill, borderRadius: BorderRadius.circular(11)), child: Center(child: Ico(i, size: 17))),
             const SizedBox(width: 12),
             Expanded(child: Text(s, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
+            if (badge > 0) ...[
+              Container(
+                height: 22,
+                constraints: const BoxConstraints(minWidth: 22),
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                decoration: BoxDecoration(color: const Color(0xFFE74C3C), borderRadius: BorderRadius.circular(11)),
+                child: Center(widthFactor: 1, child: Text('$badge', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white))),
+              ),
+              const SizedBox(width: 10),
+            ],
             const Ico(Far.chevronRight, size: 13, color: Color(0xFFC3C6CC)),
           ]),
         ),
@@ -208,4 +242,39 @@ class _PasswordSheetState extends State<_PasswordSheet> {
               : Text(tw('Сақтау', 'Сохранить', 'Save', 'Saqlash', 'Сактоо'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         ),
       ]);
+}
+
+/// Тіл таңдау, вебтегідей 5 тіл
+class LangRow extends StatelessWidget {
+  final Future<void> Function() onLang;
+  const LangRow(this.onLang, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        for (final (i, l) in langs.indexed) ...[if (i > 0) const SizedBox(width: 6), _i(l.$1, l.$2)],
+      ]);
+
+  Widget _i(String k, String s) {
+    final on = Api.i.lang == k;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: on,
+        child: Material(
+          color: on ? kGreenBg : kPill,
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: on
+                ? null
+                : () async {
+                    await Api.i.setLang(k);
+                    await onLang();
+                  },
+            child: SizedBox(height: 42, child: Center(child: Text(s, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: on ? kGreenH : kInk)))),
+          ),
+        ),
+      ),
+    );
+  }
 }

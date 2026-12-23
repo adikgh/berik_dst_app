@@ -8,7 +8,7 @@ import '../t.dart';
 import '../widgets/fa.dart';
 import '../widgets/glass_bar.dart';
 import '../widgets/ui.dart';
-import 'more.dart';
+import 'account.dart';
 import 'all_orders.dart';
 import 'courier.dart';
 import 'kitchen.dart';
@@ -18,7 +18,6 @@ import 'start.dart';
 import 'stat.dart';
 import 'tasks.dart';
 import 'team.dart';
-import 'work.dart';
 
 /// Раздача ішіндегі тапсырыс түрлері
 class Section {
@@ -58,14 +57,11 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Map<String, dynamic>? _me;
   Object? _err;
   int _idx = 0;
   final _mini = ValueNotifier(false);
-
-  /// «Тағы» терезесі: 0 жабық, 1 ашық
-  late final _more = AnimationController(vsync: this, duration: const Duration(milliseconds: 280));
 
   @override
   void initState() {
@@ -83,7 +79,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
     Shift.i.removeListener(_onPoll);
     Shift.i.stop();
     _mini.dispose();
-    _more.dispose();
     super.dispose();
   }
 
@@ -137,8 +132,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
         return (BarItem(tw('Тарих', 'История', 'History', 'Tarix', 'Тарых'), Fal.history), () => CourierScreen(key: key, page: CourierPage.history));
       case 'pay':
         return (BarItem(tw('Жалақы', 'Зарплата', 'Salary', 'Ish haqi', 'Айлык'), Fal.wallet), () => PayScreen(key: key));
-      case 'work':
-        return (BarItem(tw('Жұмыс', 'Работа', 'Work', 'Ish', 'Жумуш'), Fal.calendarCheck), () => WorkScreen(key: key));
       case 'dist':
         final n = ['new', 'myself', 'service', 'coffee'].fold(0, (a, k) => a + (c[k] ?? 0));
         return (BarItem(tw('Раздача', 'Раздача', 'Dispatch', 'Tarqatish', 'Таратуу'), Fal.conciergeBell, n), () => RazdachaScreen(key: key, types: _types));
@@ -160,14 +153,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
     };
   }
 
-  /// Мәзірде 5 батырма, соңғысы «Тағы» (user 2026-12-23). Алдымен адамның өз бөлімдері, бос орынға Жалақы, Тапсырма, Жұмыс шығады,
-  /// сыймағаны «Тағы» ішінде тұрады
+  /// Мәзірде 5 батырма, соңғысы «Аккаунт» (user 2026-12-23). Алдымен адамның өз бөлімдері, бос орынға Жалақы, Тапсырма шығады,
+  /// сыймағаны «Аккаунт» ішінде тұрады. «Жұмыс» батырма емес, «Аккаунт» басында ашық блок (WorkBlock)
   static const _slots = 4;
+
+  /// Курьерге тапсырма берілмейді (user 2026-12-23)
+  bool get _courierOnly => _secs.where((s) => s != 'tasks').join() == 'courier';
   List<String> get _keys => [
         ..._split(_secs.where((s) => s != 'tasks').toList()),
         if (_me?['pay'] == true) 'pay',
-        if (_secs.contains('tasks')) 'tasks',
-        if (_att) 'work',
+        if (_secs.contains('tasks') && !_courierOnly) 'tasks',
       ];
 
   void _onPoll() {
@@ -224,44 +219,35 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
     final all = [for (final s in _keys) _sec(s)];
     final tabs = all.take(_slots).toList();
     final more = all.skip(_slots).toList();
-    if (_idx >= tabs.length) _idx = 0;
-    final items = [for (final t in tabs) t.$1, BarItem(tw('Тағы', 'Ещё', 'More', 'Yana', 'Дагы'), Fal.bars, more.fold(0, (a, s) => a + s.$1.badge))];
-    return AnimatedBuilder(
-      animation: _more,
-      builder: (_, pages) {
-        final open = _more.value > 0 && _more.status != AnimationStatus.reverse;
-        return PopScope(
-          canPop: _more.value == 0,
-          onPopInvokedWithResult: (_, __) => _more.reverse(),
-          child: Scaffold(
-            extendBody: true,
-            body: Stack(children: [
-              pages!,
-              if (_more.value > 0) MoreSheet(_more, me: _me!, more: more, dist: _types.isNotEmpty && _secs.contains('dist'), att: _att, onLang: _load),
-            ]),
-            bottomNavigationBar: ValueListenableBuilder<bool>(
-              valueListenable: _mini,
-              builder: (_, mini, __) => GlassBar(
-                items: items,
-                index: open ? tabs.length : _idx,
-                mini: mini,
-                onTap: (i) {
-                  _mini.value = false;
-                  if (i == tabs.length) {
-                    open ? _more.reverse() : _more.forward();
-                    return;
-                  }
-                  _more.reverse();
-                  setState(() => _idx = i);
-                },
-              ),
-            ),
-          ),
-        );
+    if (_idx > tabs.length) _idx = 0;
+    final account = AccountScreen(
+      me: _me!,
+      more: more,
+      dist: _types.isNotEmpty && _secs.contains('dist'),
+      att: _att,
+      onLang: _load,
+      onStart: () {
+        _idx = 0; // бастаған соң адамның өз жұмысы ашылсын
+        Shift.i.skip(false);
       },
-      child: NotificationListener<ScrollNotification>(
+    );
+    return Scaffold(
+      extendBody: true,
+      body: NotificationListener<ScrollNotification>(
         onNotification: _onScroll,
-        child: IndexedStack(index: _idx, children: [for (final t in tabs) t.$2()]),
+        child: IndexedStack(index: _idx, children: [for (final t in tabs) t.$2(), account]),
+      ),
+      bottomNavigationBar: ValueListenableBuilder<bool>(
+        valueListenable: _mini,
+        builder: (_, mini, __) => GlassBar(
+          items: [for (final t in tabs) t.$1, BarItem(tw('Аккаунт', 'Аккаунт', 'Account', 'Akkaunt', 'Аккаунт'), Fal.user, more.fold(0, (a, s) => a + s.$1.badge))],
+          index: _idx,
+          mini: mini,
+          onTap: (i) {
+            _mini.value = false;
+            setState(() => _idx = i);
+          },
+        ),
       ),
     );
   }
