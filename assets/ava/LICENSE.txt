@@ -1,0 +1,12 @@
+Профиль иконкаларының суреттері
+
+lion, fox, panda, rabbit, chick, horse, unicorn, film (webp):
+  Microsoft Fluent Emoji Animated, https://github.com/microsoft/fluentui-emoji-animated
+  MIT License. Copyright (c) Microsoft Corporation.
+
+zoo5.webp (жолбарыс, үкі, маймыл, күшік):
+  Google Noto Emoji 3D, https://github.com/googlefonts/noto-emoji
+  SIL Open Font License 1.1 / Apache License 2.0. Copyright Google LLC.
+
+cars.webp: Microsoft Fluent Emoji негізінде өңделген (MIT License. Copyright (c) Microsoft Corporation).
+Қалған кейіпкерлер мен фондар assets/js/ava/ ішінде кодпен салынады, өзіміздікі.

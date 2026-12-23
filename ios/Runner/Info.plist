@@ -8,6 +8,8 @@
 		<string>https</string>
 		<string>whatsapp</string>
 	</array>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Профиліңізге өз фотоңызды қою үшін. Тек өзіңіз таңдаған фото алынады.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Жұмысқа келгеніңізді бетіңізбен растау үшін. Бейне жазылмайды.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

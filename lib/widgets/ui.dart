@@ -344,13 +344,15 @@ class Avatar extends StatelessWidget {
 }
 
 /// Астынан шығатын терезе (барлық терезе осы стильде)
-Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder) => showModalBottomSheet<T>(
+/// grab: false болса тұтқаны терезенің өзі салады (фоны жоғарғы шетіне дейін баратын терезе)
+Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder, {bool grab = true}) => showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: kCard,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (ctx) => Column(mainAxisSize: MainAxisSize.min, children: [const Grab(), Flexible(child: builder(ctx))]),
+      clipBehavior: grab ? null : Clip.antiAlias,
+      builder: (ctx) => Column(mainAxisSize: MainAxisSize.min, children: [if (grab) const Grab(), Flexible(child: builder(ctx))]),
     );
 
 /// Терезенің үстіндегі тұтқа

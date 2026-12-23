@@ -123,6 +123,21 @@ class Api {
     }
   }
 
+  /// Файлмен жіберу (аватар мен фон)
+  Future<Map<String, dynamic>> upload(String a, Map<String, String> fields, Map<String, List<int>> files) async {
+    try {
+      final q = http.MultipartRequest('POST', _uri(a))
+        ..headers.addAll({..._headers}..remove('Content-Type'))
+        ..fields.addAll(fields)
+        ..files.addAll([for (final f in files.entries) http.MultipartFile.fromBytes(f.key, f.value, filename: '${f.key}.jpg')]);
+      return await _handle(await http.Response.fromStream(await q.send().timeout(const Duration(seconds: 60))));
+    } on ApiError {
+      rethrow;
+    } catch (_) {
+      throw ApiError('network');
+    }
+  }
+
   Future<void> login(String phone, String password) async {
     final d = await post('login', {'phone': phone, 'password': password});
     token = d['token'] as String;
