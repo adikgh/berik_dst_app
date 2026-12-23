@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../look.dart';
 import '../api.dart';
 import '../notify.dart';
 import '../t.dart';
@@ -74,7 +75,7 @@ class _AllOrdersScreenState extends State<AllOrdersScreen> {
                 padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                 child: TextField(
                   onChanged: (v) => setState(() => _q = v),
-                  decoration: InputDecoration(prefixIcon: const Ico(Far.search, size: 17, color: kMuted), hintText: tw('Нөмірі, телефон не мекенжай', 'Номер, телефон или адрес', 'Number, phone or address', 'Raqam, telefon yoki manzil', 'Номер, телефон же дарек'), isDense: true),
+                  decoration: InputDecoration(prefixIcon: Ico(Far.search, size: 17, color: kMuted), hintText: tw('Нөмірі, телефон не мекенжай', 'Номер, телефон или адрес', 'Number, phone or address', 'Raqam, telefon yoki manzil', 'Номер, телефон же дарек'), isDense: true),
                 ),
               ),
               if (q.isEmpty)
@@ -120,7 +121,7 @@ class _AllOrdersScreenState extends State<AllOrdersScreen> {
                   if ('${o['preorder']}'.isNotEmpty) Tag('${o['preorder']}', kAmber),
                 ]),
                 const SizedBox(height: 4),
-                Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted)),
+                Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: kMuted)),
               ]),
             ),
             const SizedBox(width: 10),

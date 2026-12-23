@@ -2,26 +2,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../look.dart';
 import '../api.dart';
-import '../main.dart';
 import '../t.dart';
 import 'order_card.dart';
 import 'fa.dart';
-
-/// Түстер веб-админканікі: assets/css/berik_admin.css (--bp-*)
-const kBg = Color(0xFFF6F7F5);
-const kLine = Color(0xFFE6E8E4);
-const kPill = Color(0xFFF1F3F0);
-const kInk = Color(0xFF1C1F1D);
-const kText2 = Color(0xFF545A56);
-const kMuted = Color(0xFF767C78);
-const kGreenH = Color(0xFF0C8F59);
-const kGreenInk = Color(0xFF08794B);
-const kGreenBg = Color(0xFFE3F5EC);
-const kRed = Color(0xFFDC2626);
-const kRedBg = Color(0xFFFDECED);
-const kAmber = Color(0xFF9A5B00);
-const kBlue = Color(0xFF1F75A8);
 
 /// Беттің ішкі мәзірі, вебтегідей екі түрі бар: тапсырыс беттерінде сұр жолақ пен ақ белгі (dist.css .bp_tabs),
 /// қалғанында ақ жолақ пен ашық жасыл белгі (Статистикадағы Күн | Апта | Ай | Жыл).
@@ -39,7 +24,7 @@ class SubMenu extends StatelessWidget {
       height: 48,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: gray ? const Color(0xFFF2F5F8) : Colors.white,
+        color: gray ? kTrack : kCard,
         borderRadius: BorderRadius.circular(12),
         border: gray ? null : Border.all(color: kLine),
       ),
@@ -53,7 +38,7 @@ class SubMenu extends StatelessWidget {
             heightFactor: 1,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: gray ? Colors.white : kGreenBg,
+                color: gray ? kThumb : kGreenBg,
                 borderRadius: BorderRadius.circular(9),
                 boxShadow: gray ? const [BoxShadow(color: Color(0x14000000), blurRadius: 3, offset: Offset(0, 1))] : null,
               ),
@@ -88,7 +73,7 @@ class SubMenu extends StatelessWidget {
                   Container(
                     margin: const EdgeInsets.only(left: 5),
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                    decoration: BoxDecoration(color: on ? kGreen : const Color(0xFFCDD3CE), borderRadius: BorderRadius.circular(10)),
+                    decoration: BoxDecoration(color: on ? kGreen : kFaint, borderRadius: BorderRadius.circular(10)),
                     child: Text('$cnt', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: on ? Colors.white : kInk)),
                   ),
               ]),
@@ -114,15 +99,15 @@ class HeadPanel extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-        decoration: const BoxDecoration(color: Colors.white, border: Border.symmetric(horizontal: BorderSide(color: kLine))),
+        decoration: BoxDecoration(color: kCard, border: Border.symmetric(horizontal: BorderSide(color: kLine))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
               decoration: BoxDecoration(color: kGreenBg, borderRadius: BorderRadius.circular(12)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text(tw('Тапсырыс саны', 'Кол-во заказов', 'Orders', 'Buyurtmalar soni', 'Буйрутма саны'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: kGreen)),
-                Text('$count', style: const TextStyle(fontSize: 22, height: 1.15, fontWeight: FontWeight.w600, color: kGreen)),
+                Text(tw('Тапсырыс саны', 'Кол-во заказов', 'Orders', 'Buyurtmalar soni', 'Буйрутма саны'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: kGreenT)),
+                Text('$count', style: TextStyle(fontSize: 22, height: 1.15, fontWeight: FontWeight.w600, color: kGreenT)),
               ]),
             ),
             const Spacer(),
@@ -139,20 +124,20 @@ class IconBtn extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
-  final Color bg;
-  final Color color;
+  final Color? bg;
+  final Color? color;
   final Color? line;
   final double size;
-  const IconBtn(this.icon, this.label, this.onTap, {super.key, this.bg = kPill, this.color = kInk, this.line, this.size = 44});
+  const IconBtn(this.icon, this.label, this.onTap, {super.key, this.bg, this.color, this.line, this.size = 44});
 
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
         label: label,
         child: Material(
-          color: bg,
+          color: bg ?? kPill,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: line == null ? BorderSide.none : BorderSide(color: line!)),
-          child: InkWell(borderRadius: BorderRadius.circular(12), onTap: onTap, child: SizedBox(width: size, height: size, child: Center(child: Ico(icon, size: 18, color: color)))),
+          child: InkWell(borderRadius: BorderRadius.circular(12), onTap: onTap, child: SizedBox(width: size, height: size, child: Center(child: Ico(icon, size: 18, color: color ?? kInk)))),
         ),
       );
 }
@@ -222,7 +207,7 @@ class _SwipeButtonState extends State<SwipeButton> with TickerProviderStateMixin
             shaderCallback: (r) => LinearGradient(
               begin: Alignment(x - .7, -.25),
               end: Alignment(x + .7, .25),
-              colors: const [Color(0x8CFFFFFF), Colors.white, Color(0x8CFFFFFF)],
+              colors: const [Color(0xA6FFFFFF), Colors.white, Color(0xA6FFFFFF)],
             ).createShader(r),
             child: child,
           );
@@ -250,7 +235,7 @@ class _SwipeButtonState extends State<SwipeButton> with TickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
-    final base = widget.onDone == null ? const Color(0xFFB9C1BB) : widget.color;
+    final base = widget.onDone == null ? kOff : widget.color;
     return Semantics(
       button: true,
       enabled: _on,
@@ -352,7 +337,7 @@ Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder) => showModa
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
+      backgroundColor: kCard,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => Column(mainAxisSize: MainAxisSize.min, children: [const Grab(), Flexible(child: builder(ctx))]),
     );
@@ -361,7 +346,7 @@ Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder) => showModa
 class Grab extends StatelessWidget {
   const Grab({super.key});
   @override
-  Widget build(BuildContext context) => Container(width: 40, height: 5, margin: const EdgeInsets.fromLTRB(0, 10, 0, 12), decoration: BoxDecoration(color: const Color(0xFFD8DCE3), borderRadius: BorderRadius.circular(5)));
+  Widget build(BuildContext context) => Container(width: 40, height: 5, margin: const EdgeInsets.fromLTRB(0, 10, 0, 12), decoration: BoxDecoration(color: kFaint, borderRadius: BorderRadius.circular(5)));
 }
 
 /// Сұрақ терезесі: жоғарғысы негізгі батырма, астындағысы бас тарту
@@ -369,9 +354,9 @@ Future<bool> askSheet(BuildContext context, {required String title, String text 
     await showSheet<bool>(
       context,
       (ctx) => SheetBox(title: title, children: [
-        if (text.isNotEmpty) ...[Text(text, style: const TextStyle(fontSize: 15, height: 1.4, color: kText2)), const SizedBox(height: 18)],
+        if (text.isNotEmpty) ...[Text(text, style: TextStyle(fontSize: 15, height: 1.4, color: kText2)), const SizedBox(height: 18)],
         FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size(0, 52), backgroundColor: danger ? kRed : null),
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 52), backgroundColor: danger ? kDanger : null),
           onPressed: () => Navigator.pop(ctx, true),
           child: Text(ok, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         ),

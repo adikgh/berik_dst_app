@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../look.dart';
 import '../api.dart';
 import '../notify.dart';
 import '../t.dart';
@@ -163,8 +164,8 @@ class _OrdersListState extends State<OrdersList> {
   Widget _filter() {
     final on = _staff > 0;
     return Material(
-      color: on ? const Color(0xFFF7FBFE) : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: on ? const Color(0xFFCFE3F0) : kLine)),
+      color: on ? kBlueBg : kCard,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: on ? kBlueLine : kLine)),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: _pickFilter,
@@ -174,17 +175,17 @@ class _OrdersListState extends State<OrdersList> {
             Container(
               width: 40,
               height: 40,
-              decoration: BoxDecoration(color: on ? kBlue : const Color(0xFFEEF6FB), borderRadius: BorderRadius.circular(11)),
-              child: Center(child: Ico(Far.motorcycle, size: 16, color: on ? Colors.white : kBlue)),
+              decoration: BoxDecoration(color: on ? kBlue : kBlueBg, borderRadius: BorderRadius.circular(11)),
+              child: Center(child: Ico(Far.motorcycle, size: 16, color: on ? kCard : kBlue)),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(tw('Курьер бойынша', 'По курьеру', 'By courier', 'Kuryer bo‘yicha', 'Курьер боюнча'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: kMuted)),
+                Text(tw('Курьер бойынша', 'По курьеру', 'By courier', 'Kuryer bo‘yicha', 'Курьер боюнча'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: kMuted)),
                 Text(on ? _staffName : tw('Барлық курьерлер', 'Все курьеры', 'All couriers', 'Barcha kuryerlar', 'Бардык курьерлер'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
               ]),
             ),
-            const Ico(Far.chevronDown, size: 13, color: kMuted),
+            Ico(Far.chevronDown, size: 13, color: kMuted),
           ]),
         ),
       ),

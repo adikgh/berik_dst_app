@@ -24,6 +24,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/img/bubbles.webp
+    - assets/img/bye.webp
     - assets/
   fonts:
     # Вебтегі қаріп. Ол жақта 400, 500, 600 ғана бар, одан қалыңы жоқ: 700 бен 800 де SemiBold болып көрінеді

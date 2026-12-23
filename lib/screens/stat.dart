@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../look.dart';
 import '../api.dart';
-import '../main.dart';
 import '../notify.dart';
 import '../t.dart';
 import '../widgets/glass_bar.dart';
@@ -119,11 +119,11 @@ class _StatScreenState extends State<StatScreen> {
                 const SizedBox(height: 6),
                 Row(children: [
                   IconButton(onPressed: () => _go(-1), icon: const Ico(Far.chevronLeft), tooltip: tw('Алдыңғы', 'Назад', 'Previous', 'Oldingi', 'Мурунку')),
-                  Expanded(child: TextButton(onPressed: _pick, child: Text(_title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xFF1C1F1D))))),
+                  Expanded(child: TextButton(onPressed: _pick, child: Text(_title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: kInk)))),
                   IconButton(onPressed: d['cur'] == true ? null : () => _go(1), icon: const Ico(Far.chevronRight), tooltip: tw('Келесі', 'Вперёд', 'Next', 'Keyingi', 'Кийинки')),
                 ]),
                 const SizedBox(height: 6),
-                if (_err != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(errText(_err!), textAlign: TextAlign.center, style: const TextStyle(color: kRed))),
+                if (_err != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(errText(_err!), textAlign: TextAlign.center, style: TextStyle(color: kRed))),
                 AnimatedOpacity(
                   opacity: _busy ? .5 : 1,
                   duration: const Duration(milliseconds: 150),
@@ -167,7 +167,7 @@ class _StatScreenState extends State<StatScreen> {
         if (net['filled'] != true)
           Padding(
             padding: const EdgeInsets.only(top: 8, left: 4),
-            child: Text(tw('ОПиУ-да шығын толық жазылмаған', 'Расходы в ОПиУ заполнены не полностью', 'Expenses in the P&L are not complete', 'ОПиУ’da xarajatlar to‘liq yozilmagan', 'ОПиУ’да чыгым толук жазылган эмес'), style: const TextStyle(fontSize: 13, color: kMuted)),
+            child: Text(tw('ОПиУ-да шығын толық жазылмаған', 'Расходы в ОПиУ заполнены не полностью', 'Expenses in the P&L are not complete', 'ОПиУ’da xarajatlar to‘liq yozilmagan', 'ОПиУ’да чыгым толук жазылган эмес'), style: TextStyle(fontSize: 13, color: kMuted)),
           ),
       ],
       _list(tw('Тапсырыс түрлері', 'Типы заказов', 'Order types', 'Buyurtma turlari', 'Буйрутма түрлөрү'), [for (final t in d['types'] as List) ('${t['name']} · ${t['n']}', t['s'] as num)]),
@@ -180,7 +180,7 @@ class _StatScreenState extends State<StatScreen> {
           padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Expanded(child: Text(k, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, color: kMuted))),
+              Expanded(child: Text(k, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: kMuted))),
               const SizedBox(width: 6),
               Ico(i, size: 16, color: kGreenH),
             ]),

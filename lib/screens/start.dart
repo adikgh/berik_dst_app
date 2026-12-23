@@ -368,8 +368,8 @@ class _Beat extends CustomPainter {
   final double rest;
   const _Beat(this.knob, this.t, this.rest);
 
-  /// Тез көтеріліп, баяу басылатын бір соққы
-  static double _hit(double x) => x <= 0 || x > .5 ? 0 : x < .09 ? sin(x / .09 * pi / 2) : pow(1 - (x - .09) / .41, 2.4).toDouble();
+  /// Жұмсақ көтеріліп, баяу басылатын бір соққы
+  static double _hit(double x) => x <= 0 || x > .72 ? 0 : x < .17 ? (1 - cos(x / .17 * pi)) / 2 : (1 + cos((x - .17) / .55 * pi)) / 2;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -377,7 +377,7 @@ class _Beat extends CustomPainter {
     var push = 0.0;
     for (final (at, k) in _beats) {
       final x = t - at;
-      push = max(push, k * max(_hit(x), .6 * _hit(x - .24)));
+      push = max(push, k * max(_hit(x), .6 * _hit(x - .3)));
       final w = x / 1.25;
       if (rest <= 0 || w <= 0 || w >= 1) continue;
       final r = knob / 2 + (20 + 16 * k) * Curves.easeOut.transform(w);

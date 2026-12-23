@@ -23,6 +23,14 @@ class Native {
     }
   }
 
+  /// Таңдалған тақырып (auto, light, dark): жүйенің өз терезелері мен төменгі шыны мәзір де соған ауысады
+  static Future<void> look(String mode) async {
+    if (!supported) return;
+    try {
+      await _call('look', {'mode': mode});
+    } catch (_) {}
+  }
+
   /// Бет түсіру: {vec: 128 сан, photo: base64 (тек тіркегенде)}. Адам өзі жапса null.
   static Future<Map<String, dynamic>?> face({required bool enroll, required String lang}) async {
     final r = await _call('face', {'enroll': enroll, 'lang': lang});

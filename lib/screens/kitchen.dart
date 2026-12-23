@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../look.dart';
 import '../api.dart';
-import '../main.dart';
 import '../notify.dart';
 import '../t.dart';
 import '../widgets/glass_bar.dart';
@@ -117,7 +117,7 @@ class _KitchenListState extends State<_KitchenList> {
           side: IconBtn(mute ? Far.volumeMute : Far.volume, mute ? tw('Дыбысын қосу', 'Включить звук', 'Turn sound on', 'Ovozni yoqish', 'Үнүн күйгүзүү') : tw('Дыбысын өшіру', 'Выключить звук', 'Turn sound off', 'Ovozni o‘chirish', 'Үнүн өчүрүү'), () async {
             await Notifier.i.setMute(!mute);
             if (mounted) setState(() {});
-          }, bg: mute ? kPill : kGreenBg, color: mute ? kMuted : kGreen),
+          }, bg: mute ? kPill : kGreenBg, color: mute ? kMuted : kGreenT),
         ),
         if (l == null)
           SizedBox(height: 300, child: Center(child: _err == null ? const CircularProgressIndicator() : RetryBox(_err!, _load)))
@@ -139,7 +139,7 @@ class _KitchenListState extends State<_KitchenList> {
     final ready = (o['ready_at'] as num).toInt();
     final wait = ((ready > 0 ? ready : DateTime.now().millisecondsSinceEpoch ~/ 1000 + _skew) - at) ~/ 60;
     final busy = _busy == o['id'];
-    final (wBg, wC) = wait >= 30 ? (kRedBg, kRed) : (wait >= 15 ? (const Color(0xFFFFF3E0), const Color(0xFFB26A00)) : (kPill, kInk));
+    final (wBg, wC) = wait >= 30 ? (kRedBg, kRed) : (wait >= 15 ? (kWarnBg, kWarn) : (kPill, kInk));
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -163,9 +163,9 @@ class _KitchenListState extends State<_KitchenList> {
                     Flexible(
                       child: ready > 0
                           ? Row(mainAxisSize: MainAxisSize.min, children: [
-                              const Ico(Far.check, size: 13, color: kGreen),
+                              Ico(Far.check, size: 13, color: kGreenT),
                               const SizedBox(width: 5),
-                              Flexible(child: Text('${hm(ready)} · ${dur(wait)}', style: const TextStyle(fontWeight: FontWeight.w600, color: kGreen))),
+                              Flexible(child: Text('${hm(ready)} · ${dur(wait)}', style: TextStyle(fontWeight: FontWeight.w600, color: kGreenT))),
                             ])
                           : Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -177,10 +177,10 @@ class _KitchenListState extends State<_KitchenList> {
                 ]),
               ),
             ]),
-            if ('${o['preorder']}'.isNotEmpty) _note(Far.bell, '${tw('Предзаказ', 'Предзаказ', 'Pre-order', 'Oldindan buyurtma', 'Алдын ала заказ')}: ${o['preorder']}', const Color(0xFFFFF3E0), const Color(0xFFB26A00)),
+            if ('${o['preorder']}'.isNotEmpty) _note(Far.bell, '${tw('Предзаказ', 'Предзаказ', 'Pre-order', 'Oldindan buyurtma', 'Алдын ала заказ')}: ${o['preorder']}', kWarnBg, kWarn),
             const SizedBox(height: 12),
             for (final p in o['items'] as List) ...[
-              const Divider(height: 1, color: kLine),
+              Divider(height: 1, color: kLine),
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -188,7 +188,7 @@ class _KitchenListState extends State<_KitchenList> {
                     constraints: const BoxConstraints(minWidth: 34),
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(color: kPill, borderRadius: BorderRadius.circular(8)),
-                    child: Text.rich(TextSpan(text: qtyFmt(p['qty']), children: const [TextSpan(text: ' ×', style: TextStyle(fontSize: 13, color: kMuted))]),
+                    child: Text.rich(TextSpan(text: qtyFmt(p['qty']), children: [TextSpan(text: ' ×', style: TextStyle(fontSize: 13, color: kMuted))]),
                         textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                   ),
                   const SizedBox(width: 10),
@@ -196,12 +196,12 @@ class _KitchenListState extends State<_KitchenList> {
                 ]),
               ),
             ],
-            const Divider(height: 1, color: kLine),
-            if ('${o['note']}'.isNotEmpty) _note(Far.commentAltLines, '${o['note']}', const Color(0xFFFFFBE6), const Color(0xFF6B5500)),
+            Divider(height: 1, color: kLine),
+            if ('${o['note']}'.isNotEmpty) _note(Far.commentAltLines, '${o['note']}', kNoteBg, kNote),
             if (st == 1 || st == 8 || st == 2) ...[
               const SizedBox(height: 12),
               Row(children: [
-                if (st == 1) ...[_btn(tw('Дайындау', 'Готовить', 'Cook', 'Tayyorlash', 'Даярдоо'), Far.fire, const Color(0xFFFFF3E0), const Color(0xFFB26A00), busy ? null : () => _set(o, 8)), const SizedBox(width: 8)],
+                if (st == 1) ...[_btn(tw('Дайындау', 'Готовить', 'Cook', 'Tayyorlash', 'Даярдоо'), Far.fire, kWarnBg, kWarn, busy ? null : () => _set(o, 8)), const SizedBox(width: 8)],
                 st == 2 ? _btn(tw('Қайтару', 'Вернуть', 'Move back', 'Qaytarish', 'Кайтаруу'), Far.undo, kPill, kMuted, busy ? null : () => _set(o, 8), h: 44) : _btn(tw('Дайын', 'Готово', 'Ready', 'Tayyor', 'Даяр'), Far.check, kGreen, Colors.white, busy ? null : () => _set(o, 2)),
               ]),
             ],

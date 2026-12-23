@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../look.dart';
 import '../api.dart';
-import '../main.dart';
 import '../t.dart';
 import '../screens/order_detail.dart';
 import '../screens/orders.dart';
@@ -169,7 +169,7 @@ class _OrderCardState extends State<OrderCard> {
                   const SizedBox(width: 8),
                   if (!widget.full)
                     IconBtn(Far.history, tw('Статус тарихы', 'История статусов', 'Status history', 'Status tarixi', 'Статус тарыхы'), () => showHistory(context, (o['id'] as num).toInt(), '${o['number']}'),
-                        size: 40, bg: const Color(0xFFF3F7FB), line: const Color(0xFFE1EAF2), color: kMuted),
+                        size: 40, bg: kPill, line: kLine, color: kMuted),
                 ]),
               ]),
             ),
@@ -179,7 +179,7 @@ class _OrderCardState extends State<OrderCard> {
           if ('${o['preorder']}'.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 10),
-              child: Row(children: [const Ico(Far.bell, size: 14, color: kRed), const SizedBox(width: 6), Text('${o['preorder']}', style: const TextStyle(color: kRed, fontWeight: FontWeight.w600))]),
+              child: Row(children: [Ico(Far.bell, size: 14, color: kRed), const SizedBox(width: 6), Text('${o['preorder']}', style: TextStyle(color: kRed, fontWeight: FontWeight.w600))]),
             ),
 
           // Курьер
@@ -222,7 +222,7 @@ class _OrderCardState extends State<OrderCard> {
             ),
           if (type == 1) _row(tw('Жеткізу', 'Доставка', 'Delivery', 'Yetkazish', 'Жеткирүү'), '', money(o['delivery'] as num), muted: true),
           if (widget.mine) _row(tw('Алдын ала төлем', 'Предоплата', 'Prepayment', 'Oldindan to‘lov', 'Алдын ала төлөм'), '', money(o['prepay'] as num), muted: true),
-          const Padding(padding: EdgeInsets.only(top: 6, bottom: 2), child: Divider(height: 1, color: kLine)),
+          Padding(padding: EdgeInsets.only(top: 6, bottom: 2), child: Divider(height: 1, color: kLine)),
           _row(widget.mine ? tw('Төлеуге', 'К оплате', 'To pay', 'To‘lashga', 'Төлөөгө') : tw('Жалпы', 'Итого', 'Total', 'Jami', 'Жалпы'), '', money((widget.mine ? o['rest'] : o['total']) as num), bold: true),
 
           // Төлем
@@ -297,13 +297,13 @@ class _OrderCardState extends State<OrderCard> {
 
   Widget _row(String a, String b, String c, {bool bold = false, bool muted = false, bool head = false}) {
     final s = head
-        ? const TextStyle(fontSize: 10.5, letterSpacing: .4, fontWeight: FontWeight.w600, color: kMuted)
+        ? TextStyle(fontSize: 10.5, letterSpacing: .4, fontWeight: FontWeight.w600, color: kMuted)
         : TextStyle(fontSize: bold ? 15 : 14, fontWeight: FontWeight.w600, color: muted ? kMuted : kInk);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
         Expanded(child: Text(a, style: s)),
-        if (b.isNotEmpty) SizedBox(width: 60, child: Text(b, style: head ? s : const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: kMuted), textAlign: TextAlign.center)),
+        if (b.isNotEmpty) SizedBox(width: 60, child: Text(b, style: head ? s : TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: kMuted), textAlign: TextAlign.center)),
         const SizedBox(width: 8),
         ConstrainedBox(constraints: BoxConstraints(minWidth: b.isEmpty ? 0 : 80), child: Text(c, style: bold ? s.copyWith(fontSize: 18) : s, textAlign: TextAlign.right)),
       ]),
@@ -313,7 +313,7 @@ class _OrderCardState extends State<OrderCard> {
   Widget _info(String k, String v) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-          Text('$k:', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: kMuted)),
+          Text('$k:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: kMuted)),
           const SizedBox(width: 8),
           Expanded(child: Text(v, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
         ]),
@@ -347,7 +347,7 @@ class _DashPaint extends CustomPainter {
   const _DashPaint();
   @override
   void paint(Canvas c, Size s) {
-    final p = Paint()..color = const Color(0xFFDDE0DB);
+    final p = Paint()..color = kLine;
     for (double x = 0; x < s.width; x += 5) {
       c.drawRect(Rect.fromLTWH(x, 0, 3, 1), p);
     }
@@ -362,22 +362,22 @@ class _MapBtn extends StatelessWidget {
   const _MapBtn(this.onTap);
   @override
   Widget build(BuildContext context) => Material(
-        color: const Color(0xFFEEF6FB),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFFCFE3F0))),
+        color: kBlueBg,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: kBlueLine)),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,
           child: SizedBox(
             height: 50,
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Ico(Far.mapMarkedAlt, size: 18, color: kBlue),
+              Ico(Far.mapMarkedAlt, size: 18, color: kBlue),
               const SizedBox(width: 12),
-              Text(tw('Картадан ашу', 'Открыть на карте', 'Open on the map', 'Xaritada ochish', 'Картадан ачуу'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: kBlue)),
+              Text(tw('Картадан ашу', 'Открыть на карте', 'Open on the map', 'Xaritada ochish', 'Картадан ачуу'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: kBlue)),
               const SizedBox(width: 10),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFCFE3F0))),
-                child: const Text('2GIS', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: kBlue)),
+                decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(8), border: Border.all(color: kBlueLine)),
+                child: Text('2GIS', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: kBlue)),
               ),
             ]),
           ),
@@ -393,7 +393,7 @@ class CallRow extends StatelessWidget {
   Widget build(BuildContext context) => Row(children: [
         Expanded(
           child: FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: kBlue, padding: const EdgeInsets.symmetric(horizontal: 12)),
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF1F75A8), padding: const EdgeInsets.symmetric(horizontal: 12)),
             onPressed: () => openUrl('tel:8$phone'),
             icon: const Ico(Far.phoneAlt, size: 15),
             label: FittedBox(fit: BoxFit.scaleDown, child: Text(tw('Қоңырау', 'Позвонить', 'Call', 'Qo‘ng‘iroq', 'Чалуу'))),
@@ -436,17 +436,17 @@ class SheetRow extends StatelessWidget {
                     Container(
                       width: 38,
                       height: 38,
-                      decoration: BoxDecoration(color: red ? kRedBg : Colors.white, borderRadius: BorderRadius.circular(11)),
+                      decoration: BoxDecoration(color: red ? kRedBg : kCard, borderRadius: BorderRadius.circular(11)),
                       child: Center(child: Ico(icon!, size: 17, color: c)),
                     ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(text, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c)),
-                    if (sub.isNotEmpty) Text(sub, style: const TextStyle(fontSize: 13, color: kMuted)),
+                    if (sub.isNotEmpty) Text(sub, style: TextStyle(fontSize: 13, color: kMuted)),
                   ]),
                 ),
-                if (check) const Ico(Far.check, size: 16, color: kGreen),
+                if (check) Ico(Far.check, size: 16, color: kGreenT),
               ]),
             ),
           ),
@@ -468,16 +468,16 @@ class _CourierRow extends StatelessWidget {
     return Container(
       height: 64,
       padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
-      decoration: BoxDecoration(color: const Color(0xFFF2F7FB), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFDBE6EE))),
+      decoration: BoxDecoration(color: kTrack, borderRadius: BorderRadius.circular(14), border: Border.all(color: kLine)),
       child: Row(children: [
-        const Ico(Far.motorcycle, color: kBlue),
+        Ico(Far.motorcycle, color: kBlue),
         const SizedBox(width: 12),
-        Text(tw('Курьер', 'Курьер', 'Courier', 'Kuryer', 'Курьер'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: kBlue)),
+        Text(tw('Курьер', 'Курьер', 'Courier', 'Kuryer', 'Курьер'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: kBlue)),
         const SizedBox(width: 14),
         Expanded(
           child: Material(
-            color: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFFDBE6EE))),
+            color: kCard,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: kLine)),
             child: InkWell(
               borderRadius: BorderRadius.circular(12),
               onTap: can && !busy ? onTap : null,
@@ -489,7 +489,7 @@ class _CourierRow extends StatelessWidget {
                     Expanded(child: Text(name.isNotEmpty ? name : tw('Таңдау', 'Выбрать', 'Choose', 'Tanlash', 'Тандоо'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
                     busy
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : Ico(can ? Far.chevronDown : Far.lock, size: 15, color: can ? kBlue : const Color(0xFFA3ABB5)),
+                        : Ico(can ? Far.chevronDown : Far.lock, size: 15, color: can ? kBlue : kFaint),
                   ]),
                 ),
               ),
@@ -504,7 +504,7 @@ class _CourierRow extends StatelessWidget {
 class _Div extends StatelessWidget {
   const _Div();
   @override
-  Widget build(BuildContext context) => const Padding(
+  Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.symmetric(vertical: 12),
         child: Divider(height: 1, color: kLine),
       );
@@ -521,10 +521,10 @@ class Tag extends StatelessWidget {
       ? const SizedBox.shrink()
       : Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-          decoration: BoxDecoration(color: color == kText2 ? kPill : color.withValues(alpha: .13), borderRadius: BorderRadius.circular(20)),
+          decoration: BoxDecoration(color: color == kText2 ? kPill : color.withValues(alpha: .13 + .07 * Look.i.k), borderRadius: BorderRadius.circular(20)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (icon != null) Padding(padding: const EdgeInsets.only(right: 6), child: Ico(icon!, size: 11, color: color)),
-            Flexible(child: Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 12))),
+            if (icon != null) Padding(padding: const EdgeInsets.only(right: 6), child: Ico(icon!, size: 11, color: color == kText2 ? color : onCard(color))),
+            Flexible(child: Text(text, style: TextStyle(color: color == kText2 ? color : onCard(color), fontWeight: FontWeight.w600, fontSize: 12))),
           ]),
         );
 }
@@ -539,7 +539,7 @@ class EmptyBox extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 44),
           child: Column(children: [
-            Ico(icon, size: 40, color: const Color(0xFFC3C8CF)),
+            Ico(icon, size: 40, color: kFaint),
             const SizedBox(height: 14),
             Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
           ]),
