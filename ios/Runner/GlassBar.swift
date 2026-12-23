@@ -109,30 +109,38 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
     }
   }
 
-  /// Жүйе батырманың енін жазуының ұзындығына қарай береді: «Тапсырыс» «+»-ке тығылып, «Отчет» алыс қалады.
-  /// Сондықтан «+»-тен бірдей қашықтағы екі батырманың ені теңестіріледі: қысқа жазудың екі жағына көрінбейтін бос орын қосылады.
-  /// Орын жетпесе, жүйе жазуды қияды, сол үшін қаріп алдын ала сәл кішірейеді
+  /// Жүйе батырманың енін жазуының ұзындығына қарай береді: «Тапсырыс» «+»-ке тығылып, «Отчет» алыс қалады, ал ұзынын қияды.
+  /// Сондықтан «+» барда белгі мен жазу бір өлшемдегі бір сурет болып салынады: батырмалар тең, жазу қиылмайды
   private func even(_ b: UITabBar) {
-    guard let l = b.items, titles.count == 4 else { return }
-    let lap = CGFloat(data["variant"] as? Int ?? 10)
-    // Жүйенің өлшемі: жазудың жанындағы бос орын 33, ең кіші ені 74, көрші батырмалар lap-қа дейін қабаттаса алады
-    let room = (b.bounds.width - 50 + 4 * lap - 74) / 2 - 2 * 33, least: CGFloat = 41
-    var size: CGFloat = 10.1, pair: [CGFloat] = []
-    func width(_ s: String) -> CGFloat { (s as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: size, weight: .semibold)]).width }
-    repeat {
-      size -= 0.1
-      let w = titles.map(width)
-      pair = [max(w[0], w[3], least), max(w[1], w[2], least)]
-    } while pair[0] + pair[1] > room && size > 7.5
-    let to = [pair[0], pair[1], pair[1], pair[0]]
-    NSLog("FIT v%.0f w%.0f size %.1f", lap, b.bounds.width, size)
-    for t in l where t.tag >= 0 {
-      var s = titles[t.tag]
-      t.accessibilityLabel = s
-      while width("\u{200A}" + s + "\u{200A}") <= to[t.tag] + 0.4 { s = "\u{200A}" + s + "\u{200A}" }
-      t.title = s
-      t.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: size, weight: .medium)], for: .normal)
-      t.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: size, weight: .semibold)], for: .selected)
+    let v = data["variant"] as? Int ?? 0
+    let slot: CGFloat = v & 8 != 0 ? 74 : 60
+    func width(_ s: String, _ size: CGFloat) -> CGFloat { (s as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: size, weight: .semibold)]).width }
+    let wide = titles.map { width($0, 10) }.max() ?? 0
+    let size = min(10, max(7.5, 10 * 60 / max(wide, 1)))
+    for t in b.items ?? [] {
+      if t.tag < 0 { if v & 16 == 0 { t.image = UIGraphicsImageRenderer(size: CGSize(width: v & 1 != 0 ? 30 : slot, height: v & 1 != 0 ? 26 : 42)).image { _ in } }; continue }
+      t.accessibilityLabel = titles[t.tag]
+      guard v & 16 == 0, let icon = t.image else { t.title = nil; continue }
+      func tile(_ w: UIFont.Weight) -> UIImage {
+        let s = titles[t.tag] as NSString, a: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: size, weight: w)], box = s.size(withAttributes: a)
+        var i = UIGraphicsImageRenderer(size: CGSize(width: slot, height: 42)).image { _ in
+          icon.withRenderingMode(.alwaysOriginal).draw(at: CGPoint(x: slot / 2 - 15, y: 0))
+          s.draw(at: CGPoint(x: (slot - box.width) / 2, y: 29), withAttributes: a)
+        }
+        if v & 1 != 0 { i = i.withAlignmentRectInsets(UIEdgeInsets(top: 0, left: slot / 2 - 15, bottom: 16, right: slot / 2 - 15)) }
+        return i.withRenderingMode(.alwaysTemplate)
+      }
+      t.title = nil
+      t.image = tile(.medium)
+      t.selectedImage = tile(.semibold)
+      if v & 2 != 0 {
+        let look = UITabBarAppearance()
+        look.configureWithDefaultBackground()
+        for l in [look.stackedLayoutAppearance.normal, look.stackedLayoutAppearance.selected] { l.badgePositionAdjustment = UIOffset(horizontal: 15 - slot / 2, vertical: 0) }
+        t.standardAppearance = look
+        t.scrollEdgeAppearance = look
+      }
+      if v & 4 != 0 { t.imageInsets = UIEdgeInsets(top: 4, left: 0, bottom: -4, right: 0) }
     }
   }
 
@@ -140,9 +148,9 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
     guard let bar else { return }
     func go(_ v: UIView) {
       let n = String(describing: type(of: v))
-      if n.contains("Button") || n.contains("Label") || n.contains("Selection") || n.contains("Lens") || n.contains("Platter") {
+      if n.contains("Button") || n.contains("Label") || n.contains("Image") || n.contains("Badge") || n.contains("Selection") || n.contains("Lens") || n.contains("Platter") {
         let f = v.convert(v.bounds, to: box)
-        NSLog("BAR W%.0f v%d i%d %@ x%.1f w%.1f mid%.1f y%.1f %@", box.bounds.width, data["variant"] as? Int ?? 1, (data["index"] as? NSNumber)?.intValue ?? -1, n, f.minX, f.width, f.midX, f.midY, (v as? UILabel)?.text ?? "")
+        NSLog("BAR W%.0f v%d i%d %@ x%.1f w%.1f mid%.1f y%.1f %@", box.bounds.width, data["variant"] as? Int ?? 1, (data["index"] as? NSNumber)?.intValue ?? -1, n, f.minX, f.width, f.midX, f.midY, (v is UIImageView ? "h\(f.height)" : nil) ?? (v as? UILabel)?.text ?? "")
       }
       v.subviews.forEach(go)
     }

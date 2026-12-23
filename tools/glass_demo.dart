@@ -22,12 +22,12 @@ class _Demo extends StatefulWidget {
 
 class _DemoState extends State<_Demo> {
   int _n = 0;
-static const _steps = [(1, 390.0, 0), (2, 390.0, 0), (1, 402.0, 0), (1, 375.0, 1), (0, 390.0, 2), (3, 390.0, 0), (1, 430.0, 0)];
+  static const _steps = [(1, 390.0, 0), (2, 402.0, 0), (0, 390.0, 2)];
 
   @override
   void initState() {
     super.initState();
-    Timer.periodic(const Duration(seconds: 22), (_) => mounted ? setState(() => _n++) : null);
+    Timer.periodic(const Duration(seconds: 30), (_) => mounted ? setState(() => _n++) : null);
   }
 
   @override
@@ -44,7 +44,7 @@ static const _steps = [(1, 390.0, 0), (2, 390.0, 0), (1, 402.0, 0), (1, 375.0, 1
     return Scaffold(
       backgroundColor: const Color(0xFF151917),
       body: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-        for (final v in const [8, 10, 13, 17]) ...[Text('v$v', style: const TextStyle(color: Colors.white54)), SizedBox(width: w, child: bar(v)), const SizedBox(height: 30)],
+        for (final v in const [0, 1, 2, 4, 5, 16]) ...[Text('v$v', style: const TextStyle(color: Colors.white54)), SizedBox(width: w, child: bar(v)), const SizedBox(height: 4)],
       ]),
     );
   }
