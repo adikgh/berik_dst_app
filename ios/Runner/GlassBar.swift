@@ -114,7 +114,14 @@ final class GlassBar: NSObject, FlutterPlatformView, UITabBarDelegate {
     if items.indices.contains(i), bar.selectedItem !== items[i] { bar.selectedItem = items[i] }
   }
 
-  func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) { channel.invokeMethod("tap", arguments: item.tag) }
+  /// Батырма ауысқандағы iPhone-ның жеңіл «тық» дірілі (user 2026-12-23)
+  private let tick = UISelectionFeedbackGenerator()
+
+  func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
+    if item.tag != (data["index"] as? NSNumber)?.intValue { tick.selectionChanged() }
+    tick.prepare()
+    channel.invokeMethod("tap", arguments: item.tag)
+  }
 }
 
 /// Вебтегі иконка (Font Awesome) суретке айналады: түсін мәзірдің өзі береді. Қаріп Flutter-дің assets ішінде тұр (tools/fonts.sh)

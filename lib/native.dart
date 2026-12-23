@@ -31,6 +31,14 @@ class Native {
     } catch (_) {}
   }
 
+  /// Бастау бетінің әуені: [file] жайлап қосылады, null болса жайлап басылып тоқтайды
+  static Future<void> music({String? file, double at = 0, double volume = 0}) async {
+    if (!supported) return;
+    try {
+      await _call('music', {if (file != null) 'file': file, 'at': at, 'volume': volume});
+    } catch (_) {}
+  }
+
   /// Бет түсіру: {vec: 128 сан, photo: base64 (тек тіркегенде)}. Адам өзі жапса null.
   static Future<Map<String, dynamic>?> face({required bool enroll, required String lang}) async {
     final r = await _call('face', {'enroll': enroll, 'lang': lang});

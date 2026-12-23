@@ -7,6 +7,7 @@ import '../api.dart';
 import '../t.dart';
 import 'order_card.dart';
 import 'fa.dart';
+import 'bye.dart';
 
 /// Беттің ішкі мәзірі, вебтегідей екі түрі бар: тапсырыс беттерінде сұр жолақ пен ақ белгі (dist.css .bp_tabs),
 /// қалғанында ақ жолақ пен ашық жасыл белгі (Статистикадағы Күн | Апта | Ай | Жыл).
@@ -146,14 +147,13 @@ class IconBtn extends StatelessWidget {
 class SwipeButton extends StatefulWidget {
   final String text;
 
-  /// Тұтқадағы сурет; сырғытқанда қол бұлғайды
-  final String img;
-  final Color color;
+  /// Батырманың ішіндегі тірі көрініс
+  final Bye kind;
 
   /// Жүріп жатқан қадам; null болса дайын тұр
   final String? step;
   final VoidCallback? onDone;
-  const SwipeButton({super.key, required this.text, required this.img, required this.onDone, this.step, this.color = kGreen});
+  const SwipeButton({super.key, required this.text, required this.kind, required this.onDone, this.step});
 
   @override
   State<SwipeButton> createState() => _SwipeButtonState();
@@ -161,17 +161,40 @@ class SwipeButton extends StatefulWidget {
 
 class _SwipeButtonState extends State<SwipeButton> with TickerProviderStateMixin {
   static const _h = 68.0;
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 320));
+  static const _shade = [Shadow(color: Color(0x73000000), blurRadius: 8)];
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 650));
 
-  /// Тұрған кездегі қозғалыс: жазудан жарық өтеді, қол анда-санда бұлғайды
-  late final _live = AnimationController(vsync: this, duration: const Duration(milliseconds: 3200));
+  /// Көріністің уақыты, секунд
+  late final _tick = createTicker(_frame);
+  final _time = ValueNotifier<double>(0);
+  double _from = 0, _last = 0, _speed = 0;
 
   bool get _on => widget.onDone != null && widget.step == null;
 
+  void _frame(Duration d) {
+    final t = _from + d.inMicroseconds / 1e6, dt = t - _time.value;
+    if (dt <= 0) return;
+    final v = ((_c.value - _last).abs() / dt * .6).clamp(0.0, 1.0);
+    _last = _c.value;
+    _speed += (v - _speed) * (1 - math.exp(-dt * 9));
+    _time.value = t;
+  }
+
   void _run() {
-    final go = _on && !MediaQuery.disableAnimationsOf(context);
-    if (go && !_live.isAnimating) _live.repeat();
-    if (!go && _live.isAnimating) _live.reset();
+    final go = widget.onDone != null && !MediaQuery.disableAnimationsOf(context);
+    if (go && !_tick.isActive) {
+      _from = _time.value;
+      _tick.start();
+    }
+    if (!go && _tick.isActive) _tick.stop();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    ByeArt.load().then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -190,52 +213,46 @@ class _SwipeButtonState extends State<SwipeButton> with TickerProviderStateMixin
 
   @override
   void dispose() {
+    _tick.dispose();
+    _time.dispose();
     _c.dispose();
-    _live.dispose();
     super.dispose();
   }
 
-  /// Жазу үстінен солдан оңға өтетін жарық, iPhone-ның бұрынғы «slide to unlock» жазуындай
+  /// Жазу үстінен солдан оңға баяу өтетін жарық, iPhone-ның бұрынғы «slide to unlock» жазуындай
   Widget _shine(Widget child) => AnimatedBuilder(
-        animation: _live,
+        animation: _time,
         child: child,
         builder: (_, child) {
-          if (!_live.isAnimating) return child!;
-          final x = -1.8 + 3.6 * Curves.easeInOut.transform((_live.value / .7).clamp(0, 1));
+          if (!_tick.isActive) return child!;
+          final x = -1.8 + 3.6 * Curves.easeInOut.transform((_time.value % 5.2 / 3.6).clamp(0, 1));
           return ShaderMask(
-            blendMode: BlendMode.srcIn,
+            blendMode: BlendMode.modulate,
             shaderCallback: (r) => LinearGradient(
               begin: Alignment(x - .7, -.25),
               end: Alignment(x + .7, .25),
-              colors: const [Color(0xA6FFFFFF), Colors.white, Color(0xA6FFFFFF)],
+              colors: const [Color(0xCCFFFFFF), Colors.white, Color(0xCCFFFFFF)],
             ).createShader(r),
             child: child,
           );
         },
       );
 
-  double get _angle {
-    if (_c.value > .01) return math.sin(_c.value.clamp(0, 1) * math.pi * 5) * .32;
-    final t = ((_live.value - .62) / .3).clamp(0.0, 1.0);
-    return math.sin(t * math.pi * 4) * .24 * math.sin(t * math.pi);
-  }
-
-  void _back() => _c.animateTo(0, curve: Curves.easeOutBack);
+  void _back() => _c.animateTo(0, curve: Curves.easeInOutCubic);
 
   void _end() {
-    if (_c.value < .82) return _back();
-    _c.animateTo(1, duration: const Duration(milliseconds: 120));
+    if (_c.value < .75) return _back();
+    _c.animateTo(1, duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic);
     HapticFeedback.mediumImpact();
     widget.onDone?.call();
     // onDone қадам бастамаса (қате бірден шықса), тұтқа тұрып қалмасын
-    Future.delayed(const Duration(milliseconds: 400), () {
+    Future.delayed(const Duration(milliseconds: 900), () {
       if (mounted && widget.step == null) _back();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final base = widget.onDone == null ? kOff : widget.color;
     return Semantics(
       button: true,
       enabled: _on,
@@ -243,59 +260,53 @@ class _SwipeButtonState extends State<SwipeButton> with TickerProviderStateMixin
       onTap: _on ? widget.onDone : null,
       excludeSemantics: true,
       child: LayoutBuilder(builder: (_, box) {
-        final way = box.maxWidth - _h;
+        final road = widget.kind == Bye.road;
+        // Скутер үйдің алдына дейін ғана барады, саусақтан қалмасын
+        final way = box.maxWidth - _h - (road ? 58 : 0);
         return GestureDetector(
           onHorizontalDragStart: _on ? (_) => _c.stop() : null,
           onHorizontalDragUpdate: _on ? (d) => _c.value += d.delta.dx / way : null,
           onHorizontalDragEnd: _on ? (_) => _end() : null,
           onHorizontalDragCancel: _on ? _back : null,
-          child: AnimatedBuilder(
-            animation: _c,
-            builder: (_, __) => Container(
+          child: Opacity(
+            opacity: widget.onDone == null ? .5 : 1,
+            child: SizedBox(
               height: _h,
-              decoration: BoxDecoration(color: base, borderRadius: BorderRadius.circular(_h / 2)),
               child: Stack(children: [
                 Positioned.fill(
-                  left: widget.step == null ? _h : 24,
-                  right: 24,
-                  child: Center(
-                    child: widget.step != null
-                        ? Row(mainAxisSize: MainAxisSize.min, children: [
-                            const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)),
-                            const SizedBox(width: 12),
-                            Flexible(child: Text(widget.step!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white))),
-                          ])
-                        : Opacity(
-                            opacity: (1 - _c.value * 1.6).clamp(0, 1),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: _shine(Row(mainAxisSize: MainAxisSize.min, children: [
-                                Text(widget.text, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Colors.white)),
-                                const SizedBox(width: 10),
-                                const Ico(Far.angleDoubleRight, color: Colors.white),
-                              ])),
-                            ),
-                          ),
-                  ),
-                ),
-                if (widget.step == null)
-                  Positioned(
-                    left: _c.value.clamp(0, 1) * way,
-                    top: 0,
-                    child: Container(
-                      width: _h - 12,
-                      height: _h - 12,
-                      margin: const EdgeInsets.all(6),
-                      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                      child: Center(
-                        child: AnimatedBuilder(
-                          animation: _live,
-                          builder: (_, child) => Transform.rotate(angle: _angle, alignment: const Alignment(.4, .8), child: child),
-                          child: Image.asset(widget.img, width: 40, height: 40, opacity: AlwaysStoppedAnimation(widget.onDone == null ? .45 : 1)),
-                        ),
-                      ),
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      painter: ByePainter(kind: widget.kind, k: () => _c.value, t: () => _time.value, v: () => _speed, repaint: Listenable.merge([_c, _time])),
                     ),
                   ),
+                ),
+                Positioned.fill(
+                  left: widget.step == null ? _h : 16,
+                  right: widget.step == null ? (road ? 84 : _h - 20) : (road ? 132 : _h + 4),
+                  child: Center(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 350),
+                      child: widget.step != null
+                          ? FittedBox(key: const ValueKey(1), fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)),
+                              const SizedBox(width: 12),
+                              Text(widget.step!, style: const TextStyle(fontSize: 16, height: 1.2, fontWeight: FontWeight.w600, color: Colors.white, shadows: _shade)),
+                            ]))
+                          : AnimatedBuilder(
+                              key: const ValueKey(0),
+                              animation: _c,
+                              builder: (_, child) => Opacity(opacity: (1 - _c.value * 2.2).clamp(0, 1), child: child),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: _shine(Padding(
+                                  padding: const EdgeInsets.all(8),
+                                  child: Text(widget.text, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: Colors.white, shadows: _shade)),
+                                )),
+                              ),
+                            ),
+                    ),
+                  ),
+                ),
               ]),
             ),
           ),

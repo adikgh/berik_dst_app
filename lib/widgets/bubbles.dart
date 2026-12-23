@@ -179,7 +179,7 @@ class BubblesState extends State<Bubbles> with SingleTickerProviderStateMixin {
       c.drawImageRect(src, Rect.fromLTWH(i % 6 * 256, i ~/ 6 * 256, 256, 256), Rect.fromCenter(center: o, width: k, height: k), Paint()..filterQuality = FilterQuality.high);
       c.restore();
     } else {
-      c.drawCircle(o, r, Paint()..shader = ui.Gradient.radial(o, r, const [Color(0x0FFFFFFF), Color(0x1FFFFFFF), Color(0x73E4FFF3)], const [0, .68, 1]));
+      c.drawCircle(o, r, Paint()..shader = ui.Gradient.radial(o, r, const [Color(0x0FFFFFFF), Color(0x1FFFFFFF), Color(0x73FFF0DC)], const [0, .68, 1]));
       // Астыңғы жақтағы жарық шағылысы: бос шар да таза шыныдай көрінсін
       c.drawArc(Rect.fromCircle(center: o, radius: r * .78), .35, 1.1, false, Paint()..style = PaintingStyle.stroke..strokeWidth = r * .09..strokeCap = StrokeCap.round..color = const Color(0x73FFFFFF)..maskFilter = MaskFilter.blur(BlurStyle.normal, cell * .012));
     }
@@ -293,7 +293,7 @@ class _Paint extends CustomPainter {
 
     // Ортадағы шар
     if (k > 0) {
-    canvas.drawCircle(mid, ring, Paint()..shader = ui.Gradient.radial(mid, ring, [Color.fromRGBO(255, 255, 255, .10 * k), Color.fromRGBO(255, 255, 255, .15 * k), Color.fromRGBO(214, 255, 236, .10 + .34 * k)], const [0, .7, 1]));
+    canvas.drawCircle(mid, ring, Paint()..shader = ui.Gradient.radial(mid, ring, [Color.fromRGBO(58, 44, 82, .42 * k), Color.fromRGBO(58, 44, 82, .30 * k), Color.fromRGBO(255, 232, 200, .10 + .34 * k)], const [0, .7, 1]));
     BubblesState.rim(canvas, mid, ring, 5 - 3 * k, s._time * .5, (1 - k * .35) * (k * 6).clamp(0.0, 1.0));
     }
     {

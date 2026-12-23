@@ -24,8 +24,14 @@ flutter:
   uses-material-design: true
   assets:
     - assets/img/bubbles.webp
-    - assets/img/bye.webp
+    - assets/img/scooter.webp
+    - assets/img/house.webp
+    - assets/img/plane.webp
+    - assets/img/cloud.webp
+    - assets/snd/
     - assets/
+  shaders:
+    - shaders/sea.frag
   fonts:
     # Вебтегі қаріп. Ол жақта 400, 500, 600 ғана бар, одан қалыңы жоқ: 700 бен 800 де SemiBold болып көрінеді
     - family: Nunito

@@ -6,6 +6,7 @@ import '../notify.dart';
 import '../shift.dart';
 import '../t.dart';
 import '../widgets/fa.dart';
+import '../widgets/bye.dart';
 import '../widgets/glass_bar.dart';
 import '../widgets/ui.dart';
 import 'account.dart';
@@ -176,6 +177,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       Api.i.city = '${(d['company'] as Map?)?['city'] ?? 'shymkent'}';
       if (!mounted) return;
       setState(() => _me = d);
+      Bye.mine = Bye.of(_secs);
       if (_att) {
         Shift.i.start();
       } else {
