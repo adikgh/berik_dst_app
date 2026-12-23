@@ -52,6 +52,12 @@ object Geo {
     // Рұқсаттар
 
     fun allowed(c: Context) = ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    /** Өлшемнің жасы, мс. Кей телефонның GPS-і бұл өріске басқа сағатты жазады (теріс не жылдармен өлшенеді): ондайда жаңа деп аламыз */
+    fun age(l: Location): Long {
+        val ms = (SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / 1_000_000
+        return if (ms < 0 || ms > 24 * 3_600_000L) 0 else ms
+    }
+
     fun turnedOn(c: Context) = LocationManagerCompat.isLocationEnabled(c.getSystemService(Context.LOCATION_SERVICE) as LocationManager)
     fun awake(c: Context) = (c.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(c.packageName)
 
@@ -241,7 +247,7 @@ class Fix(private val c: Context, private val time: Long, private val good: Floa
     }
 
     private fun got(l: Location) {
-        if (over || !l.hasAccuracy() || SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos > 15_000_000_000) return
+        if (over || !l.hasAccuracy() || Geo.age(l) > 15_000) return
         val b = best
         // Жалған локация бір рет келсе де, нағызы оны жасырып қалмауы керек
         if (b != null && Geo.fake(b) && !Geo.fake(l)) return

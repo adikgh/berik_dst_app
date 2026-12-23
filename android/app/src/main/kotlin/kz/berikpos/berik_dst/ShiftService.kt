@@ -180,7 +180,7 @@ class ShiftService : Service() {
     private fun decide(l: Location) {
         val places = Geo.places(this)
         if (l.accuracy > 50 || places.isEmpty() || Geo.fake(l)) return
-        val at = System.currentTimeMillis() - (SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / 1_000_000
+        val at = System.currentTimeMillis() - Geo.age(l)
         if (places.all { it.far(l) - l.accuracy > reach(it) + 5 }) {
             if (suspect == 0L) suspect = at
             if (at - suspect >= 10_000) Geo.judge(this, false, null, suspect)
