@@ -5,7 +5,7 @@ name: android-check
 on:
   push:
     branches: ['claude/**']
-    paths: ['android/**', 'tools/android_*', '.github/workflows/android_check.yml']
+    paths: ['android/**', 'lib/native.dart', 'lib/shift*.dart', 'lib/widgets/web/**', 'lib/widgets/live/**', 'tools/android_*', '.github/workflows/android_check.yml']
   workflow_dispatch:
 
 concurrency:
