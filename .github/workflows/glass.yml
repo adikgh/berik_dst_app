@@ -29,13 +29,16 @@ jobs:
       - name: Сурет
         run: |
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS-26' in k for x in d[k] if 'iPhone' in x['name']][-1])")
-          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID"
-          xcrun simctl install "$ID" build/ios/iphonesimulator/Runner.app
-          xcrun simctl launch "$ID" kz.berikpos.berikDst
-          sleep 9; xcrun simctl io "$ID" screenshot glass1.png
-          sleep 90; xcrun simctl io "$ID" screenshot glass2.png
+          # Симулятор кейде қатып қалады: әр қадамға уақыт шегі, app.log қатесін көрсетеді
+          t() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          xcrun simctl boot "$ID" || true; t 420 xcrun simctl bootstatus "$ID" || true
+          t 180 xcrun simctl install "$ID" build/ios/iphonesimulator/Runner.app || t 180 xcrun simctl install "$ID" build/ios/iphonesimulator/Runner.app
+          t 150 xcrun simctl launch --console-pty "$ID" kz.berikpos.berikDst > app.log 2>&1 &
+          sleep 25; t 60 xcrun simctl io "$ID" screenshot glass1.png || true
+          sleep 90; t 60 xcrun simctl io "$ID" screenshot glass2.png || true
+          echo end >> app.log
       - run: |
           gh release delete ${{ inputs.demo }}-check --yes --cleanup-tag || true
-          gh release create ${{ inputs.demo }}-check glass1.png glass2.png --prerelease --target "$GITHUB_SHA" --title "iOS 26 симуляторы: ${{ inputs.demo }}" --notes ""
+          gh release create ${{ inputs.demo }}-check glass*.png app.log --prerelease --target "$GITHUB_SHA" --title "iOS 26 симуляторы: ${{ inputs.demo }}" --notes ""
         env:
           GH_TOKEN: ${{ github.token }}
