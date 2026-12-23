@@ -8,6 +8,8 @@ import 'page.dart';
 /// Тек браузердегі тексеру көшірмесі үшін
 Future<void> forget() async {}
 
+bool get mic => false;
+
 WebPage open(
   String url, {
   required Color bg,

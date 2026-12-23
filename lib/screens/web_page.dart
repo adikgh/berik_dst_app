@@ -44,7 +44,7 @@ class _WebScreenState extends State<WebScreen> {
       _ready = false;
     });
     try {
-      final d = await Api.i.post('web', {'key': widget.keyName, 'look': Look.i.dark ? 'dark' : 'light'});
+      final d = await Api.i.post('web', {'key': widget.keyName, 'look': Look.i.dark ? 'dark' : 'light', if (WebPage.mic) 'mic': '1'});
       if (!mounted) return;
       setState(() => _p = WebPage.open('${d['url']}', bg: _bg, onReady: _on, onFail: _fail, onMsg: _msg, onAsk: _ask));
     } catch (e) {

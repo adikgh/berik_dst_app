@@ -1,10 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import 'page.dart';
+
+bool get mic => defaultTargetPlatform == TargetPlatform.iOS;
 
 Future<void> forget() async {
   try {
@@ -23,7 +26,10 @@ WebPage open(
     _Io(url, bg, onReady, onFail, onMsg, onAsk);
 
 class _Io implements WebPage {
-  final _c = WebViewController();
+  // Бет тек өз сайтымыз (onNavigationRequest), сондықтан микрофонды беттің өзі қайта сұрамайды, жүйенің бір рұқсаты жетеді
+  final _c = WebViewController(
+    onPermissionRequest: (r) => unawaited(mic && r.types.every((t) => t == WebViewPermissionResourceType.microphone) ? r.grant() : r.deny()),
+  );
   final String _host;
   bool _off = false, _seen = false;
   Timer? _look;
