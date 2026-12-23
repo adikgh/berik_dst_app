@@ -242,7 +242,7 @@ if ($api_queue) {
 if (in_array($a, ['att', 'att_face', 'att_in', 'att_out', 'att_ev', 'att_brk', 'att_back', 'tasks', 'task_done'], true) || ($a == 'my_queue' && has_sec('courier'))) { include __DIR__.'/att.php'; exit; }
 if ($a == 'pay') { include __DIR__.'/pay.php'; exit; } // Жалақы: әр адам тек өзінікін көреді
 if (isset(API_NEED[$a])) { if (!has_sec(...API_NEED[$a])) fail('no_access', 403); }
-elseif (!in_array($a, ['me', 'password'], true)) fail('action', 404);
+elseif (!in_array($a, ['me', 'password', 'avatar'], true)) fail('action', 404);
 include __DIR__.'/roles.php';
 
 switch ($a) {
@@ -250,12 +250,13 @@ switch ($a) {
 	// Профиль, компания және қосулы бөлімдер
 	case 'me':
 		require_once __DIR__.'/../team/lib.php';
+		require_once __DIR__.'/../acc/ava_lib.php';
 		$pn = array_filter(array_map('pos_name', $api_roles));
 		$types = []; // бос = Раздача бөлімі жоқ
 		$tq = db::query("select nms from retail_orders_type order by number asc");
 		while ($t = mysqli_fetch_assoc($tq)) if (has_sec('dist') && in_array($t['nms'], ['delivery', 'yourself', 'service', 'coffee']) && !empty($company_d[$t['nms']])) $types[] = $t['nms'];
 		out(['ok' => true,
-			'user' => ['id' => $user_id, 'name' => trim($user['name'].' '.$user['surname']), 'phone' => (string)$user['phone'], 'img' => $user['img'] ? '/assets/uploads/users/'.$user['img'] : '', 'position' => implode(', ', $pn)],
+			'user' => ['id' => $user_id, 'name' => trim($user['name'].' '.$user['surname']), 'phone' => (string)$user['phone'], 'img' => $user['img'] ? '/assets/uploads/users/'.$user['img'] : '', 'position' => implode(', ', $pn), 'ava' => ava::get($user)],
 			'sections' => $api_secs,
 			'att' => !api_boss(),
 			'pay' => !api_boss(), // «Жалақы» беті (1.3.2-ден бастап; ескі программа sections-тан бейтаныс бөлімді күтпейді)
@@ -265,6 +266,14 @@ switch ($a) {
 			'whatsapp' => (string)@$site['whatsapp'],
 			'lang' => t::lang(),
 		]);
+
+	// Аватар мен фон (1.3.6): multipart, өрістері вебтегі acc/get.php?ava сияқты
+	case 'avatar':
+		require_once __DIR__.'/../acc/ava_lib.php';
+		if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail('method', 405);
+		if (($e = ava::save($user, $_POST, $_FILES)) !== '') fail($e);
+		$u = mysqli_fetch_assoc(db::query("select id, img from user where id = '".(int)$user_id."'"));
+		out(['ok' => true, 'ava' => ava::get($u)]);
 
 	// Тапсырыстар тізімі: sort = new | road | history | myself | myself_yes | service | service_yes | coffee | none
 	case 'orders':

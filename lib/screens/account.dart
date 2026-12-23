@@ -8,6 +8,8 @@ import '../t.dart';
 import '../widgets/fa.dart';
 import '../widgets/order_card.dart';
 import '../widgets/ui.dart';
+import '../widgets/live/card.dart';
+import 'avatar.dart';
 import 'couriers.dart';
 import 'home.dart';
 import 'login.dart';
@@ -38,6 +40,7 @@ class AccountScreen extends StatefulWidget {
 }
 
 class _AccountScreenState extends State<AccountScreen> {
+  final _live = LiveCtl();
   static const _looks = ['auto', 'light', 'dark'];
 
   Future<void> _password() async {
@@ -62,18 +65,7 @@ class _AccountScreenState extends State<AccountScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(tw('Аккаунт', 'Аккаунт', 'Account', 'Akkaunt', 'Аккаунт'))),
       body: ListView(padding: EdgeInsets.fromLTRB(16, 12, 16, 24 + MediaQuery.paddingOf(context).bottom), children: [
-        _box(Row(children: [
-          Avatar(name, img: '${u['img'] ?? ''}', size: 64),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-              Text(phoneFmt('${u['phone']}'), style: TextStyle(fontSize: 15, color: kMuted)),
-              const SizedBox(height: 8),
-              Wrap(spacing: 6, runSpacing: 6, children: [Tag('${u['position']}', kGreen), Tag(cmp, kText2)]),
-            ]),
-          ),
-        ])),
+        u['ava'] is Map ? _me(u, name, cmp) : _box(_old(u, name, cmp)),
         if (widget.att) Padding(padding: const EdgeInsets.only(bottom: 14), child: WorkBlock(onMore: () => _open(const WorkScreen(days: true)), onStart: widget.onStart)),
         if (own.isNotEmpty) _list(own),
         _list([
@@ -112,6 +104,71 @@ class _AccountScreenState extends State<AccountScreen> {
           ),
         ),
       ]),
+    );
+  }
+
+  /// Сервер аватар мен фонды әлі білмесе, бұрынғы түрі
+  Widget _old(Map<String, dynamic> u, String name, String cmp) => Row(children: [
+        Avatar(name, img: '${u['img'] ?? ''}', size: 64),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+            Text(phoneFmt('${u['phone']}'), style: TextStyle(fontSize: 15, color: kMuted)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 6, runSpacing: 6, children: [Tag('${u['position']}', kGreen), Tag(cmp, kText2)]),
+          ]),
+        ),
+      ]);
+
+  /// Тірі аватар, артында қозғалатын фон, астында жазуы бар батырма (user 2026-12-23: вебтегідей)
+  Widget _me(Map<String, dynamic> u, String name, String cmp) {
+    final ava = Map<String, dynamic>.from(u['ava'] as Map);
+    final head = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 20, height: 1.2, fontWeight: FontWeight.w600)),
+      const SizedBox(height: 2),
+      Text([u['position'], cmp].where((s) => '$s'.isNotEmpty).join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: kGreenT)),
+      Text(phoneFmt('${u['phone']}'), style: TextStyle(fontSize: 14, color: kText2)),
+    ]);
+    Future<void> edit() async {
+      final r = await showSheet<Object?>(context, (_) => AvatarSheet(ava: ava, name: name, head: head), grab: false);
+      if (r is! Map || !mounted) return;
+      setState(() {
+        u['ava'] = r;
+        u['img'] = r['img'];
+      });
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          GestureDetector(onTap: _live.poke, child: LiveCard(ava: ava, name: name, height: '${ava['bg']}'.isEmpty ? 140 : 236, ctl: _live, child: head)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: Material(
+              color: kPill,
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: edit,
+                child: SizedBox(
+                  height: 48,
+                  child: Row(children: [
+                    const SizedBox(width: 14),
+                    Ico(Far.smile, size: 17, color: kGreenT),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(tw('Аватар мен фон', 'Аватар и фон', 'Avatar and cover', 'Avatar va fon', 'Аватар жана фон'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
+                    Ico(Far.chevronRight, size: 13, color: kFaint),
+                    const SizedBox(width: 14),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ]),
+      ),
     );
   }
 

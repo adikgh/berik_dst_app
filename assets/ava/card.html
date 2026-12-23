@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+*{ box-sizing: border-box; } html, body{ margin: 0; height: 100%; background: transparent; overflow: hidden; -webkit-user-select: none; -webkit-touch-callout: none; }
+#c{ position: fixed; inset: 0; overflow: hidden; }
+/* фон төмен қарай баяу жоғалып, программаның өз түсіне (ақ не қараңғы) сіңеді */
+.bg{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; -webkit-mask-image: linear-gradient(#000 26%, rgba(0,0,0,.96) 33%, rgba(0,0,0,.87) 41%, rgba(0,0,0,.70) 50%, rgba(0,0,0,.48) 59%, rgba(0,0,0,.27) 68%, rgba(0,0,0,.11) 77%, rgba(0,0,0,.03) 86%, transparent 94%); mask-image: linear-gradient(#000 26%, rgba(0,0,0,.96) 33%, rgba(0,0,0,.87) 41%, rgba(0,0,0,.70) 50%, rgba(0,0,0,.48) 59%, rgba(0,0,0,.27) 68%, rgba(0,0,0,.11) 77%, rgba(0,0,0,.03) 86%, transparent 94%); }
+.old{ animation: gone .9s ease both; } @keyframes gone{ to{ opacity: 0; } }
+.avx{ position: absolute; left: 16px; bottom: 14px; width: 104px; height: 104px; z-index: 2; }
+.avx::before{ content: ''; position: absolute; inset: 0; border-radius: 50%; border: 3px solid #fff; background: radial-gradient(circle at 35% 25%, #fff, var(--c, #ffd9b8) 75%); box-shadow: 0 3px 10px rgba(0,0,0,.18); }
+.avx_c{ position: absolute; inset: 0; clip-path: path('M-40 -90H144V52H101A49 49 0 0 1 3 52H-40Z'); }
+.avx_c img{ position: absolute; left: 1px; bottom: 4px; width: 102px; height: 102px; }
+.avx_c canvas{ position: absolute; left: 50%; bottom: -9px; width: 146px; height: 146px; margin-left: -73px; }
+.avx_c canvas.z{ width: 102px; height: 102px; margin-left: -51px; bottom: 3px; }
+.free .avx_c{ clip-path: none; }
+.free .avx_c canvas{ width: 241px; height: 241px; margin-left: -121px; bottom: -57px; }
+.ph > img{ position: absolute; inset: 3px; width: 98px; height: 98px; border-radius: 50%; object-fit: cover; }
+.ini{ display: flex; align-items: center; justify-content: center; font: 700 34px -apple-system, sans-serif; color: #fff; }
+.ini::before{ background: #0EA768; z-index: -1; }
+</style></head><body><div id="c"><span class="avx"></span></div>

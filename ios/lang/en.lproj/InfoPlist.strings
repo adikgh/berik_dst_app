@@ -2,3 +2,4 @@
 "NSLocationWhenInUseUsageDescription" = "To check that you are at the work place when you tap “I’m here”.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "During the shift, the time you leave the work place and come back is recorded and your employer sees it. Where you go is not recorded, and there is no tracking outside the shift.";
 "NSMotionUsageDescription" = "To notice accurately and with little battery use that you left your place during the shift. Your employer sees the times you leave and return; steps and routes are not recorded.";
+"NSPhotoLibraryUsageDescription" = "To set your own profile photo. Only the photo you pick is used.";
