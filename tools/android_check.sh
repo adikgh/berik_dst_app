@@ -10,6 +10,8 @@ alive() { [ "$(adb get-state 2> /dev/null)" = device ] || { log "ҚАТЕ: эм�
 crashed() { grep -a -q "FATAL EXCEPTION" out/app.log && { log "ҚАТЕ: программа құлады"; shot qulady; finish; exit 1; }; return 0; }
 finish() {
   kill $LOGCAT 2> /dev/null
+  # Оқиғаның уақыты осы сәтке жақын болуы керек
+  grep -a "СЕРВЕР оқиға" out/app.log | grep -a -qE "=[a-z0-9]+ -?[0-9]{4,} с бұрын" && log "ҚАТЕ: оқиғаның уақыты дұрыс емес"
   grep -a -E "ҚАДАМ|FATAL|ҚАТЕ|FACE_TEST|berik" out/app.log | cut -c1-300 | tail -150 >> out/check.log
   grep -a -A25 "FATAL EXCEPTION" out/app.log | head -60 >> out/check.log
 }
