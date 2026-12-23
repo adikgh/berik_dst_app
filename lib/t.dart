@@ -230,6 +230,10 @@ String errText(Object e) {
       return tw('Уақыт бітті, қайта көріңіз', 'Время вышло, повторите', 'Time is up, try again', 'Vaqt tugadi, qayta urinib ko‘ring', 'Убакыт бүттү, кайра көрүңүз');
     case 'already':
       return tw('Келгеніңіз белгіленген', 'Приход уже отмечен', 'Your arrival is already marked', 'Kelganingiz belgilangan', 'Келгениңиз белгиленген');
+    case 'changed':
+      return tw('Тапсырыстар жаңа ғана өзгерді. Жаңа санды қарап, қайта қабылдаңыз', 'Заказы только что изменились. Проверьте новые цифры и примите ещё раз', 'Orders have just changed. Check the new numbers and accept again', 'Buyurtmalar hozirgina o‘zgardi. Yangi raqamlarni ko‘rib, qayta qabul qiling', 'Буйрутмалар жаңы эле өзгөрдү. Жаңы санды карап, кайра кабыл алыңыз');
+    case 'cash':
+      return tw('Қолма-қол сома кассаға тапсыратынынан артық', 'Наличных больше, чем нужно сдать в кассу', 'Cash is more than what is due to the cashbox', 'Naqd summa kassaga topshiriladigandan ko‘p', 'Накталай сумма кассага тапшырчудан көп');
     case 'no_shift':
       return tw('Ашық смена жоқ', 'Нет открытой смены', 'No open shift', 'Ochiq smena yo‘q', 'Ачык смена жок');
     case 'task_other':

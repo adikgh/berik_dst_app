@@ -86,6 +86,29 @@ class SubMenu extends StatelessWidget {
   }
 }
 
+/// Бір күн, ‹ › батырмаларымен. Болашақ күн жоқ
+class DayNav extends StatelessWidget {
+  final String day, today;
+  final ValueChanged<String> onTap;
+  const DayNav({super.key, required this.day, required this.today, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final d = DateTime.parse(day);
+    String to(int n) => ymd(DateTime(d.year, d.month, d.day + n));
+    return Row(children: [
+      IconBtn(Far.chevronLeft, tw('Алдыңғы күн', 'Предыдущий день', 'Previous day', 'Oldingi kun', 'Мурунку күн'), () => onTap(to(-1)), bg: kCard, line: kLine),
+      Expanded(
+        child: Text('${day == today ? tw('Бүгін', 'Сегодня', 'Today', 'Bugun', 'Бүгүн') : wdFull(d)}, ${dayMonth(d)}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+      ),
+      Opacity(
+        opacity: day == today ? .35 : 1,
+        child: IconBtn(Far.chevronRight, tw('Келесі күн', 'Следующий день', 'Next day', 'Keyingi kun', 'Кийинки күн'), day == today ? null : () => onTap(to(1)), bg: kCard, line: kLine),
+      ),
+    ]);
+  }
+}
+
 /// Тапсырыс беттерінің басы, вебтегідей: ақ жолақ, «Тапсырыс саны», астында табтары. Тізіммен бірге жоғары кетеді
 class HeadPanel extends StatelessWidget {
   final int count;
