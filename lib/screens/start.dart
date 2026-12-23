@@ -24,16 +24,19 @@ class StartScreen extends StatefulWidget {
 /// Instagram-дағы видео бойынша (user 2026-12-23): көк жарықтағы ақ батырма төменнен жоғары тартылады, тартқан сайын бұлдыр көрініс ашылады,
 /// соңына жеткенде үлкен шар ортаға жиналып, көпіршіктер айқындалады, сол кезде орын мен бет тексеріледі
 class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProviderStateMixin {
-  static const _at = .5;
   static const _knob = 54.0;
+  static const _round = TextStyle(fontFamily: 'StartRound', color: Colors.white, height: 1.22);
   static const _sans = TextStyle(fontFamily: 'StartSans', fontWeight: FontWeight.w500, color: Colors.white);
 
   Timer? _tick;
   final _bub = GlobalKey<BubblesState>();
+  final _head = GlobalKey();
   late final _pull = AnimationController(vsync: this, duration: const Duration(milliseconds: 380));
   late final _open = AnimationController(vsync: this, duration: const Duration(milliseconds: 1300));
   late final _wave = AnimationController(vsync: this, duration: const Duration(milliseconds: 1900))..repeat();
   bool _busy = false;
+  Timer? _noteOff;
+  (String, bool)? _note; // хабар, баптауға өту керек пе
   Offset _down = Offset.zero;
 
   @override
@@ -45,10 +48,50 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
   @override
   void dispose() {
     _tick?.cancel();
+    _noteOff?.cancel();
     _pull.dispose();
     _open.dispose();
     _wave.dispose();
     super.dispose();
+  }
+
+  /// Қате хабары жоғарыда шығады: астында батырма мен «Өткізіп жіберуді» жауып қалады екен
+  @override
+  void msg(String s, {bool settings = false, bool done = false}) {
+    if (done) return super.msg(s, done: true);
+    _noteOff?.cancel();
+    _noteOff = Timer(const Duration(seconds: 8), () => setState(() => _note = null));
+    setState(() => _note = (s, settings));
+  }
+
+  Rect? _words() {
+    final b = _head.currentContext?.findRenderObject() as RenderBox?;
+    return b == null || !b.hasSize ? null : b.localToGlobal(Offset.zero) & b.size;
+  }
+
+  /// Жоғарғы жазу: сәлемдесу, аты, күні мен жұмыс орны
+  Widget _title(String hi, String name, String start, List<String> pl, DateTime n) {
+    final cmp = '${(widget.me['company'] as Map)['name']}';
+    // Бір әріппен аталған орын («F») түсініксіз, орнына компания аты тұрады
+    final place = pl.isEmpty ? '' : pl.length > 1 ? tw('${pl.length} жұмыс орны', 'Рабочих мест: ${pl.length}', 'Work places: ${pl.length}', '${pl.length} ta ish joyi', '${pl.length} жумуш орду') : pl.first.length > 2 ? pl.first : cmp;
+    final day = '${wdFull(n)}, ${dayMonth(n)}';
+    final from = start.isEmpty ? '' : tw('Смена $start-де басталады', 'Смена с $start', 'Shift starts at $start', 'Smena $start da boshlanadi', 'Смена $start башталат');
+    Widget chip(IconData i, String s) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(color: const Color(0x2EFFFFFF), borderRadius: BorderRadius.circular(20)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Ico(i, size: 15, color: Colors.white),
+            const SizedBox(width: 8),
+            Flexible(child: Text(s, maxLines: 1, overflow: TextOverflow.ellipsis, style: _sans.copyWith(fontSize: 15, shadows: _shade))),
+          ]),
+        );
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Text(hi, textAlign: TextAlign.center, style: _round.copyWith(shadows: _shade, fontSize: 19)),
+      const SizedBox(height: 4),
+      Text(name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: _round.copyWith(shadows: _shade, fontSize: 34, letterSpacing: -.6)),
+      const SizedBox(height: 16),
+      Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [chip(Far.calendarAlt, day), if (place.isNotEmpty) chip(Far.mapMarkerAlt, place), if (from.isNotEmpty) chip(Far.clock, from)]),
+    ]);
   }
 
   bool get _ready => Native.supported && Shift.i.places.isNotEmpty;
@@ -69,7 +112,10 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
 
   Future<void> _go() async {
     if (_busy || !_ready) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _note = null;
+    });
     HapticFeedback.mediumImpact();
     await _pull.animateTo(1, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
     if (!mounted) return;
@@ -95,27 +141,28 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
     final n = DateTime.now();
     final start = '${d['start']}';
     final pl = {for (final p in Shift.i.places) '${p['name']}'}.toList();
-    final names = pl.take(pl.length > 2 ? 1 : 2).join(', ') + (pl.length > 2 ? tw(', тағы ${pl.length - 1}', ', ещё ${pl.length - 1}', ', ${pl.length - 1} more', ', yana ${pl.length - 1}', ', дагы ${pl.length - 1}') : '');
     final hi = n.hour >= 5 && n.hour < 12
         ? tw('Қайырлы таң', 'Доброе утро', 'Good morning', 'Xayrli tong', 'Кутман таң')
         : n.hour >= 12 && n.hour < 18
             ? tw('Қайырлы күн', 'Добрый день', 'Good afternoon', 'Xayrli kun', 'Кутман күн')
             : tw('Қайырлы кеш', 'Добрый вечер', 'Good evening', 'Xayrli kech', 'Кутман кеч');
-    final label = !Native.supported
+    final title = !Native.supported
         ? tw('Бетпен белгілеу әзірге тек iPhone-да бар', 'Отметка по лицу пока только на iPhone', 'Face check-in works only on iPhone for now', 'Yuz bilan belgilash hozircha faqat iPhone’da bor', 'Бет менен белгилөө азырынча iPhone’до гана бар')
         : pl.isEmpty
             ? tw('Бастық жұмыс орнын әлі белгілемеген', 'Руководитель ещё не указал рабочее место', 'The boss has not set the work place yet', 'Rahbar ish joyini hali belgilamagan', 'Жетекчи жумуш ордун али белгилей элек')
             : '${d['face']}' == 'none'
-                ? tw('Бетіңізді тіркеу үшін жоғары тартыңыз', 'Потяните вверх, чтобы зарегистрировать лицо', 'Swipe up to register your face', 'Yuzingizni ro‘yxatga olish uchun yuqoriga torting', 'Бетиңизди каттоо үчүн өйдө тартыңыз')
-                : tw('Жұмысты бастау үшін жоғары тартыңыз', 'Потяните вверх, чтобы начать работу', 'Swipe up to start work', 'Ishni boshlash uchun yuqoriga torting', 'Ишти баштоо үчүн өйдө тартыңыз');
+                ? tw('Бетті тіркеу', 'Регистрация лица', 'Register your face', 'Yuzni ro‘yxatga olish', 'Бетти каттоо')
+                : tw('Жұмысты бастау', 'Начать работу', 'Start work', 'Ishni boshlash', 'Ишти баштоо');
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: const Color(0xFF0D0512),
         body: LayoutBuilder(builder: (context, box) {
-          final h = box.maxHeight, w = box.maxWidth, low = MediaQuery.paddingOf(context).bottom;
-          final from = h - low - 122; // батырманың ортасы
-          final way = from - h * _at;
+          final h = box.maxHeight, w = box.maxWidth, low = MediaQuery.paddingOf(context).bottom, up = MediaQuery.paddingOf(context).top;
+          // Батырма ортадан сәл төмен, бас бармақ еркін жетеді; сағат тұрған шар одан жоғары, жазудың астында
+          final from = h * .66;
+          final mid = max(h * .42, up + 262);
+          final way = from - mid;
           return Listener(
             onPointerDown: (e) => _down = e.localPosition,
             onPointerMove: (e) => _bub.currentState?.push(e.localPosition, e.delta),
@@ -129,20 +176,20 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
               onVerticalDragEnd: _busy || !_ready ? null : (e) => _release(e.primaryVelocity ?? 0),
               onVerticalDragCancel: _busy || !_ready ? null : () => _release(0),
               child: Stack(fit: StackFit.expand, children: [
-                const _Sky([Color(0xFF7F97D6), Color(0xFFE9A27C), Color(0xFFFF8A2B), Color(0xFFE8461C), Color(0xFFA01F22), Color(0xFF4A0E27), Color(0xFF1B0820), Color(0xFF0D0512)], [0, .10, .20, .36, .50, .66, .80, 1]),
-                // Бастапқы күңгірт түс, тартқан сайын ашылады
+                const _Sky([Color(0xFF7F97D6), Color(0xFFE9A27C), Color(0xFFFF8A2B), Color(0xFFEE4B2B), Color(0xFFB02445), Color(0xFF64205A), Color(0xFF2C1650), Color(0xFF120C2C)], [0, .10, .21, .38, .53, .68, .83, 1]),
+                // Бастапқы түс: шабдалыдан көкке дейін біртіндеп, қара мен қоңырсыз. Тартқан сайын ашылады
                 FadeTransition(
                   opacity: ReverseAnimation(_pull),
-                  child: const _Sky([Color(0xFFFF9148), Color(0xFFFF6B40), Color(0xFFE05F48), Color(0xFF94503F), Color(0xFF54383A), Color(0xFF2C222B), Color(0xFF1C1822)], [0, .20, .34, .50, .64, .80, 1]),
+                  child: const _Sky([Color(0xFFFFB783), Color(0xFFFF9468), Color(0xFFFA7168), Color(0xFFDD5680), Color(0xFFA9479B), Color(0xFF6A40AC), Color(0xFF3539AE), Color(0xFF1B2F9C)], [0, .16, .30, .43, .55, .67, .80, 1]),
                 ),
-                IgnorePointer(child: Bubbles(key: _bub, at: _at, pull: _pull, open: _open, text: '${n.hour.toString().padLeft(2, '0')}:${n.minute.toString().padLeft(2, '0')}')),
+                IgnorePointer(child: Bubbles(key: _bub, clear: _words, at: mid / h, pull: _pull, open: _open, text: '${n.hour.toString().padLeft(2, '0')}:${n.minute.toString().padLeft(2, '0')}')),
                 AnimatedBuilder(
                   animation: Listenable.merge([_pull, _open, _wave]),
                   builder: (_, __) {
                     final p = _pull.value.clamp(0.0, 1.0), o = _open.value;
                     final rest = (1 - p * 4).clamp(0.0, 1.0);
                     return Stack(children: [
-                      Positioned.fill(child: CustomPaint(painter: _Glow(low, (_ready ? 1 : .45) * (1 - Curves.easeIn.transform(p))))),
+                      Positioned.fill(child: CustomPaint(painter: _Glow(h - from, (_ready ? 1 : .45) * (1 - Curves.easeIn.transform(p))))),
                       if (_ready && o < .3)
                         Positioned(
                           left: w / 2 - 60,
@@ -170,28 +217,43 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
                             ),
                           ),
                         ),
-                      if (rest > 0)
+                      if (rest > 0) ...[
+                        Positioned(
+                          left: 24,
+                          right: 24,
+                          top: from + 50,
+                          child: Opacity(
+                            opacity: rest,
+                            child: Semantics(
+                              button: _ready,
+                              onTap: _ready ? _go : null,
+                              child: Column(children: [
+                                Text(title, textAlign: TextAlign.center, style: _round.copyWith(fontSize: _ready ? 28 : 18, letterSpacing: -.4)),
+                                if (_ready) ...[
+                                  const SizedBox(height: 6),
+                                  Text(tw('Батырманы жоғары тартыңыз', 'Потяните кнопку вверх', 'Swipe the button up', 'Tugmani yuqoriga torting', 'Баскычты өйдө тартыңыз'),
+                                      textAlign: TextAlign.center, style: _sans.copyWith(fontSize: 16, color: const Color(0xE6FFFFFF))),
+                                ],
+                              ]),
+                            ),
+                          ),
+                        ),
                         Positioned(
                           left: 24,
                           right: 24,
                           bottom: low + 4,
                           child: Opacity(
                             opacity: rest,
-                            child: Column(children: [
-                              Semantics(
-                                button: _ready,
-                                onTap: _ready ? _go : null,
-                                child: Text(label, textAlign: TextAlign.center, style: _sans.copyWith(fontSize: 15)),
-                              ),
-                              const SizedBox(height: 8),
-                              TextButton(
-                                style: TextButton.styleFrom(foregroundColor: const Color(0xB3FFFFFF), minimumSize: const Size(120, 44)),
+                            child: Center(
+                              child: TextButton(
+                                style: TextButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size(160, 50)),
                                 onPressed: _busy ? null : Shift.i.skip,
-                                child: Text(tw('Өткізіп жіберу', 'Пропустить', 'Skip', 'O‘tkazib yuborish', 'Өткөрүп жиберүү'), style: _sans.copyWith(fontSize: 13, color: const Color(0xB3FFFFFF))),
+                                child: Text(tw('Өткізіп жіберу', 'Пропустить', 'Skip', 'O‘tkazib yuborish', 'Өткөрүп жиберүү'), style: _sans.copyWith(fontSize: 16.5, color: const Color(0xE6FFFFFF))),
                               ),
-                            ]),
+                            ),
                           ),
                         ),
+                      ],
                     ]);
                   },
                 ),
@@ -200,28 +262,17 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
                   child: FadeTransition(
                     opacity: CurvedAnimation(parent: _open, curve: const Interval(.35, .8, curve: Curves.easeOut)),
                     child: SafeArea(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(28, 28, 28, 0),
-                        child: Column(children: [
-                          Text('${(widget.me['company'] as Map)['name']}'.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: _sans.copyWith(fontSize: 11, letterSpacing: 2.4, shadows: _shade)),
-                          const SizedBox(height: 12),
-                          Text.rich(
-                            TextSpan(children: [
-                              TextSpan(text: '$hi,\n', style: const TextStyle(fontFamily: 'StartSerif', fontStyle: FontStyle.italic, fontWeight: FontWeight.w400, letterSpacing: -.2)),
-                              TextSpan(text: '${d['name']}'),
-                            ]),
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: _sans.copyWith(fontSize: 33, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.6, shadows: _shade),
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                          child: AnimatedOpacity(
+                            key: _head,
+                            duration: const Duration(milliseconds: 200),
+                            opacity: _note == null ? 1 : 0,
+                            child: _title(hi, '${d['name']}', start, pl, n),
                           ),
-                          const SizedBox(height: 12),
-                          Text(
-                            ['${wdFull(n)}, ${dayMonth(n)}', if (start.isNotEmpty) tw('Смена $start-де басталады', 'Смена с $start', 'Shift starts at $start', 'Smena $start da boshlanadi', 'Смена $start башталат'), if (names.isNotEmpty) names].join('\n'),
-                            textAlign: TextAlign.center,
-                            style: _sans.copyWith(fontSize: 14, height: 1.45, color: const Color(0xE6FFFFFF), shadows: _shade),
-                          ),
-                        ]),
+                        ),
                       ),
                     ),
                   ),
@@ -248,6 +299,33 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
                     ),
                   ),
                 ),
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  top: up + 12,
+                  child: IgnorePointer(
+                    ignoring: _note == null,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      child: _note == null
+                          ? const SizedBox(width: double.infinity)
+                          : Semantics(
+                              liveRegion: true,
+                              child: Container(
+                                key: ValueKey(_note),
+                                padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+                                decoration: BoxDecoration(color: const Color(0xFFFFF7F2), borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x33501008), blurRadius: 24, offset: Offset(0, 8))]),
+                                child: Row(children: [
+                                  const Ico(Far.infoCircle, size: 20, color: Color(0xFFD2452B)),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: Text(_note!.$1, style: _sans.copyWith(fontSize: 15.5, height: 1.35, color: const Color(0xFF2A1210)))),
+                                  if (_note!.$2) TextButton(onPressed: Native.openSettings, child: Text(tw('Баптау', 'Настройки', 'Settings', 'Sozlamalar', 'Жөндөөлөр'))),
+                                ]),
+                              ),
+                            ),
+                    ),
+                  ),
+                ),
               ]),
             ),
           );
@@ -269,15 +347,17 @@ class _Sky extends StatelessWidget {
       DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors, stops: stops)));
 }
 
-/// Батырманың артындағы көк жарық: төменнен шығып тұрған күмбез
+/// Батырманың артындағы көк жарық: астынан көтеріліп, батырмадан сәл жоғары біртіндеп сөнеді
 class _Glow extends CustomPainter {
-  final double low, a;
-  const _Glow(this.low, this.a);
+  /// Батырма ортасының астынан биіктігі
+  final double knob;
+  final double a;
+  const _Glow(this.knob, this.a);
 
   @override
   void paint(Canvas canvas, Size size) {
     if (a <= 0) return;
-    final r = size.width * .66, h = low + 196;
+    final r = size.width * .86, h = knob + 150;
     canvas.save();
     canvas.translate(size.width / 2, size.height);
     canvas.scale(1, h / r);
@@ -286,11 +366,11 @@ class _Glow extends CustomPainter {
         r,
         Paint()
           ..shader = ui.Gradient.radial(Offset.zero, r, [
-            for (final (c, k) in const [(Color(0xFF4C86FF), 1.0), (Color(0xFF0A5BFF), 1.0), (Color(0xFF0648E0), .95), (Color(0xFF0434A8), .7), (Color(0xFF042A80), 0.0)]) c.withValues(alpha: k * a),
-          ], const [0, .42, .68, .84, 1]));
+            for (final (c, k) in const [(Color(0xFF2E6BFF), 1.0), (Color(0xFF1F5FFF), .95), (Color(0xFF1C57F5), .78), (Color(0xFF1F50E6), .5), (Color(0xFF2A4BD8), .22), (Color(0xFF3548CC), 0.0)]) c.withValues(alpha: k * a),
+          ], const [0, .3, .5, .68, .84, 1]));
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_Glow o) => o.a != a || o.low != low;
+  bool shouldRepaint(_Glow o) => o.a != a || o.knob != knob;
 }

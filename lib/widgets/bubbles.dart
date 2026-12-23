@@ -6,7 +6,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 /// Сабын көпіршіктері: ортадағы шардан ұшып шығып, экранға қарай үлкейе береді. Саусақпен итеріледі, басса жарылады.
-/// Суреттер: Microsoft Fluent Emoji (MIT), assets/img/bubbles.webp, 4×4.
+/// Суреттер аватарларға таңдалған иконкалардың қозғалмайтын түрі (тағам, жануар, елес): assets/img/bubbles.webp, 6×6, шығу тегі LICENSE.txt ішінде.
 /// Бет ауыр болмасын: әр көпіршік бір рет салынып суретке айналады, кадр сайын тек сол суреттер орналастырылады.
 class Bubbles extends StatefulWidget {
   /// Ортадағы шардың ішіндегі жазу (сағат)
@@ -20,7 +20,9 @@ class Bubbles extends StatefulWidget {
 
   /// 0..1: ашылу. Үлкен шар бүкіл экраннан ортаға жиналады, соның артынан бәрі айқындалады
   final Animation<double> open;
-  const Bubbles({super.key, required this.text, required this.pull, required this.open, this.at = .5});
+  /// Жоғарғы жазудың орны: ашылғанда көпіршіктер оның үстіне шықпайды
+  final Rect? Function()? clear;
+  const Bubbles({super.key, required this.text, required this.pull, required this.open, this.at = .5, this.clear});
 
   @override
   State<Bubbles> createState() => BubblesState();
@@ -136,15 +138,15 @@ class BubblesState extends State<Bubbles> with SingleTickerProviderStateMixin {
   }
 
   static const _cell = 256.0;
-  static const _pics = 16;
+  static const _pics = 36, _cols = 8, _rows = 5;
 
-  /// 16 суретті көпіршік пен 4 бос көпіршік бір суретте, 5×4
+  /// 36 суретті көпіршік пен 4 бос көпіршік бір суретте, 8×5
   static Future<ui.Image> _atlas(ui.Image src, double cell, double blur) async {
     final rec = ui.PictureRecorder();
     final c = Canvas(rec);
-    for (var i = 0; i < 20; i++) {
+    for (var i = 0; i < _cols * _rows; i++) {
       c.save();
-      c.translate(i % 5 * cell, (i ~/ 5) * cell);
+      c.translate(i % _cols * cell, (i ~/ _cols) * cell);
       c.clipRect(Rect.fromLTWH(0, 0, cell, cell));
       if (blur > 0) c.saveLayer(null, Paint()..imageFilter = ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur, tileMode: TileMode.decal));
       _bubble(c, src, i, cell);
@@ -152,7 +154,7 @@ class BubblesState extends State<Bubbles> with SingleTickerProviderStateMixin {
       c.restore();
     }
     final pic = rec.endRecording();
-    final out = await pic.toImage((cell * 5).round(), (cell * 4).round());
+    final out = await pic.toImage((cell * _cols).round(), (cell * _rows).round());
     pic.dispose();
     return out;
   }
@@ -173,8 +175,8 @@ class BubblesState extends State<Bubbles> with SingleTickerProviderStateMixin {
       c.save();
       c.clipPath(Path()..addOval(box));
       c.drawRect(box, Paint()..shader = ui.Gradient.radial(o + Offset(-r * .3, -r * .5), r * 1.9, t));
-      final k = r * 1.66;
-      c.drawImageRect(src, Rect.fromLTWH(i % 4 * 256, i ~/ 4 * 256, 256, 256), Rect.fromCenter(center: o + Offset(0, r * .10), width: k, height: k), Paint()..filterQuality = FilterQuality.high);
+      final k = r * 1.42;
+      c.drawImageRect(src, Rect.fromLTWH(i % 6 * 256, i ~/ 6 * 256, 256, 256), Rect.fromCenter(center: o, width: k, height: k), Paint()..filterQuality = FilterQuality.high);
       c.restore();
     } else {
       c.drawCircle(o, r, Paint()..shader = ui.Gradient.radial(o, r, const [Color(0x08FFFFFF), Color(0x0AFFFFFF), Color(0x4DFFD9C2)], const [0, .7, 1]));
@@ -214,7 +216,7 @@ class _Bubble {
     reach = .75 + r.nextDouble() * .5;
     // Көбі ұсақ, анда-санда біреуі жақындап келеді
     big = r.nextDouble() < .22 ? 62 + r.nextDouble() * 26 : 20 + r.nextDouble() * 26;
-    cell = r.nextDouble() < .2 ? 16 + r.nextInt(4) : i % 16;
+    cell = r.nextDouble() < .16 ? BubblesState._pics + r.nextInt(4) : i % BubblesState._pics;
     off = vel = Offset.zero;
   }
 
@@ -254,14 +256,23 @@ class _Paint extends CustomPainter {
 
     void draw(ui.Image img, int cell, Offset o, double r, double a) {
       if (a <= .01) return;
-      final w = img.width / 5, h = r / .40 / 2;
-      canvas.drawImageRect(img, Rect.fromLTWH(cell % 5 * w, (cell ~/ 5) * w, w, w), Rect.fromCenter(center: o, width: h * 2, height: h * 2),
+      final w = img.width / BubblesState._cols, h = r / .40 / 2;
+      canvas.drawImageRect(img, Rect.fromLTWH(cell % BubblesState._cols * w, (cell ~/ BubblesState._cols) * w, w, w), Rect.fromCenter(center: o, width: h * 2, height: h * 2),
           Paint()..color = Color.fromRGBO(255, 255, 255, a)..filterQuality = FilterQuality.medium);
+    }
+
+    // Жазу шыққан сайын оның тұсындағы көпіршіктер сөнеді
+    final words = k > 0 ? s.widget.clear?.call() : null;
+    final hide = ((s.widget.open.value - .3) / .35).clamp(0.0, 1.0);
+    double near(Offset o, double r) {
+      if (words == null) return 1;
+      final d = (o - Offset(o.dx.clamp(words.left, words.right), o.dy.clamp(words.top, words.bottom))).distance - r;
+      return 1 - hide * (1 - (d / 26).clamp(0.0, 1.0));
     }
 
     for (final b in List.of(s._all)..sort((a, c) => a.radius.compareTo(c.radius))) {
       final o = b.pos(mid, size), r = b.radius;
-      final a = fade * (b.p / .07).clamp(0.0, 1.0) * ((1 - b.p) / .12).clamp(0.0, 1.0);
+      final a = fade * (b.p / .07).clamp(0.0, 1.0) * ((1 - b.p) / .12).clamp(0.0, 1.0) * near(o, r);
       // Шардың ішінде қалғаны әлі бұлдыр, тым жақындағаны да бұлдырайды
       var blur = b.big > 60 ? ((b.p - .72) / .16).clamp(0.0, 1.0) : 0.0;
       if (k < 1) blur = max(blur, ((ring - (o - mid).distance) / 40).clamp(0.0, 1.0));

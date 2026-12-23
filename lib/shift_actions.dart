@@ -12,7 +12,8 @@ mixin ShiftActions<T extends StatefulWidget> on State<T> {
   /// Батырмада тұратын қадам аты; null болса бос
   String? step;
 
-  void msg(String s, {bool settings = false}) {
+  /// [done]: іс бітті, бет ауысқалы тұр
+  void msg(String s, {bool settings = false, bool done = false}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
@@ -79,7 +80,7 @@ mixin ShiftActions<T extends StatefulWidget> on State<T> {
         if (!come) Shift.i.skipAt = DateTime.now(); // кеткен адамға бастау беті бірден қайта шықпасын
         if (!mounted) return;
         final t = hm((r['at'] as num).toInt());
-        msg(come ? tw('Келгеніңіз жазылды: $t', 'Приход записан: $t', 'Arrival recorded: $t', 'Kelganingiz yozildi: $t', 'Келгениңиз жазылды: $t') : tw('Кеткеніңіз жазылды: $t', 'Уход записан: $t', 'Leaving recorded: $t', 'Ketganingiz yozildi: $t', 'Кеткениңиз жазылды: $t'));
+        msg(come ? tw('Келгеніңіз жазылды: $t', 'Приход записан: $t', 'Arrival recorded: $t', 'Kelganingiz yozildi: $t', 'Келгениңиз жазылды: $t') : tw('Кеткеніңіз жазылды: $t', 'Уход записан: $t', 'Leaving recorded: $t', 'Ketganingiz yozildi: $t', 'Кеткениңиз жазылды: $t'), done: true);
         if (come && !Shift.i.always && Shift.i.watch) await permit();
       });
 
