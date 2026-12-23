@@ -21,7 +21,7 @@
 	const API_NEED = [
 		'orders' => ['dist'], 'assign' => ['dist'], 'give' => ['dist'], 'table' => ['dist'],
 		'couriers' => ['dist'], 'courier_add' => ['dist'], 'courier_edit' => ['dist'], 'courier_del' => ['dist'],
-		'order' => ['dist', 'orders', 'courier'], 'poll' => ['dist', 'orders', 'kitchen', 'courier'],
+		'order' => ['dist', 'orders', 'courier'], 'poll' => ['dist', 'orders', 'kitchen', 'courier', 'tasks', 'team'],
 		'all' => ['orders'], 'stat' => ['stat'],
 		'kitchen' => ['kitchen'], 'kitchen_st' => ['kitchen'],
 		'my' => ['courier'], 'my_take' => ['courier'], 'my_done' => ['courier'], 'my_refuse' => ['courier'], 'my_route' => ['courier'], 'my_queue' => ['courier'],

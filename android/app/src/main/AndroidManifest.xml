@@ -43,6 +43,9 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Firebase: түрі көрсетілмеген хабарламаның белгісі мен түрі -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="main" />
         <activity
             android:name=".FaceActivity"
             android:exported="false"

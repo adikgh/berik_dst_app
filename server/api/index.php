@@ -240,7 +240,11 @@ if ($api_queue) {
 
 // Келу-кету мен тапсырмалар — барлық жұмысшыға
 if (in_array($a, ['att', 'att_face', 'att_in', 'att_out', 'att_ev', 'att_brk', 'att_back', 'tasks', 'task_done'], true) || ($a == 'my_queue' && has_sec('courier'))) { include __DIR__.'/att.php'; exit; }
-if ($a == 'pay') { include __DIR__.'/pay.php'; exit; } // Жалақы: әр адам тек өзінікін көреді
+if ($a == 'pay' || $a == 'pay_one') { include __DIR__.'/pay.php'; exit; } // Хабарламалар: барлық жұмысшыға (config/push.php)
+if (in_array($a, ['push_reg', 'push_del', 'push_set', 'notes'], true)) { include __DIR__.'/push.php'; exit; }
+// Жалақы: әр адам тек өзінікін көреді, бәрін тек Директор (pay_one, pay_all)
+if (in_array($a, ['pay_all', 'pay_add', 'pay_del'], true)) { include __DIR__.'/payall.php'; exit; }
+if (in_array($a, ['tabel', 'tabel_set', 'tabel_fix', 'health', 'reqs', 'req_add', 'req_del', 'req_set'], true)) { include __DIR__.'/tabel.php'; exit; }
 if (in_array($a, ['duty', 'duty_set', 'report', 'report_save'], true)) { include __DIR__.'/admin.php'; exit; } // Админ: смена қою, отчет қабылдау
 if (isset(API_NEED[$a])) { if (!has_sec(...API_NEED[$a])) fail('no_access', 403); }
 elseif (!in_array($a, ['me', 'password', 'avatar', 'name', 'web'], true)) fail('action', 404);
@@ -250,6 +254,8 @@ switch ($a) {
 
 	// Профиль, компания және қосулы бөлімдер
 	case 'me':
+		require_once __DIR__.'/../config/push.php'; push::tables();
+		$api_notes = function () use ($company, $user_id) { return push::unseen($company, $user_id); };
 		require_once __DIR__.'/../team/lib.php';
 		require_once __DIR__.'/../acc/ava_lib.php';
 		require_once __DIR__.'/../config/app_web.php';
@@ -263,9 +269,13 @@ switch ($a) {
 			'sections' => $api_secs,
 			'att' => !api_boss(),
 			'pay' => !api_boss(), // «Жалақы» беті (1.3.2-ден бастап; ескі программа sections-тан бейтаныс бөлімді күтпейді)
+			'pay_all' => api_boss(), // Директор: бәрінің жалақысы, жұмысшы беті, денсаулық, өтініштер (1.5.0-ден бастап)
+			'push' => push::app(), // Firebase баптауы; кілті салынбаса null, программа өз poll-ымен қалады
+			'notes' => $api_notes(),
 			'admin' => api_admin(), // Админ мәзірі: Раздача, Смена, Отчет; қалғаны «Аккаунт» ішінде (1.3.7-ден бастап)
 			'queue' => $api_queue && has_sec('courier'), // курьер кезегі қосулы ма
 			'web' => api_boss() ? app_web_menu($company, $branch ?: 1) : null, // Директор: вебтегі мәзір (1.4.0-ден бастап)
+			'add' => api_boss() ? null : app_web_list(app_web_add($user_id, $company)), // «+» Админ мен Шеф-поварға (1.6.0-ден бастап); директордікі web.add ішінде
 			'company' => ['id' => $company, 'name' => (string)@$company_d['name'], 'city' => trim((string)@$company_d['city']) ?: 'shymkent'],
 			'types' => $types,
 			'whatsapp' => (string)@$site['whatsapp'],
@@ -276,9 +286,9 @@ switch ($a) {
 	case 'web':
 		if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail('method', 405);
 		require_once __DIR__.'/../config/app_web.php';
-		if (!api_boss()) fail('no_access', 403);
 		if (!isset(APP_WEB[in_s('key')])) fail('not_found', 404);
-		out(['ok' => true, 'url' => app_web_url($user_id, $company, in_s('key'), in_s('look'), t::lang())]);
+		if (!api_boss() && !app_web_can($user_id, $company, in_s('key'))) fail('no_access', 403);
+		out(['ok' => true, 'url' => app_web_url($user_id, $company, in_s('key'), in_s('look'), t::lang(), in_s('mic') === '1')]);
 
 	// Аты, тегі (acc/get.php?profile сияқты)
 	case 'name':
@@ -325,7 +335,10 @@ switch ($a) {
 		if (has_sec('orders')) $cnt['orders'] = (int)mysqli_fetch_row(db::query("select count(*) from retail_orders where $pw and `paid` = 1 and order_status = 1"))[0];
 		if (has_sec('courier')) $cnt['courier'] = (int)mysqli_fetch_row(db::query("select count(*) from retail_orders where $pw and order_type = 1 and `сourier_id` = '$user_id' and order_status in (1, 8, 2, 11)"))[0];
 		$mx = (int)mysqli_fetch_assoc(db::query("select max(id) m from retail_orders where ins_dt BETWEEN '$start_cdate' and '$end_cdate' and `paid` = 1 and company_id = '$company'"))['m'];
-		out(['ok' => true, 'counts' => $cnt, 'last_id' => $mx]);
+		if (api_boss()) { require_once __DIR__.'/../team/tabel_lib.php'; $cnt['req'] = tabel::req_n($company); } // жауап күткен өтініштер
+		require_once __DIR__.'/../config/push.php'; push::tick($company);
+		$nt = mysqli_fetch_assoc(db::query("select id, kind, title, body, go from company_staff_push where user_id = '$user_id' and company_id = '$company' and seen = 0 order by id desc limit 1"));
+		out(['ok' => true, 'counts' => $cnt, 'last_id' => $mx, 'notes' => push::unseen($company, $user_id), 'note' => $nt ? ['id' => (int)$nt['id']] + $nt : null]);
 
 	// Курьерлер тізімі
 	case 'couriers':
@@ -352,6 +365,7 @@ switch ($a) {
 			$new = 2;
 		}
 		log_status($o['id'], $cur, $new);
+		if ($cid) { require_once __DIR__.'/../config/push.php'; push::tick($company, true); }
 		out(['ok' => true]);
 
 	// Өзімен / Сервис: клиент алды → Аяқталды (4)
