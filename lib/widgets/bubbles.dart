@@ -179,10 +179,12 @@ class BubblesState extends State<Bubbles> with SingleTickerProviderStateMixin {
       c.drawImageRect(src, Rect.fromLTWH(i % 6 * 256, i ~/ 6 * 256, 256, 256), Rect.fromCenter(center: o, width: k, height: k), Paint()..filterQuality = FilterQuality.high);
       c.restore();
     } else {
-      c.drawCircle(o, r, Paint()..shader = ui.Gradient.radial(o, r, const [Color(0x08FFFFFF), Color(0x0AFFFFFF), Color(0x4DFFD9C2)], const [0, .7, 1]));
+      c.drawCircle(o, r, Paint()..shader = ui.Gradient.radial(o, r, const [Color(0x0FFFFFFF), Color(0x1FFFFFFF), Color(0x73E4FFF3)], const [0, .68, 1]));
+      // Астыңғы жақтағы жарық шағылысы: бос шар да таза шыныдай көрінсін
+      c.drawArc(Rect.fromCircle(center: o, radius: r * .78), .35, 1.1, false, Paint()..style = PaintingStyle.stroke..strokeWidth = r * .09..strokeCap = StrokeCap.round..color = const Color(0x73FFFFFF)..maskFilter = MaskFilter.blur(BlurStyle.normal, cell * .012));
     }
     // Шеттегі кемпірқосақ жылтыры
-    rim(c, o, r, cell * .034, i * .7, i < _pics ? 1 : .55);
+    rim(c, o, r, cell * .034, i * .7, i < _pics ? 1 : .9);
     // Жарық түскен жері
     c.drawOval(Rect.fromCenter(center: o + Offset(-r * .42, -r * .52), width: r * .5, height: r * .34),
         Paint()..shader = ui.Gradient.radial(o + Offset(-r * .42, -r * .52), r * .25, const [Color(0xD9FFFFFF), Color(0x00FFFFFF)]));
@@ -271,8 +273,12 @@ class _Paint extends CustomPainter {
     }
 
     for (final b in List.of(s._all)..sort((a, c) => a.radius.compareTo(c.radius))) {
-      final o = b.pos(mid, size), r = b.radius;
-      final a = fade * (b.p / .07).clamp(0.0, 1.0) * ((1 - b.p) / .12).clamp(0.0, 1.0) * near(o, r);
+      final o = b.pos(mid, size);
+      // Жазуға жақындағаны күңгірттеніп тұрмай, кішірейіп жоғалады
+      final n = near(o, b.radius), r = b.radius * (.35 + .65 * n);
+      // Сағаттың үстінде көпіршік болмайды: шардың шетінен шығады
+      final out = 1 - k * (1 - (((o - mid).distance - ring + r) / (2 * r)).clamp(0.0, 1.0));
+      final a = fade * (b.p / .07).clamp(0.0, 1.0) * ((1 - b.p) / .12).clamp(0.0, 1.0) * (n * 3).clamp(0.0, 1.0) * out;
       // Шардың ішінде қалғаны әлі бұлдыр, тым жақындағаны да бұлдырайды
       var blur = b.big > 60 ? ((b.p - .72) / .16).clamp(0.0, 1.0) : 0.0;
       if (k < 1) blur = max(blur, ((ring - (o - mid).distance) / 40).clamp(0.0, 1.0));
@@ -287,12 +293,12 @@ class _Paint extends CustomPainter {
 
     // Ортадағы шар
     if (k > 0) {
-    canvas.drawCircle(mid, ring, Paint()..shader = ui.Gradient.radial(mid, ring, [Color.fromRGBO(40, 8, 24, .34 * k), Color.fromRGBO(70, 14, 30, .42 * k), Color.fromRGBO(255, 214, 196, .10 + .22 * k)], const [0, .72, 1]));
+    canvas.drawCircle(mid, ring, Paint()..shader = ui.Gradient.radial(mid, ring, [Color.fromRGBO(255, 255, 255, .10 * k), Color.fromRGBO(255, 255, 255, .15 * k), Color.fromRGBO(214, 255, 236, .10 + .34 * k)], const [0, .7, 1]));
     BubblesState.rim(canvas, mid, ring, 5 - 3 * k, s._time * .5, (1 - k * .35) * (k * 6).clamp(0.0, 1.0));
     }
     {
       final t = TextPainter(
-        text: TextSpan(text: text, style: TextStyle(fontFamily: 'StartSans', fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -.4, color: Colors.white.withValues(alpha: fade), fontFeatures: const [ui.FontFeature.tabularFigures()])),
+        text: TextSpan(text: text, style: TextStyle(fontFamily: 'StartRound', fontSize: 25, letterSpacing: -.4, color: Colors.white.withValues(alpha: fade), fontFeatures: const [ui.FontFeature.tabularFigures()])),
         textDirection: TextDirection.ltr,
       )..layout();
       t.paint(canvas, mid - Offset(t.width / 2, t.height / 2));

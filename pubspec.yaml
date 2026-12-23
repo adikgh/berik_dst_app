@@ -35,10 +35,6 @@ flutter:
         - asset: assets/fonts/Nunito_600SemiBold.ttf
           weight: 600
     # Тек «Жұмысты бастау» бетінде: Inter мен Montserrat Alternates (OFL)
-    - family: StartSans
-      fonts:
-        - {asset: assets/fonts/StartSans_Medium.ttf, weight: 500}
-        - {asset: assets/fonts/StartSans_Bold.ttf, weight: 700}
     - family: StartRound
       fonts: [{asset: assets/fonts/StartRound.ttf}]
     # tools/fonts.sh жүктейді

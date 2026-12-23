@@ -235,7 +235,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       extendBody: true,
       body: NotificationListener<ScrollNotification>(
         onNotification: _onScroll,
-        child: IndexedStack(index: _idx, children: [for (final t in tabs) t.$2(), account]),
+        child: IndexedStack(index: _idx, children: [for (final (i, w) in [for (final t in tabs) t.$2(), account].indexed) TickerMode(enabled: i == _idx, child: w)]),
       ),
       bottomNavigationBar: ValueListenableBuilder<bool>(
         valueListenable: _mini,

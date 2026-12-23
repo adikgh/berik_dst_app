@@ -237,7 +237,7 @@ class _ShiftCardState extends State<ShiftCard> with ShiftActions {
     final s = Shift.i;
     return [
       if (Native.supported)
-        SwipeButton(text: tw('Кеттім', 'Ушёл', 'I’m leaving', 'Ketdim', 'Кеттим'), icon: Far.signOut, color: kInk, step: step, onDone: _out)
+        SwipeButton(text: tw('Кеттім', 'Ушёл', 'I’m leaving', 'Ketdim', 'Кеттим'), img: 'assets/img/bye.webp', color: kInk, step: step, onDone: _out)
       else
         Text(tw('Бетпен белгілеу әзірге тек iPhone-да бар', 'Отметка по лицу пока только на iPhone', 'Face check-in works only on iPhone for now', 'Yuz bilan belgilash hozircha faqat iPhone’da bor', 'Бет менен белгилөө азырынча iPhone’до гана бар'), style: const TextStyle(color: kAmber, fontWeight: FontWeight.w600)),
       if (s.d!['face'] == 'wait') ...[

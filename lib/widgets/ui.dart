@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -159,27 +160,45 @@ class IconBtn extends StatelessWidget {
 /// Оңға сырғытып орындайтын батырма: абайсызда басылмайды
 class SwipeButton extends StatefulWidget {
   final String text;
-  final IconData icon;
+
+  /// Тұтқадағы сурет; сырғытқанда қол бұлғайды
+  final String img;
   final Color color;
 
   /// Жүріп жатқан қадам; null болса дайын тұр
   final String? step;
   final VoidCallback? onDone;
-  const SwipeButton({super.key, required this.text, required this.icon, required this.onDone, this.step, this.color = kGreen});
+  const SwipeButton({super.key, required this.text, required this.img, required this.onDone, this.step, this.color = kGreen});
 
   @override
   State<SwipeButton> createState() => _SwipeButtonState();
 }
 
-class _SwipeButtonState extends State<SwipeButton> with SingleTickerProviderStateMixin {
+class _SwipeButtonState extends State<SwipeButton> with TickerProviderStateMixin {
   static const _h = 68.0;
   late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 320));
 
+  /// Тұрған кездегі қозғалыс: жазудан жарық өтеді, қол анда-санда бұлғайды
+  late final _live = AnimationController(vsync: this, duration: const Duration(milliseconds: 3200));
+
   bool get _on => widget.onDone != null && widget.step == null;
+
+  void _run() {
+    final go = _on && !MediaQuery.disableAnimationsOf(context);
+    if (go && !_live.isAnimating) _live.repeat();
+    if (!go && _live.isAnimating) _live.reset();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _run();
+  }
 
   @override
   void didUpdateWidget(SwipeButton old) {
     super.didUpdateWidget(old);
+    _run();
     // Іс бітті не тоқтады: тұтқа орнына қайтады
     if (old.step != null && widget.step == null) _back();
   }
@@ -187,7 +206,33 @@ class _SwipeButtonState extends State<SwipeButton> with SingleTickerProviderStat
   @override
   void dispose() {
     _c.dispose();
+    _live.dispose();
     super.dispose();
+  }
+
+  /// Жазу үстінен солдан оңға өтетін жарық, iPhone-ның бұрынғы «slide to unlock» жазуындай
+  Widget _shine(Widget child) => AnimatedBuilder(
+        animation: _live,
+        child: child,
+        builder: (_, child) {
+          if (!_live.isAnimating) return child!;
+          final x = -1.8 + 3.6 * Curves.easeInOut.transform((_live.value / .7).clamp(0, 1));
+          return ShaderMask(
+            blendMode: BlendMode.srcIn,
+            shaderCallback: (r) => LinearGradient(
+              begin: Alignment(x - .7, -.25),
+              end: Alignment(x + .7, .25),
+              colors: const [Color(0x8CFFFFFF), Colors.white, Color(0x8CFFFFFF)],
+            ).createShader(r),
+            child: child,
+          );
+        },
+      );
+
+  double get _angle {
+    if (_c.value > .01) return math.sin(_c.value.clamp(0, 1) * math.pi * 5) * .32;
+    final t = ((_live.value - .62) / .3).clamp(0.0, 1.0);
+    return math.sin(t * math.pi * 4) * .24 * math.sin(t * math.pi);
   }
 
   void _back() => _c.animateTo(0, curve: Curves.easeOutBack);
@@ -239,11 +284,11 @@ class _SwipeButtonState extends State<SwipeButton> with SingleTickerProviderStat
                             opacity: (1 - _c.value * 1.6).clamp(0, 1),
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              child: _shine(Row(mainAxisSize: MainAxisSize.min, children: [
                                 Text(widget.text, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Colors.white)),
                                 const SizedBox(width: 10),
-                                const Ico(Far.angleDoubleRight, color: Color(0xB3FFFFFF)),
-                              ]),
+                                const Ico(Far.angleDoubleRight, color: Colors.white),
+                              ])),
                             ),
                           ),
                   ),
@@ -257,7 +302,13 @@ class _SwipeButtonState extends State<SwipeButton> with SingleTickerProviderStat
                       height: _h - 12,
                       margin: const EdgeInsets.all(6),
                       decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                      child: Ico(widget.icon, color: base, size: 28),
+                      child: Center(
+                        child: AnimatedBuilder(
+                          animation: _live,
+                          builder: (_, child) => Transform.rotate(angle: _angle, alignment: const Alignment(.4, .8), child: child),
+                          child: Image.asset(widget.img, width: 40, height: 40, opacity: AlwaysStoppedAnimation(widget.onDone == null ? .45 : 1)),
+                        ),
+                      ),
                     ),
                   ),
               ]),
