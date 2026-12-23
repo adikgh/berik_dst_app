@@ -1,7 +1,7 @@
 bubbles.webp, 36 pictures:
 - lion, fox, panda, rabbit, chick, horse, unicorn: from Microsoft Fluent Emoji (horse and unicorn: our own models in that style), https://github.com/microsoft/fluentui-emoji, MIT License below
-- dog, tiger, owl, monkey, cat: from Google Noto Emoji 3D, https://github.com/googlefonts/noto-emoji, partly recoloured (images: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0)
-- food and ghosts: our own drawings
+- dog, tiger, owl, monkey: from Google Noto Emoji 3D, https://github.com/googlefonts/noto-emoji, partly recoloured (images: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0)
+- food, ghosts and cat: our own drawings
 
 MIT License
 Copyright (c) Microsoft Corporation.
