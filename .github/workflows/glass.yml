@@ -1,5 +1,5 @@
 # Шыны мәзірді iOS 26 симуляторында ашып, суретке түсіреді: tools/glass_demo.dart. Суреттер: Releases → glass-check.
-# demo = ava: аватар мен фон карточкасы (tools/ava_demo.dart), суреттері ava-check ішінде
+# demo = ava: директордың программасы: «+», веб бет, Аккаунт, аватар (tools/ava_demo.dart), суреттері ava-check ішінде
 name: glass
 
 on:
@@ -23,7 +23,6 @@ jobs:
           flutter-version: '3.47.8'
           channel: stable
           cache: false
-      - run: bash tools/fonts.sh
       - run: flutter pub get
       # Симулятор алғаш ашылғанда бірнеше минут дайындалады, сондықтан жинаумен қатар ашылады
       - name: Симуляторды ашу

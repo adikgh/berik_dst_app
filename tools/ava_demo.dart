@@ -115,14 +115,6 @@ Future<void> main() async {
 
   _log('Статистика, мәзір native=${GlassBar.native}');
   await w(12);
-  await w(40); // симулятор ашылған бойда қатты жүктеулі тұрады
-  bar().onPlus!();
-  _log('«+»');
-  await w(10);
-  _tap('Расход');
-  await w(110);
-  app.navKey.currentState!.pop();
-  await w(10);
   bar().onTap(2);
   _log('Отчет');
   await w(12);
@@ -135,6 +127,13 @@ Future<void> main() async {
   await w(12);
   app.navKey.currentState!.pop();
   await w(8);
+  bar().onPlus!();
+  _log('«+»: алғашқы WebView (аватар) симуляторды қатырады, сондықтан веб бет одан кейін');
+  await w(10);
+  _tap('Расход');
+  await w(110);
+  app.navKey.currentState!.pop();
+  await w(10);
   await Look.i.set('dark');
   _log('қараңғы');
   await w(12);
