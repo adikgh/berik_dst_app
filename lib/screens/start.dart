@@ -85,9 +85,14 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
     final from = start.isEmpty ? '' : tw('смена $start', 'смена $start', 'shift $start', 'smena $start', 'смена $start');
     final where = [if (place.isNotEmpty) place, if (from.isNotEmpty) from].join(', ');
     Widget chip(IconData i, String s) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(color: const Color(0x422B2546), borderRadius: BorderRadius.circular(20)),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          padding: const EdgeInsets.fromLTRB(13, 7, 15, 7),
+          // Шыны: ені мәтініне сай, жұқа ашық жиегі бар (user 2026-12-23)
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x40FFFFFF), Color(0x1FFFFFFF)]),
+            border: Border.all(color: const Color(0x80FFFFFF)),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
             Ico(i, size: 15, color: Colors.white),
             const SizedBox(width: 8),
             Flexible(child: Text(s, maxLines: 1, overflow: TextOverflow.ellipsis, style: _small.copyWith(shadows: _shade))),
@@ -98,12 +103,8 @@ class _StartScreenState extends State<StartScreen> with ShiftActions, TickerProv
       const SizedBox(height: 4),
       Text(name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: _round.copyWith(shadows: _shade, fontSize: 34, letterSpacing: -.6)),
       const SizedBox(height: 16),
-      IntrinsicWidth(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          chip(Far.calendarAlt, day),
-          if (where.isNotEmpty) ...[const SizedBox(height: 8), chip(place.isEmpty ? Far.clock : Far.mapMarkerAlt, where)],
-        ]),
-      ),
+      chip(Far.calendarAlt, day),
+      if (where.isNotEmpty) ...[const SizedBox(height: 8), chip(place.isEmpty ? Far.clock : Far.mapMarkerAlt, where)],
     ]);
   }
 
