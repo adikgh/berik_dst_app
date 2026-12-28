@@ -215,7 +215,7 @@ function list_where($sort, $staff) {
 	$cr = $staff ? " and `сourier_id` = '".(int)$staff."'" : " and `сourier_id` is not null";
 	$m = [
 		'new' => ["$w and `order_type` = 1 and `сourier_id` is null and `order_status` in (1, 8, 2)", 'asc'],
-		'road' => ["$w and `order_type` = 1 and `order_status` in (11, 3)$cr", 'desc'],
+		'road' => ["$w and `order_type` = 1 and `order_status` in (1, 8, 2, 11, 3)$cr", 'desc'],
 		'history' => ["$w and `order_type` = 1 and `order_status` = 4$cr", 'desc'],
 		'myself' => ["$w and `order_type` = 2 and `order_status` in (1, 8, 2)", 'desc'],
 		'myself_yes' => ["$w and `order_type` = 2 and `order_status` = 4", 'desc'],
@@ -349,7 +349,7 @@ switch ($a) {
 		if ($cqs) usort($list, function ($x, $y) { return ($x['q']['i'] ?? 999) <=> ($y['q']['i'] ?? 999); }); // кезек ретімен
 		out(['ok' => true, 'couriers' => $list, 'queue' => $api_queue, 'now' => time()]);
 
-	// Курьер тағайындау / алып тастау (courier_id = 0)
+	// Курьер тағайындау / алып тастау (courier_id = 0). Статус ауыспайды: кухня кезегінен жоғалмайды (orders/dist/get.php сияқты)
 	case 'assign':
 		$o = own_order(in_i('order_id'));
 		if (!$o || (int)$o['order_type'] != 1) fail('not_found', 404);
@@ -358,13 +358,12 @@ switch ($a) {
 		$cid = in_i('courier_id');
 		if ($cid) {
 			if (!mysqli_num_rows(db::query("select id from company_staff where user_id = '$cid' and positions_id = 6 and company_id = '$company'"))) fail('courier');
-			db::query("UPDATE `retail_orders` SET сourier_id = '$cid', order_status = 11 WHERE id = '".(int)$o['id']."'");
-			$new = 11;
+			db::query("UPDATE `retail_orders` SET сourier_id = '$cid' WHERE id = '".(int)$o['id']."'");
 		} else {
-			db::query("UPDATE `retail_orders` SET сourier_id = null, order_status = 2 WHERE id = '".(int)$o['id']."'");
-			$new = 2;
+			db::query("UPDATE `retail_orders` SET сourier_id = null, order_status = IF(order_status = 11, 2, order_status) WHERE id = '".(int)$o['id']."'");
+			if ($cur == 11) log_status($o['id'], 11, 2);
 		}
-		log_status($o['id'], $cur, $new);
+		if ((int)$o['сourier_id'] != $cid) log_field($o['id'], 'courier', (int)$o['сourier_id'] ?: '', $cid ?: '');
 		if ($cid) { require_once __DIR__.'/../config/push.php'; push::tick($company, true); }
 		out(['ok' => true]);
 
